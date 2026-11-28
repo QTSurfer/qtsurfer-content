@@ -2,7 +2,7 @@
 title: Java y QTScript, en paralelo
 description: Las mismas dos estrategias escritas en Java y en QTScript, para comparar qué te pide cada lenguaje y ver que la plataforma las ejecuta igual.
 order: 1
-lastUpdated: '2026-11-28T20:22:41Z'
+lastUpdated: '2026-11-28T20:46:09Z'
 ---
 
 Dos estrategias, cada una escrita dos veces. Las dos versiones de cada una se registran con el mismo `POST /strategy`, y la plataforma las trata igual desde ese momento. Elige un lenguaje en las pestañas: la elección se mantiene en las demás pestañas de la página y en las siguientes páginas que las tengan.

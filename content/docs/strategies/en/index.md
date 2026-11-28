@@ -10,6 +10,12 @@ A strategy is the part of QTSurfer that decides when to buy or sell: it watches 
 emits signals. You can write one in two languages, and from the moment you submit it the platform treats them the
 same way.
 
+## How a strategy runs
+
+A strategy takes a feed of market data through indicators and windows to signals, and the signals become the result of a backtest or of a live execution. Open each step to see what it is and how each language writes it.
+
+<div data-doc-diagram="strategy-lifecycle"></div>
+
 ## Java, the language of the engine
 
 A Java strategy is a plain Java class that extends one of the engine's strategy base classes. It is the established
@@ -29,25 +35,16 @@ windows and the signals, and leave out the ceremony of a Java class: package, im
 annotations and listener boilerplate. Every `{ }` body is plain Java, so whatever the Java API offers inside a body
 works unchanged. It will gain syntax.
 
-```
-strategy "RSI reversion"
+This is a whole QTScript strategy. Point at a part of it, or choose it from the list, to see what it is:
 
-param rsiLow  = 30  "Oversold"
-param rsiHigh = 70  "Overbought"
-
-instruments */usdt
-
-setup:
-  rsi(14) window m1 {
-    if (actual < rsiLow)  emitBuy(price);
-    if (actual > rsiHigh) emitSell(price);
-  }
-```
+<div data-doc-diagram="qtscript-anatomy"></div>
 
 - [QTScript](/docs/strategies/qtscript): the language, the parts of a file, windows and parameters.
 - [QTScript indicators](/docs/strategies/qtscript/indicators): every indicator a QTScript strategy can call.
 
 ## How they relate
+
+The same strategy, written in both languages and side by side, is on its own page: [Java and QTScript side by side](/docs/strategies/side-by-side).
 
 QTScript is not a second engine. A QTScript file becomes exactly one Java class and goes through the same server-side
 compilation as a Java strategy, so everything that is true of a Java strategy once it is compiled is true of a QTScript

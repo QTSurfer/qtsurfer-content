@@ -2,6 +2,7 @@
 title: Java and QTScript side by side
 description: The same two strategies written in Java and in QTScript, so you can compare what each language asks of you and see that the platform runs them the same way.
 order: 1
+lastUpdated: '2026-11-28T20:22:41Z'
 ---
 
 Two strategies, each written twice. Both versions of each one are registered by the same `POST /strategy`, and the platform treats them the same way from then on. Choose a language in the tabs: the choice is kept for the other tabs of the page and for the next pages that have them.

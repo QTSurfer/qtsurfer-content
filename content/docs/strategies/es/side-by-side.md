@@ -16,15 +16,15 @@ Comprar cuando el RSI de 14 periodos de una ventana de un minuto está por debaj
 ```qtscript
 strategy "RSI reversion"
 
-param rsiLow  = 30  "Oversold"
-param rsiHigh = 70  "Overbought"
+param rsiBajo  = 30  "Sobrevendido"
+param rsiAlto = 70  "Sobrecomprado"
 
 instruments */usdt
 
 setup:
   rsi(14) window m1 {
-    if (actual < rsiLow)  emitBuy(price);
-    if (actual > rsiHigh) emitSell(price);
+    if (actual < rsiBajo)  emitBuy(price);
+    if (actual > rsiAlto) emitSell(price);
   }
 ```
 
@@ -39,11 +39,11 @@ import com.wualabs.qtsurfer.engine.strategy.StrategyProperty;
 
 public class RsiReversion extends AbstractTickerStrategy {
 
-    @StrategyProperty(name = "rsiLow", description = "Oversold", defaultValue = "30")
-    private int rsiLow;
+    @StrategyProperty(name = "rsiBajo", description = "Sobrevendido", defaultValue = "30")
+    private int rsiBajo;
 
-    @StrategyProperty(name = "rsiHigh", description = "Overbought", defaultValue = "70")
-    private int rsiHigh;
+    @StrategyProperty(name = "rsiAlto", description = "Sobrecomprado", defaultValue = "70")
+    private int rsiAlto;
 
     @Override
     public boolean acceptInstrument(Instrument instrument) {
@@ -66,9 +66,9 @@ public class RsiReversion extends AbstractTickerStrategy {
 
         @Override
         public void onChange(StateStore store, double prev, double actual) {
-            double price = indicators.getValue("price");
-            if (actual < rsiLow)  emitBuy(price);
-            if (actual > rsiHigh) emitSell(price);
+            double precio = indicators.getValue("price");
+            if (actual < rsiBajo)  emitBuy(precio);
+            if (actual > rsiAlto) emitSell(precio);
         }
     }
 }
@@ -87,23 +87,23 @@ Dos medias móviles leídas por nombre, y una marca en el store que comparten la
 ```qtscript
 strategy "EMA cross"
 
-param fast = 9  "Fast EMA"
-param slow = 21 "Slow EMA"
+param rapida = 9  "EMA rápida"
+param lenta = 21 "EMA lenta"
 
 instruments */usdt
 
 setup:
-  ema(fast)
-  ema(slow)
+  ema(rapida)
+  ema(lenta)
   window price s5 {
-    double f = value("ema" + fast);
-    double s = value("ema" + slow);
-    if (f > s && !store.is("long")) {
-      store.set("long");
+    double r = value("ema" + rapida);
+    double l = value("ema" + lenta);
+    if (r > l && !store.is("largo")) {
+      store.set("largo");
       emitBuy(price);
     }
-    if (f < s && store.is("long")) {
-      store.unset("long");
+    if (r < l && store.is("largo")) {
+      store.unset("largo");
       emitSell(price);
     }
   }
@@ -120,11 +120,11 @@ import com.wualabs.qtsurfer.engine.strategy.StrategyProperty;
 
 public class EmaCross extends AbstractTickerStrategy {
 
-    @StrategyProperty(name = "fast", description = "Fast EMA", defaultValue = "9")
-    private int fast;
+    @StrategyProperty(name = "rapida", description = "EMA rápida", defaultValue = "9")
+    private int rapida;
 
-    @StrategyProperty(name = "slow", description = "Slow EMA", defaultValue = "21")
-    private int slow;
+    @StrategyProperty(name = "lenta", description = "EMA lenta", defaultValue = "21")
+    private int lenta;
 
     @Override
     public boolean acceptInstrument(Instrument instrument) {
@@ -135,8 +135,8 @@ public class EmaCross extends AbstractTickerStrategy {
     protected void setupIndicators(InstrumentGroupRTIndicator indicators) {
         indicators
             .addPrice()
-            .ema(fast)
-            .ema(slow)
+            .ema(rapida)
+            .ema(lenta)
             .window("price", WindowTime.s5, new CrossListener(this, indicators));
     }
 
@@ -147,16 +147,16 @@ public class EmaCross extends AbstractTickerStrategy {
         }
 
         @Override
-        public void onChange(StateStore store, double prev, double price) {
-            double f = indicators.getValue("ema" + fast);
-            double s = indicators.getValue("ema" + slow);
-            if (f > s && !store.is("long")) {
-                store.set("long");
-                emitBuy(price);
+        public void onChange(StateStore store, double prev, double precio) {
+            double r = indicators.getValue("ema" + rapida);
+            double l = indicators.getValue("ema" + lenta);
+            if (r > l && !store.is("largo")) {
+                store.set("largo");
+                emitBuy(precio);
             }
-            if (f < s && store.is("long")) {
-                store.unset("long");
-                emitSell(price);
+            if (r < l && store.is("largo")) {
+                store.unset("largo");
+                emitSell(precio);
             }
         }
     }

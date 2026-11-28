@@ -36,36 +36,36 @@ de `setup:`. La distancia sigue siendo una línea de `setup:`; las tres etapas s
 ```qtscript
 strategy "Noise filtering chain"
 
-param noiseBand  = 0.1  "Distance inside +/- this is noise (percent)"
-param smoothN    = 20   "Length of the average, counted in non-zero changes"
-param enterAbove = 0.05 "Smoothed change that opens a position"
+param bandaRuido  = 0.1  "La distancia dentro de +/- esto es ruido (porcentaje)"
+param largoMedia    = 20   "Longitud de la media, contada en cambios distintos de cero"
+param entraSobre = 0.05 "Cambio suavizado que abre una posición"
 
 setup:
   ema(60)
   ema(500)
   distance("distEmas", "ema60", "ema500")
   window distEmas s1 {
-    // 1. clamp: inside the band the distance is noise and reads as 0
-    double clean = Math.abs(actual) <= noiseBand ? 0.0 : actual;
+    // 1. clamp: dentro de la banda la distancia es ruido y se lee como 0
+    double limpia = Math.abs(actual) <= bandaRuido ? 0.0 : actual;
 
-    // 2. percent change of the cleaned distance
-    double before = (Double) store.getState("clean", 0.0);
-    store.setState("clean", clean);
-    double change = before == 0.0 ? 0.0 : (clean - before) / Math.abs(before) * 100.0;
+    // 2. cambio porcentual de la distancia limpia
+    double antes = (Double) store.getState("limpia", 0.0);
+    store.setState("limpia", limpia);
+    double cambio = antes == 0.0 ? 0.0 : (limpia - antes) / Math.abs(antes) * 100.0;
 
-    // 3. conditional average: a zero change leaves it where it was
-    double smooth = (Double) store.getState("smooth", 0.0);
-    if (change != 0.0) {
-      smooth += 2.0 / (smoothN + 1) * (change - smooth);
-      store.setState("smooth", smooth);
+    // 3. media condicional: un cambio nulo la deja donde estaba
+    double suave = (Double) store.getState("suave", 0.0);
+    if (cambio != 0.0) {
+      suave += 2.0 / (largoMedia + 1) * (cambio - suave);
+      store.setState("suave", suave);
     }
 
-    if (smooth > enterAbove && !store.is("long")) {
-      store.set("long");
+    if (suave > entraSobre && !store.is("largo")) {
+      store.set("largo");
       emitBuy(price);
     }
-    if (smooth < -enterAbove && store.is("long")) {
-      store.unset("long");
+    if (suave < -entraSobre && store.is("largo")) {
+      store.unset("largo");
       emitSell(price);
     }
   }
@@ -84,30 +84,30 @@ impulso de la tendencia, no la tendencia en sí.
 ```qtscript
 strategy "EMA distance entry"
 
-param entryDist = 0.35 "Medium-term distance needed to enter (percent)"
-param minStreak = 300  "Consecutive gains of the macro EMA needed"
+param distEntrada = 0.35 "Distancia a medio plazo necesaria para entrar (porcentaje)"
+param rachaMinima = 300  "Subidas consecutivas necesarias de la EMA macro"
 
 setup:
   ema(60)
   ema(500)
   ema(2500)
   ema(7500)
-  distance("shortDist", "ema60", "ema500")     // short-term momentum
-  distance("longDist", "ema500", "ema2500")    // medium-term trend
-  gain("macroGain", "ema7500")                 // macro uptrend
-  window shortDist s1 {
-    if (store.is("long")) {
-      if (actual < 0) {                              // the short-term momentum has turned
-        store.unset("long");
+  distance("distCorta", "ema60", "ema500")     // impulso a corto plazo
+  distance("distLarga", "ema500", "ema2500")    // tendencia a medio plazo
+  gain("gananciaMacro", "ema7500")                 // tendencia alcista macro
+  window distCorta s1 {
+    if (store.is("largo")) {
+      if (actual < 0) {                              // el impulso a corto plazo ha girado
+        store.unset("largo");
         emitSell(price);
       }
       return;
     }
-    if (value("longDist") < entryDist) return;       // the trend is there
-    if (actual <= prev) return;                      // and the momentum is rising
-    long macroStreak = ((GainRTIndicator) indicators.getExisting("macroGain")).getPeriodCount();
-    if (macroStreak < minStreak) return;             // and so is the macro picture
-    store.set("long");
+    if (value("distLarga") < distEntrada) return;       // la tendencia está ahí
+    if (actual <= prev) return;                      // y el impulso sube
+    long rachaMacro = ((GainRTIndicator) indicators.getExisting("gananciaMacro")).getPeriodCount();
+    if (rachaMacro < rachaMinima) return;             // y el panorama macro también
+    store.set("largo");
     emitBuy(price);
   }
 ```
@@ -135,28 +135,28 @@ del movimiento.
 ```qtscript
 strategy "Midpoint trailing exit"
 
-param trailFrom = 0.5 "Gain below which the trail does not apply (percent)"
+param umbralTrailing = 0.5 "Ganancia por debajo de la cual no se aplica el trailing (porcentaje)"
 
 setup:
   ema(20)
   ema(50)
   window price s1 {
-    if (!store.is("long")) {
+    if (!store.is("largo")) {
       if (value("ema20") > value("ema50")) {
-        store.set("long");
-        store.setState("buyPrice", price);
-        store.setState("peakGain", 0.0);
+        store.set("largo");
+        store.setState("precioCompra", price);
+        store.setState("gananciaMaxima", 0.0);
         emitBuy(price);
       }
       return;
     }
-    double buyPrice = (Double) store.getState("buyPrice", price);
-    double pcnGain = (price - buyPrice) / buyPrice * 100.0;
-    double peak = Math.max((Double) store.getState("peakGain", 0.0), pcnGain);
-    store.setState("peakGain", peak);
-    double trigger = peak - (peak - trailFrom) / 2.0;
-    if (pcnGain > trailFrom && pcnGain <= trigger) {
-      store.unset("long");
+    double precioCompra = (Double) store.getState("precioCompra", price);
+    double pctGanancia = (price - precioCompra) / precioCompra * 100.0;
+    double maximo = Math.max((Double) store.getState("gananciaMaxima", 0.0), pctGanancia);
+    store.setState("gananciaMaxima", maximo);
+    double disparo = maximo - (maximo - umbralTrailing) / 2.0;
+    if (pctGanancia > umbralTrailing && pctGanancia <= disparo) {
+      store.unset("largo");
       emitSell(price);
     }
   }
@@ -169,24 +169,24 @@ Más simple, y bueno para scalps más rápidos: vende cuando el precio cae un po
 ```qtscript
 strategy "Peak trailing exit"
 
-param trailPct = 1.0 "Fall from the peak that closes the position (percent)"
+param trailingPorc = 1.0 "Caída desde el máximo que cierra la posición (porcentaje)"
 
 setup:
   ema(20)
   ema(50)
   window price s1 {
-    if (!store.is("long")) {
+    if (!store.is("largo")) {
       if (value("ema20") > value("ema50")) {
-        store.set("long");
-        store.setState("peakPrice", price);
+        store.set("largo");
+        store.setState("precioMaximo", price);
         emitBuy(price);
       }
       return;
     }
-    double peak = Math.max((Double) store.getState("peakPrice", price), price);
-    store.setState("peakPrice", peak);
-    if ((peak - price) / peak * 100.0 >= trailPct) {
-      store.unset("long");
+    double maximo = Math.max((Double) store.getState("precioMaximo", price), price);
+    store.setState("precioMaximo", maximo);
+    if ((maximo - price) / maximo * 100.0 >= trailingPorc) {
+      store.unset("largo");
       emitSell(price);
     }
   }
@@ -200,24 +200,24 @@ da a la posición unas cuantas ventanas antes de que se aplique la salida.
 ```qtscript
 strategy "EMA gain exit"
 
-param holdWindows = 3 "Windows the position is held before the exit applies"
+param ventanasMantener = 3 "Ventanas que se mantiene la posición antes de que se aplique la salida"
 
 setup:
   ema(20)
   ema(50)
-  gain("exitGain", "ema50")
+  gain("gananciaSalida", "ema50")
   window price s1 {
-    if (!store.is("long")) {
+    if (!store.is("largo")) {
       if (value("ema20") > value("ema50")) {
-        store.set("long");
-        store.reset("held");
+        store.set("largo");
+        store.reset("mantenidas");
         emitBuy(price);
       }
       return;
     }
-    long streak = ((GainRTIndicator) indicators.getExisting("exitGain")).getPeriodCount();
-    if (store.inc("held") > holdWindows && streak == 0) {
-      store.unset("long");
+    long racha = ((GainRTIndicator) indicators.getExisting("gananciaSalida")).getPeriodCount();
+    if (store.inc("mantenidas") > ventanasMantener && racha == 0) {
+      store.unset("largo");
       emitSell(price);
     }
   }
@@ -233,27 +233,27 @@ tendencia macro también se está debilitando.
 ```qtscript
 strategy "Conditional stop-loss"
 
-param enterDist = 0.2  "Medium-term distance that opens a position (percent)"
-param maxLoss   = 0.5  "Loss that arms the stop (percent)"
-param weakDist  = 0.01 "Macro distance under which the trend counts as weakening (percent)"
+param distEntrada = 0.2  "Distancia a medio plazo que abre una posición (porcentaje)"
+param perdidaMax   = 0.5  "Pérdida que arma el stop (porcentaje)"
+param distDebil  = 0.01 "Distancia macro por debajo de la cual la tendencia se considera que se debilita (porcentaje)"
 
 setup:
   ema(500)
   ema(2500)
-  distance("longDist", "ema500", "ema2500")
+  distance("distLarga", "ema500", "ema2500")
   window price s1 {
-    if (!store.is("long")) {
-      if (value("longDist") >= enterDist) {
-        store.set("long");
-        store.setState("buyPrice", price);
+    if (!store.is("largo")) {
+      if (value("distLarga") >= distEntrada) {
+        store.set("largo");
+        store.setState("precioCompra", price);
         emitBuy(price);
       }
       return;
     }
-    double buyPrice = (Double) store.getState("buyPrice", price);
-    double pcnGain = (price - buyPrice) / buyPrice * 100.0;
-    if (pcnGain < 0 && Math.abs(pcnGain) >= maxLoss && value("longDist") < weakDist) {
-      store.unset("long");
+    double precioCompra = (Double) store.getState("precioCompra", price);
+    double pctGanancia = (price - precioCompra) / precioCompra * 100.0;
+    if (pctGanancia < 0 && Math.abs(pctGanancia) >= perdidaMax && value("distLarga") < distDebil) {
+      store.unset("largo");
       emitSell(price);
     }
   }
@@ -273,31 +273,31 @@ ventanas del mismo instrumento, y hablan a través del `store`:
 ```qtscript
 strategy "Re-entry protection"
 
-param stopPct = 1.0 "Loss that closes the position and arms the block (percent)"
+param stopPorc = 1.0 "Pérdida que cierra la posición y arma el bloqueo (porcentaje)"
 
 setup:
   ema(200)
   ema(1000)
   window price s1 {
-    if (!store.is("long")) {
-      if (store.is("fail")) return;                 // blocked until the macro context resets
+    if (!store.is("largo")) {
+      if (store.is("fallo")) return;                 // bloqueado hasta que se reinicie el contexto macro
       if (value("ema200") > value("ema1000")) {
-        store.set("long");
-        store.setState("buyPrice", price);
+        store.set("largo");
+        store.setState("precioCompra", price);
         emitBuy(price);
       }
       return;
     }
-    double buyPrice = (Double) store.getState("buyPrice", price);
-    if ((price - buyPrice) / buyPrice * 100.0 <= -stopPct) {
-      store.unset("long");
-      store.set("fail");
+    double precioCompra = (Double) store.getState("precioCompra", price);
+    if ((price - precioCompra) / precioCompra * 100.0 <= -stopPorc) {
+      store.unset("largo");
+      store.set("fallo");
       emitSell(price);
     }
   }
   window ema200 m1 {
-    // the reset: the short EMA has fallen under the long one, a whole cycle has passed
-    if (store.is("fail") && actual < value("ema1000")) store.unset("fail");
+    // el reinicio: la EMA corta ha caído bajo la larga, ha pasado un ciclo entero
+    if (store.is("fallo") && actual < value("ema1000")) store.unset("fallo");
   }
 ```
 
@@ -314,26 +314,26 @@ de inmediato, sin nada que conectar. Aquí las dos ventanas son secciones con no
 ```qtscript
 strategy "Entry and exit windows"
 
-param exitDrop = 0.3 "Fall from the entry price that closes the position (percent)"
+param caidaSalida = 0.3 "Caída desde el precio de entrada que cierra la posición (porcentaje)"
 
 setup:
   ema(10)
-  window ema10 Entry
-  window price Exit
+  window ema10 Entrada
+  window price Salida
 
-window Entry s1 {
-  if (actual > prev && !store.is("inPosition")) {
-    store.set("inPosition");
-    store.setState("entry", price);
+window Entrada s1 {
+  if (actual > prev && !store.is("enPosicion")) {
+    store.set("enPosicion");
+    store.setState("entrada", price);
     emitBuy(price);
   }
 }
 
-window Exit s5 {
-  if (!store.is("inPosition")) return;
-  double entry = (Double) store.getState("entry", price);
-  if ((entry - price) / entry * 100.0 >= exitDrop) {
-    store.unset("inPosition");
+window Salida s5 {
+  if (!store.is("enPosicion")) return;
+  double entrada = (Double) store.getState("entrada", price);
+  if ((entrada - price) / entrada * 100.0 >= caidaSalida) {
+    store.unset("enPosicion");
     emitSell(price);
   }
 }
@@ -353,24 +353,24 @@ no significan nada:
 ```qtscript
 strategy "Volatility gate"
 
-param volWindow = 30    "Ticks the volatility is measured over"
-param minVol    = 0.01  "Volatility (percent) below which the market is too quiet"
-param warmup    = 120   "Windows skipped while the indicator settles"
+param ventanaVol = 30    "Ticks sobre los que se mide la volatilidad"
+param volMinima    = 0.01  "Volatilidad (porcentaje) por debajo de la cual el mercado está demasiado tranquilo"
+param calentamiento    = 120   "Ventanas que se saltan mientras el indicador se asienta"
 
 setup:
   ema(20)
   ema(100)
-  percentVolatility(volWindow)
-  isLessThan("quiet", "pvol" + volWindow, minVol)
+  percentVolatility(ventanaVol)
+  isLessThan("tranquilo", "pvol" + ventanaVol, volMinima)
   window ema20 s1 {
-    if (store.inc("windows") < warmup) return;   // warm-up: nothing is decided yet
-    if (isValue("quiet")) return;                // the market is not active enough
-    if (actual > value("ema100") && !store.is("long")) {
-      store.set("long");
+    if (store.inc("ventanas") < calentamiento) return;   // calentamiento: aún no se decide nada
+    if (isValue("tranquilo")) return;                // el mercado no está lo bastante activo
+    if (actual > value("ema100") && !store.is("largo")) {
+      store.set("largo");
       emitBuy(price);
     }
-    if (actual < value("ema100") && store.is("long")) {
-      store.unset("long");
+    if (actual < value("ema100") && store.is("largo")) {
+      store.unset("largo");
       emitSell(price);
     }
   }

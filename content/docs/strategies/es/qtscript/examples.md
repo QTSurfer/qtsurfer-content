@@ -19,15 +19,15 @@ La estrategia útil más pequeña: un indicador, una ventana, dos señales.
 ```qtscript
 strategy "RSI reversion"
 
-param rsiLow  = 30  "Oversold"
-param rsiHigh = 70  "Overbought"
+param rsiBajo  = 30  "Sobrevendido"
+param rsiAlto = 70  "Sobrecomprado"
 
 instruments */usdt
 
 setup:
   rsi(14) window m1 {
-    if (actual < rsiLow)  emitBuy(price);
-    if (actual > rsiHigh) emitSell(price);
+    if (actual < rsiBajo)  emitBuy(price);
+    if (actual > rsiAlto) emitSell(price);
   }
 ```
 
@@ -39,23 +39,23 @@ vez.
 ```qtscript
 strategy "EMA cross"
 
-param fast = 9  "Fast EMA"
-param slow = 21 "Slow EMA"
+param rapida = 9  "EMA rápida"
+param lenta = 21 "EMA lenta"
 
 instruments */usdt
 
 setup:
-  ema(fast)
-  ema(slow)
+  ema(rapida)
+  ema(lenta)
   window price s5 {
-    double f = value("ema" + fast);
-    double s = value("ema" + slow);
-    if (f > s && !store.is("long")) {
-      store.set("long");
+    double r = value("ema" + rapida);
+    double l = value("ema" + lenta);
+    if (r > l && !store.is("largo")) {
+      store.set("largo");
       emitBuy(price);
     }
-    if (f < s && store.is("long")) {
-      store.unset("long");
+    if (r < l && store.is("largo")) {
+      store.unset("largo");
       emitSell(price);
     }
   }
@@ -71,21 +71,21 @@ Dos ventanas sobre indicadores y periodos distintos, con los cuerpos escritos en
 ```qtscript
 strategy "Two windows"
 
-param rsiLow = 30
+param rsiBajo = 30
 
 setup:
-  rsi(14) window Oversold
+  rsi(14) window Sobreventa
   ema(20)
-  window ema20 Trend
+  window ema20 Tendencia
 
-window Oversold m1 {
-  if (actual < rsiLow && store.inc("oversoldBars") >= 3) {
+window Sobreventa m1 {
+  if (actual < rsiBajo && store.inc("barrasSobreventa") >= 3) {
     emitBuy(price);
   }
 }
 
-Trend m5 {
-  store.setState("trendUp", actual > prev);
+Tendencia m5 {
+  store.setState("tendenciaAlza", actual > prev);
 }
 ```
 
@@ -100,11 +100,11 @@ ocurre.
 ```qtscript
 strategy "RSI re-entry"
 
-param level = 30 "Level to climb back through"
+param nivel = 30 "Nivel que se vuelve a superar"
 
 setup:
   rsi(14) window m1 {
-    if (prev < level && actual >= level) emitBuy(price);
+    if (prev < nivel && actual >= nivel) emitBuy(price);
   }
 ```
 
@@ -122,8 +122,8 @@ strategy "True range" kline
 
 setup:
   window close m1 {
-    double trueRange = Math.max(high - low, Math.max(Math.abs(high - prev), Math.abs(low - prev)));
-    emitInfo("trueRange", trueRange);
+    double rangoReal = Math.max(high - low, Math.max(Math.abs(high - prev), Math.abs(low - prev)));
+    emitInfo("rangoReal", rangoReal);
   }
 ```
 
@@ -136,12 +136,12 @@ de ellas.
 ```qtscript
 strategy "Range breakout" kline
 
-param minRange = 0.5 "Minimum range, percent"
+param rangoMinimo = 0.5 "Rango mínimo, porcentaje"
 
 setup:
   window close m1 {
-    double range = (high - low) / low * 100.0;
-    if (range < minRange) return;
+    double rango = (high - low) / low * 100.0;
+    if (rango < rangoMinimo) return;
     if (close > open) emitBuy(close);
     else              emitSell(close);
   }
@@ -159,7 +159,7 @@ strategy "Funding watch" funding
 instruments ~"^[A-Z]+/USDT:USDT$"
 
 Main m5 {
-  emitInfo("funding", rate, "instrument", instrument.symbol());
+  emitInfo("funding", rate, "instrumento", instrument.symbol());
 }
 ```
 
@@ -173,10 +173,10 @@ de funding.
 ```qtscript
 strategy "Configured"
 
-param gain = 0.5 "Minimum percent gain"
+param ganancia = 0.5 "Ganancia porcentual mínima"
 
 init {
-  setPercentGain(gain);
+  setPercentGain(ganancia);
   setMultiEntryEnabled(true);
 }
 
@@ -228,20 +228,20 @@ posición: `0.0` significa sin posición.
 ```qtscript
 strategy "RSI with stop and target" kline
 
-param rsiLow  = 30  "Oversold level"
-param stopPct = 2.0 "Stop loss, percent under the entry"
-param takePct = 4.0 "Take profit, percent over the entry"
+param rsiBajo  = 30  "Nivel de sobreventa"
+param stopPorc = 2.0 "Stop loss, porcentaje bajo la entrada"
+param objetivoPorc = 4.0 "Take profit, porcentaje sobre la entrada"
 
 setup:
   rsi(14) window m1 {
-    double entry = (Double) store.getState("entry", 0.0);
-    if (entry == 0.0) {
-      if (actual < rsiLow) {
-        store.setState("entry", close);
+    double entrada = (Double) store.getState("entrada", 0.0);
+    if (entrada == 0.0) {
+      if (actual < rsiBajo) {
+        store.setState("entrada", close);
         emitBuy(close);
       }
-    } else if (close <= entry * (1 - stopPct / 100) || close >= entry * (1 + takePct / 100)) {
-      store.setState("entry", 0.0);
+    } else if (close <= entrada * (1 - stopPorc / 100) || close >= entrada * (1 + objetivoPorc / 100)) {
+      store.setState("entrada", 0.0);
       emitSell(close);
     }
   }
@@ -256,29 +256,29 @@ que se cierra se compara primero y se escribe después, de modo que se mide cont
 ```qtscript
 strategy "Breakout of the last N bars" kline
 
-param bars = 20 "Bars to look back"
+param barras = 20 "Barras hacia atrás"
 
 setup:
   window close m1 {
     int n = (Integer) store.getState("n", 0);
-    if (n >= bars) {
-      double highest = -Double.MAX_VALUE;
-      double lowest = Double.MAX_VALUE;
-      for (int i = 0; i < bars; i++) {
-        highest = Math.max(highest, (Double) store.getState("h" + i, 0.0));
-        lowest = Math.min(lowest, (Double) store.getState("l" + i, 0.0));
+    if (n >= barras) {
+      double maximo = -Double.MAX_VALUE;
+      double minimo = Double.MAX_VALUE;
+      for (int i = 0; i < barras; i++) {
+        maximo = Math.max(maximo, (Double) store.getState("alto" + i, 0.0));
+        minimo = Math.min(minimo, (Double) store.getState("bajo" + i, 0.0));
       }
-      if (close > highest && !store.is("long")) {
-        store.set("long");
+      if (close > maximo && !store.is("largo")) {
+        store.set("largo");
         emitBuy(close);
       }
-      if (close < lowest && store.is("long")) {
-        store.unset("long");
+      if (close < minimo && store.is("largo")) {
+        store.unset("largo");
         emitSell(close);
       }
     }
-    store.setState("h" + (n % bars), high);
-    store.setState("l" + (n % bars), low);
+    store.setState("alto" + (n % barras), high);
+    store.setState("bajo" + (n % barras), low);
     store.setState("n", n + 1);
   }
 ```
@@ -294,16 +294,16 @@ y un contador solo se lee por lo que devuelve `inc`. Empezar desde `cooldown` de
 ```qtscript
 strategy "RSI with a cooldown" kline
 
-param rsiLow   = 30 "Oversold level"
-param cooldown = 15 "Bars to wait after a signal"
+param rsiBajo   = 30 "Nivel de sobreventa"
+param enfriamiento = 15 "Barras de espera tras una señal"
 
 setup:
   rsi(14) window m1 {
-    int since = (Integer) store.getState("since", cooldown) + 1;
-    store.setState("since", since);
-    if (since > cooldown && actual < rsiLow) {
+    int desde = (Integer) store.getState("desde", enfriamiento) + 1;
+    store.setState("desde", desde);
+    if (desde > enfriamiento && actual < rsiBajo) {
       emitBuy(close);
-      store.setState("since", 0);
+      store.setState("desde", 0);
     }
   }
 ```

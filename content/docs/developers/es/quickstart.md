@@ -2,7 +2,7 @@
 title: Inicio rápido
 description: De una clave de API a la curva de equity de tu primer backtest, en seis peticiones.
 order: 0.1
-lastUpdated: '2026-11-28T23:00:00Z'
+lastUpdated: '2026-11-28T22:29:09Z'
 ---
 
 Una estrategia, un tramo de datos históricos y un resultado: seis peticiones, en este orden. Elige un paso en el diagrama para ver

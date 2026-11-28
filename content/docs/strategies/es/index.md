@@ -9,6 +9,12 @@ lastUpdated: '2026-11-22T19:06:11Z'
 Una estrategia es la parte de QTSurfer que decide cuándo comprar o vender: observa indicadores sobre un flujo de
 mercado y emite señales. Puedes escribirla en dos lenguajes, y desde que la envías la plataforma los trata igual.
 
+## Cómo corre una estrategia
+
+Una estrategia lleva un flujo de datos de mercado por indicadores y ventanas hasta señales, y las señales se convierten en el resultado de un backtest o de una ejecución en vivo. Abre cada paso para ver qué es y cómo lo escribe cada lenguaje.
+
+<div data-doc-diagram="strategy-lifecycle"></div>
+
 ## Java, el lenguaje del motor
 
 Una estrategia en Java es una clase Java normal que extiende una de las clases base de estrategia del motor. Es la vía
@@ -28,25 +34,16 @@ las ventanas y las señales, y dejas fuera la ceremonia de una clase Java: paque
 anotaciones de propiedades y código repetitivo de listeners. Cada cuerpo `{ }` es Java tal cual, así que todo lo que
 ofrece la API de Java dentro de un cuerpo funciona sin cambios. Irá ganando sintaxis.
 
-```
-strategy "RSI reversion"
+Esta es una estrategia QTScript completa. Apunta a una parte, o elígela en la lista, para ver qué es:
 
-param rsiLow  = 30  "Oversold"
-param rsiHigh = 70  "Overbought"
-
-instruments */usdt
-
-setup:
-  rsi(14) window m1 {
-    if (actual < rsiLow)  emitBuy(price);
-    if (actual > rsiHigh) emitSell(price);
-  }
-```
+<div data-doc-diagram="qtscript-anatomy"></div>
 
 - [QTScript](/docs/strategies/qtscript): el lenguaje, las partes de un fichero, las ventanas y los parámetros.
 - [Indicadores de QTScript](/docs/strategies/qtscript/indicators): todos los indicadores que puede llamar una estrategia QTScript.
 
 ## Cómo se relacionan
+
+La misma estrategia, escrita en los dos lenguajes y en paralelo, está en su propia página: [Java y QTScript, en paralelo](/docs/strategies/side-by-side).
 
 QTScript no es un segundo motor. Un fichero QTScript se convierte en exactamente una clase Java y pasa por la misma
 compilación en el servidor que una estrategia en Java, así que todo lo que es cierto de una estrategia Java una vez

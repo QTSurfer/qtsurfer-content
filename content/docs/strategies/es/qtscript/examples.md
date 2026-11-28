@@ -199,7 +199,7 @@ setup:
 ## 9. Indicadores pro: bandas y una nube (kline)
 
 `uses pro.*` trae los setenta y seis indicadores pro. Treinta y seis de ellos leen barras completas y por eso van en una estrategia `kline`
-(la última columna de la tabla de [la guía de QTScript](/docs/strategies/qtscript#los-indicadores-pro-uses) dice cuáles). Esta usa bandas y una nube: una ventana sobre `superTrend` o `ichimoku` se engancha a la línea
+(la última columna de la tabla de [la guía de QTScript](/docs/strategies/qtscript#the-pro-indicators-uses) dice cuáles). Esta usa bandas y una nube: una ventana sobre `superTrend` o `ichimoku` se engancha a la línea
 principal, y el cuerpo lee las demás con `value($indicator + "…")`. Ejecutarla necesita el plan Pro o Elite; con otro
 plan la respuesta es un `402`.
 
@@ -222,7 +222,7 @@ setup:
 ## 10. Precio de entrada, stop loss y take profit (kline)
 
 Un número que se guarda entre ventanas es un valor en el store: se escribe con `setState` y se lee con una conversión y un
-valor por defecto (consulta [Dentro de un cuerpo](/docs/strategies/qtscript#dentro-de-un-cuerpo)). Aquí el precio de entrada es la
+valor por defecto (consulta [Dentro de un cuerpo](/docs/strategies/qtscript#inside-a-body)). Aquí el precio de entrada es la
 posición: `0.0` significa sin posición.
 
 ```qtscript

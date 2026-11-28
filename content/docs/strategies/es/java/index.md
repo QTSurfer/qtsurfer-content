@@ -10,7 +10,7 @@ upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
 
 Una estrategia de QTSurfer es una clase Java sencilla (sin anotaciones de framework) que extiende
 una clase base de estrategia — la más habitual es `AbstractTickerStrategy` (consulta [Clases base
-de estrategia](#clases-base-de-estrategia) para las variantes de kline, funding rate y multi-fuente).
+de estrategia](#strategy-base-classes) para las variantes de kline, funding rate y multi-fuente).
 Recibe datos de mercado en tiempo real, configura indicadores técnicos y emite señales de compra o
 venta. El motor compila las estrategias en el servidor — no hace falta ninguna herramienta local.
 
@@ -81,7 +81,7 @@ El código de una estrategia es Java moderno corriente. Las lambdas, las referen
 los records, las expresiones `switch`, el pattern matching de `instanceof` y los bloques de texto
 compilan y se ejecutan, y también el `+` entre cadenas. Un window listener que solo necesita el
 `StateStore` y los dos valores puede ser una lambda (consulta el [patrón de window
-listener](#patrón-de-window-listener-recomendado)); los ejemplos de abajo usan la forma que se lea
+listener](#window-listener-pattern-recommended)); los ejemplos de abajo usan la forma que se lea
 mejor.
 
 ## Configuración de indicadores
@@ -217,14 +217,14 @@ public class MyStrategy extends AbstractTickerStrategy {
 
 - `emitBuy(price)` / `emitSell(price)` / `emitSignal(signal)`
 - `getPrevInstant()` / `getCurrInstant()` — cuándo se abrió / cerró la ventana que acaba de dispararse
-- `isValue(nombre)` — si un indicador tiene un valor que no es 0, `false` hasta que lo tiene: así lee una condición un listener (mira [Condiciones e `isValue`](#condiciones-e-isvalue))
+- `isValue(nombre)` — si un indicador tiene un valor que no es 0, `false` hasta que lo tiene: así lee una condición un listener (mira [Condiciones e `isValue`](#conditions-and-isvalue))
 - `getEngineVersion()` / `getEngineVersionMajor()` / `getEngineVersionMinor()` — la versión del
-  motor en ejecución (consulta [Versión del motor](#versión-del-motor))
+  motor en ejecución (consulta [Versión del motor](#engine-version))
 - `this.instrument` — instrumento actual
 - `this.indicators` — grupo de indicadores
 
 La detección de cruces es un helper independiente, no un método del listener — consulta el
-[helper de detección de cruces](#helper-de-detección-de-cruces) más abajo.
+[helper de detección de cruces](#crossover-detection-helper) más abajo.
 
 **Un listener que solo necesita el store puede ser una lambda.** `window(...)` recibe el
 `OnChangeListener` del motor, una interfaz funcional con el mismo `onChange(store, prev, actual)`;
@@ -312,7 +312,7 @@ primeras ventanas.
 
 `store` llega como primer parámetro de `onChange` — ya resuelto, sin nada que inicializar. Es el
 mismo store que comparten todos los listeners de este instrumento (consulta [Gestión de
-estado](#gestión-de-estado) más abajo); `getPrevInstant()`/`getCurrInstant()` solo se resuelven
+estado](#state-management) más abajo); `getPrevInstant()`/`getCurrInstant()` solo se resuelven
 cuando el listener está registrado en una ventana (mediante `.window(...)`, como arriba) — llamarlos
 en un listener enganchado a un indicador simple lanza una excepción.
 
@@ -807,15 +807,15 @@ diagnosticar cuando el motor sobre el que corrió queda registrado junto al resu
 - **Llamar a `updateIndicators(...)` en lugar de `super.update(ticker)`** — la estrategia opera, pero el
   `storeSignals` de un backtest sale vacío. Llama a `super.update(ticker)` y lee los indicadores con
   `getRTIndicator(...)` (consulta [Leer valores de indicadores fuera de un
-  listener](#leer-valores-de-indicadores-fuera-de-un-listener)).
+  listener](#reading-indicator-values-outside-a-listener)).
 - **`min = 1` en `@StrategyProperty`** — escribe `1.0` (consulta [Propiedades
-  configurables](#propiedades-configurables)).
+  configurables](#configurable-properties)).
 - **`emitBuy(price)` fuera de un window listener** — esa sobrecarga de un solo argumento solo existe
   en `AbstractWindowListener`; en cualquier otro sitio (`update()`, métodos auxiliares) es
-  `emitBuy(instrument, price)` (consulta [Emisión de señales](#emisión-de-señales)).
+  `emitBuy(instrument, price)` (consulta [Emisión de señales](#signal-emission)).
 - **Usar getters de JavaBean sobre `Ticker`** — `Ticker` es un record; usa `ticker.last()` en lugar
   de `ticker.getLast()`, `ticker.instrument()` en lugar de `ticker.getInstrument()`,
   `ticker.timestamp()` en lugar de `ticker.getTimestamp().getTime()`.
 - **Tratar un comando como estado guardado** — un comando es transitorio (consulta
-  [Recibir comandos](#recibir-comandos)): no se reproduce a una réplica entre reinicios. Todo lo que
+  [Recibir comandos](#receiving-commands)): no se reproduce a una réplica entre reinicios. Todo lo que
   deba sobrevivir a uno va en un parámetro, fijado desde dentro de `handle`, no en el comando en sí.

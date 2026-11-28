@@ -31,7 +31,7 @@ minúsculas, escritos igual allí donde la API los toma:
 exchange `cex` son los segmentos de mercado bajo los que se listan sus instrumentos; `liveSegments` son los
 de entre ellos que una ejecución en vivo puede leer, porque se publican datos en vivo para ellos.
 En un exchange `dex` ambos son los protocolos cuyas pools puede leer una ejecución en vivo
-(consulta [Pools DEX](live#pools-dex)). Un exchange `dex` no tiene archivos por hora, datasets ni
+(consulta [Pools DEX](live#dex-pools)). Un exchange `dex` no tiene archivos por hora, datasets ni
 backtests, así que su id da `400` en toda ruta que tome un `exchangeId` salvo las dos rutas de instrumentos,
 que listan sus pools. Usa cualquiera de las dos rutas de instrumentos con el id de cualquier exchange que
 `GET /exchanges` liste:
@@ -48,7 +48,7 @@ catálogo; `meta.segment` identifica el segmento realmente servido y `meta.venue
 exchange (`cex` aquí, `dex` en un listado de pools). Trata la cobertura como estado vivo de la
 plataforma, no como una promesa de que cada marca de tiempo estará disponible para siempre.
 
-Los dos tipos de listado, el de instrumentos y el de [pools](#pools-de-un-exchange-descentralizado), se
+Los dos tipos de listado, el de instrumentos y el de [pools](#pools-of-a-decentralized-exchange), se
 pueden leer del mismo modo: los campos de la tabla significan lo mismo en cada uno, y el resto es propio de
 un solo tipo.
 
@@ -82,7 +82,7 @@ está disponible devuelve `404`. El segmento se escribe en minúsculas.
 ### Pools de un exchange descentralizado
 
 En un exchange `dex` los instrumentos son sus pools, y aquí se encuentra la dirección que va en
-`instruments` de una [ejecución en vivo](live#pools-dex):
+`instruments` de una [ejecución en vivo](live#dex-pools):
 
 ```bash
 curl https://api.qtsurfer.net/v1/exchange/robinhood/uniswap-v3/instruments \
@@ -123,7 +123,7 @@ protocolo, esté listada o no. `404` significa que el listado no está disponibl
 `solana` es un exchange descentralizado cuyos segmentos son sus protocolos: `orca`, `raydium`, `raydium-clmm`,
 `meteora`, `pumpswap` y `pumpfun`. `GET /exchange/solana/{segment}/instruments` lista las pools de cada uno del
 mismo modo, salvo `pumpfun`: sigue un token por su mint, así que no tiene listado y la petición responde `404`
-(consulta [Pools DEX](live#pools-dex)). Los listados tienen estas diferencias:
+(consulta [Pools DEX](live#dex-pools)). Los listados tienen estas diferencias:
 
 - Una dirección, de una pool o de un token, es base58 y distingue mayúsculas de minúsculas: úsala exactamente
   como se lista.
@@ -133,7 +133,7 @@ mismo modo, salvo `pumpfun`: sigue un token por su mint, así que no tiene lista
   más operadas tienen liquidez suficiente.
 - Las pools sirven para importarlas como conjuntos de datos (`dex.network: solana`, solo velas: consulta
   [Conjuntos de datos](datasets)) y para backtesting. Una ejecución en vivo lee un segmento de `solana` solo cuando
-  `GET /exchanges` lo lista en `liveSegments`; `pumpfun` se lee por el mint de un token (consulta [Pools DEX](live#pools-dex)).
+  `GET /exchanges` lo lista en `liveSegments`; `pumpfun` se lee por el mint de un token (consulta [Pools DEX](live#dex-pools)).
 
 ```json
 {
@@ -179,7 +179,7 @@ compatible en lugar de acumular una hora entera en memoria.
 
 Solo horas recientes: una hora que ha terminado y no es demasiado antigua; una más antigua es `400` con `reason: OUTSIDE_WINDOW`.
 Las rutas dan una hora de un instrumento, rápido; no son la forma de obtener histórico más antiguo
-ni un rango. Para eso, [importa un conjunto de datos](datasets#importar-un-conjunto-de-datos-en-lugar-de-subirlo)
+ni un rango. Para eso, [importa un conjunto de datos](datasets#importing-a-dataset-instead-of-uploading-one)
 con el histórico del exchange (`POST /datasets/imports` con `type: "cex"`) y descárgalo como se
 descarga cualquier conjunto de datos.
 

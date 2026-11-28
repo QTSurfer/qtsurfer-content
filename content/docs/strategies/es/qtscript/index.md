@@ -16,12 +16,12 @@ de un cuerpo funciona sin cambios. Un fichero QTScript se convierte en exactamen
 pasa por la misma compilación en el servidor que una estrategia Java.
 
 Está **en beta** y ganará más sintaxis. Java sigue siendo la vía establecida, con toda la API del
-motor; lo que QTScript no puede expresar se escribe en Java (consulta [qué no hace](#qué-no-hace)).
+motor; lo que QTScript no puede expresar se escribe en Java (consulta [qué no hace](#what-it-does-not-do)).
 
 ## Se envía como cualquier estrategia
 
 No hay un endpoint aparte ni una cabecera que fijar: envía el fuente en crudo a
-[`POST /strategy`](/docs/developers/api/strategy#compilar-una-estrategia) con `Content-Type: text/plain`, exactamente
+[`POST /strategy`](/docs/developers/api/strategy#compiling-a-strategy) con `Content-Type: text/plain`, exactamente
 igual que con Java. La plataforma distingue ambas por el texto — un fuente QTScript empieza por
 `strategy`, y los espacios en blanco o comentarios (`//`, `/* */`) antes de esa palabra se ignoran,
 así que puede haber una descripción encima del fichero. `.qtscript` es la extensión de fichero
@@ -67,10 +67,10 @@ vigila en una ventana de un minuto, emitiendo una señal en cada umbral.
 | `param` | Un valor configurable. El tipo sale del literal (`9` → `int`, `0.5` → `double`, `true` → `boolean`, `"texto"` → `String`). **El nombre es la clave** que usan los `params` de una ejecución y un eje de barrido | `param rsiBajo = 30 "Sobrevendido"` |
 | `init { }` | Opcional. Java tal cual, se ejecuta una vez al construir la estrategia — setters del motor | `init { setPercentGain(0.5); }` |
 | `instruments` | Opcional. Qué mercados: pares (`BASE/QUOTE`, cualquiera de los dos lados puede ser `*`), expresiones regulares (`~"..."`, comparadas contra el símbolo completo), o un cuerpo Java para control total | `instruments */usdt` · `instruments btc/usdt, eth/*` |
-| `uses` | Opcional. Trae los [indicadores pro](#los-indicadores-pro-uses) al fichero, de modo que `setup:` pueda llamarlos por su nombre sin más. Varias líneas `uses` se suman | `uses pro.*` · `uses pro.adx, pro.ichimoku` |
-| `setup:` | Los indicadores, **una llamada al builder por línea** (el catálogo del builder que usa una estrategia Java, [listado abajo](#qué-va-bajo-setup)). Las líneas bajo `setup:` van indentadas, y la primera línea que vuelve a la columna 0 cierra la sección | `ema(12)` · `bollinger(20, 2)` |
+| `uses` | Opcional. Trae los [indicadores pro](#the-pro-indicators-uses) al fichero, de modo que `setup:` pueda llamarlos por su nombre sin más. Varias líneas `uses` se suman | `uses pro.*` · `uses pro.adx, pro.ichimoku` |
+| `setup:` | Los indicadores, **una llamada al builder por línea** (el catálogo del builder que usa una estrategia Java, [listado abajo](#what-goes-under-setup)). Las líneas bajo `setup:` van indentadas, y la primera línea que vuelve a la columna 0 cierra la sección | `ema(12)` · `bollinger(20, 2)` |
 | Ventanas | Donde va la lógica — consulta abajo | `rsi(14) window m1 { ... }` |
-| `onCommand { }` | Opcional, como mucho una por fichero. Corre cuando la ejecución recibe un [comando](/docs/developers/api/live#comandos) — consulta abajo | `onCommand { if ("flatten".equals($command)) ... }` |
+| `onCommand { }` | Opcional, como mucho una por fichero. Corre cuando la ejecución recibe un [comando](/docs/developers/api/live#commands) — consulta abajo | `onCommand { if ("flatten".equals($command)) ... }` |
 
 ### Qué va bajo `setup:`
 
@@ -141,16 +141,16 @@ ninguna de sus formas se rechaza indicando las que sí existen: `ema(1, 2, 3)` r
 (`predicate`, `fun`, `decorate`, `periodCount`, `isTrue`) y `conditional`, que recibe una función e indicadores como objetos, solo se
 pueden escribir en Java. Para comparar un indicador con un número, usa `equal`, `notEqual`, `greatThan`, `greatOrEqual`,
 `lessThan` o `lessOrEqual`. Para leer la comparación como verdadera o falsa dentro de un cuerpo `{ }`, usa `isEqual`,
-`isNotEqual`, `isGreatThan`, `isGreatOrEqual`, `isLessThan` o `isLessOrEqual`: [una condición](#una-condición-isvalue).
+`isNotEqual`, `isGreatThan`, `isGreatOrEqual`, `isLessThan` o `isLessOrEqual`: [una condición](#a-condition-isvalue).
 
 Llamados sin un nombre propio, los más nuevos registran `atr14`, `wma5`, `tema4`, `hma6`, `mma7`, `kama10_2_30`,
 `stdDev5`, `variance5`, `vol5` (`volatility`), `pvol5` (`percentVolatility`) y `pctB20_2` (`bollingerPercentB`); un
 multiplicador entero pierde la parte decimal, como en `bollinger`.
 
-`atr` lee barras completas, igual que los indicadores pro: úsalo en una estrategia [`kline`](#velas). En una estrategia
+`atr` lee barras completas, igual que los indicadores pro: úsalo en una estrategia [`kline`](#candles). En una estrategia
 `ticker` sus valores no son los de la barra y no significan nada.
 
-Un nombre que no está en la lista, y que ninguna línea `uses` trae ([siguiente sección](#los-indicadores-pro-uses)), no
+Un nombre que no está en la lista, y que ninguna línea `uses` trae ([siguiente sección](#the-pro-indicators-uses)), no
 es un indicador que puedas usar aquí, y la estrategia se rechaza con `unknown indicator '<nombre>'`: `zscore`
 está entre los nombres que responden así, y también `adx` y `kurtosis` salvo que el fichero los traiga con `uses`. Lo mismo
 ocurre con `value("nombre")`, que lee un indicador dentro de un cuerpo `{ }` y no tiene sentido en una línea de
@@ -169,11 +169,11 @@ por su nombre sin más, como cualquier otro indicador.
 - `pro` es el único conjunto que existe. `uses` es una palabra reservada: un fichero no puede tener un `param` ni una
   sección llamados `uses`.
 - Treinta y seis de los setenta y seis indicadores pro leen barras enteras (la última columna de la tabla dice cuáles), así que
-  úsalos en una estrategia [`kline`](#velas). En una estrategia `ticker` sus valores no son los de la barra y no significan nada,
+  úsalos en una estrategia [`kline`](#candles). En una estrategia `ticker` sus valores no son los de la barra y no significan nada,
   y validar o ejecutar la estrategia devuelve un aviso del motor que lo dice. Los otros cuarenta leen el cierre, así que
   significan algo en una estrategia `ticker` y no emiten aviso.
 - Una línea pro es una línea `setup:` normal: una llamada por línea, con una ventana detrás como de costumbre.
-- Los backtests, los barridos (con walk-forward incluido), [`validate`](/docs/developers/api/strategy#comprobar-que-realmente-funciona) y las
+- Los backtests, los barridos (con walk-forward incluido), [`validate`](/docs/developers/api/strategy#checking-it-actually-runs) y las
   ejecuciones en vivo ejecutan los indicadores pro.
 
 | Indicador | Formas | Registra, con los argumentos por defecto | También registra | Lee |
@@ -271,7 +271,7 @@ registra `st7_3`). Con un nombre como primer argumento el indicador se registra 
 que registra lo toman como prefijo: `adx("trend", 14)` registra `trend`, `trendPlusDI` y `trendMinusDI`.
 
 Algunos registran más de un indicador bajo un mismo nombre, como hace `bollinger` (consulta
-[En qué indicador está una ventana](#en-qué-indicador-está-una-ventana)). Una ventana escrita en una línea así se engancha
+[En qué indicador está una ventana](#which-indicator-a-window-is-on)). Una ventana escrita en una línea así se engancha
 al principal, de modo que `actual` es su valor, y el cuerpo lee los demás con `value($indicator + "<sufijo>")`, con los
 sufijos de la última columna. `$indicator` es el nombre al que está enganchada la ventana, así que también funciona cuando
 diste al indicador un nombre propio. El principal de `adx` es el ADX, el de `superTrend` es la línea SuperTrend y el de
@@ -338,7 +338,7 @@ Los indicadores pro vienen con los planes Pro y Elite (tu plan es el `tier` que 
 Registrar una estrategia que los usa se acepta en cualquier plan; lo que un plan sin ellos no puede hacer es ejecutarla.
 
 - **`POST /strategy` dice lo que necesita la estrategia.** La respuesta lleva `requires`, una lista: `["indicators.pro"]`
-  cuando la estrategia usa los indicadores pro y `[]` cuando no. [`GET /strategy/{strategyId}`](/docs/developers/api/strategy#obtener-una-estrategia)
+  cuando la estrategia usa los indicadores pro y `[]` cuando no. [`GET /strategy/{strategyId}`](/docs/developers/api/strategy#getting-a-strategy)
   no lo muestra.
 - **Un plan que no los incluye se rechaza con `402 Payment Required`**, sin cabecera `Retry-After`, ya que esperar no cambia
   el plan. Es la respuesta al validar la estrategia, al lanzar un backtest con ella, al lanzar un barrido con ella
@@ -384,7 +384,7 @@ Main m1 {
 
 Una ventana se dispara cuando cierra su periodo, así que `prev` es el valor que tenía el indicador cuando cerró la
 ventana **anterior** y `actual` es su valor ahora: el `close[1]` de otras herramientas. Un cruce, o cualquier otra
-cosa que compare un cierre con el anterior, no necesita guardar nada en el [store](#dentro-de-un-cuerpo); el valor
+cosa que compare un cierre con el anterior, no necesita guardar nada en el [store](#inside-a-body); el valor
 anterior ya está en ámbito.
 
 Esto entra cuando el RSI vuelve a subir por encima de un nivel, una sola vez, en la ventana en la que ocurre:
@@ -444,7 +444,7 @@ setup:
 Una ventana que nombra un indicador que no está registrado, como `window noexiste m1 { ... }`, no se
 rechaza al registrar el fuente. Que el nombre exista puede depender de tus `param` (un `param rapida`
 usado como `ema(rapida)` registra un nombre distinto para cada valor) y de indicadores registrados desde
-Java, así que solo se descubre al [validar](/docs/developers/api/strategy#comprobar-que-realmente-funciona) la estrategia,
+Java, así que solo se descubre al [validar](/docs/developers/api/strategy#checking-it-actually-runs) la estrategia,
 que entonces falla en la línea de la ventana: `QTScript line 4: unknown indicator 'noexiste'`.
 
 ## Dentro de un cuerpo
@@ -453,13 +453,13 @@ Tu Java, más lo que ya está en ámbito — nada necesita importarse:
 
 | En ámbito | Qué es |
 |---|---|
-| `actual`, `prev` | el valor nuevo de la ventana y el que tenía cuando cerró la ventana anterior — [consulta arriba](#la-ventana-te-da-el-valor-anterior) |
+| `actual`, `prev` | el valor nuevo de la ventana y el que tenía cuando cerró la ventana anterior — [consulta arriba](#the-window-gives-you-the-previous-value) |
 | `price` (ticker) · `price open high low close volume` (kline) · `rate` (funding) | los valores actuales, como variables normales |
 | `value("nombre")` | el valor actual de cualquier otro indicador |
-| `isValue("nombre")` | si un indicador tiene un valor que no es 0, `false` hasta que lo tiene — [una condición](#una-condición-isvalue) |
-| `$indicator` | el nombre del indicador en el que está esta ventana, como un `String` — [ver arriba](#en-qué-indicador-está-una-ventana) |
+| `isValue("nombre")` | si un indicador tiene un valor que no es 0, `false` hasta que lo tiene — [una condición](#a-condition-isvalue) |
+| `$indicator` | el nombre del indicador en el que está esta ventana, como un `String` — [ver arriba](#which-indicator-a-window-is-on) |
 | `store` | el estado por instrumento que comparten todas las ventanas de ese instrumento |
-| `$globalStore` | el estado propio de la estrategia, para lo que no pertenece a un solo instrumento — [ver abajo](#el-almacén-global-globalstore) |
+| `$globalStore` | el estado propio de la estrategia, para lo que no pertenece a un solo instrumento — [ver abajo](#the-global-store-globalstore) |
 | `emitBuy(price)`, `emitSell(price)`, `emitInfo(clave, valores…)`, `emitSignal(signal)` | emisión de señales |
 | cada `param` | legible por su nombre |
 
@@ -519,7 +519,7 @@ setup:
   }
 ```
 
-`isTrue`, que recibe una función, solo se puede escribir en Java: [mira la guía de Java](/docs/strategies/java/strategy_coding#condiciones-e-isvalue).
+`isTrue`, que recibe una función, solo se puede escribir en Java: [mira la guía de Java](/docs/strategies/java/strategy_coding#conditions-and-isvalue).
 
 ### El almacén global: `$globalStore`
 
@@ -551,7 +551,7 @@ onCommand {
 
 `strategy … kline` da los campos de la barra como variables normales. Una estrategia kline nunca
 recibe un intervalo: el ancho de la barra es la `cadence` con la que
-[preparas los datos](/docs/developers/api/backtest_execute#kline-tú-eliges-el-ancho-de-la-barra), así que el mismo
+[preparas los datos](/docs/developers/api/backtest_execute#kline-you-choose-the-bar-width), así que el mismo
 fichero corre a cualquiera de ellas.
 
 ```
@@ -571,7 +571,7 @@ setup:
 ## Manejar un comando
 
 `onCommand { }` es una sección especial, como mucho una por fichero, que corre cuando la plataforma entrega un
-[comando](/docs/developers/api/live#comandos) a una ejecución en vivo — `POST /live/{runId}/commands`, aplicado sin reiniciar la
+[comando](/docs/developers/api/live#commands) a una ejecución en vivo — `POST /live/{runId}/commands`, aplicado sin reiniciar la
 estrategia. No tiene periodo ni indicador: no es una ventana, corre una vez por comando, no una vez por evento
 de mercado, y un fichero tiene como mucho una, igual que tiene como mucho un `init { }`.
 
@@ -601,25 +601,25 @@ onCommand {
 ```
 
 Una estrategia sin `onCommand { }` no implementa `CommandRequestHandler` del motor, así que un comando enviado
-a una de sus ejecuciones se rechaza con `409` (consulta [Comandos](/docs/developers/api/live#comandos)). `$command` y
+a una de sus ejecuciones se rechaza con `409` (consulta [Comandos](/docs/developers/api/live#commands)). `$command` y
 `$command.<clave>` no son visibles fuera del cuerpo de `onCommand`, igual que `$indicator` no es visible fuera
 de una ventana.
 
 Fijar un `param` o escribir en un `StateStore` desde dentro de `onCommand` surten efecto de inmediato, pero
 ninguno de los dos sobrevive a un reinicio: un `StateStore` es memoria, se pierde en un reinicio igual que un
-campo. Solo [`PUT /live/{runId}/params`](/docs/developers/api/live#parámetros-en-tiempo-de-ejecución) escribe algo de lo que una
+campo. Solo [`PUT /live/{runId}/params`](/docs/developers/api/live#runtime-parameters) escribe algo de lo que una
 ejecución reiniciada realmente parte. `getStateStore(...)` aquí no trata de durabilidad — es cómo `onCommand`
 alcanza el estado por instrumento que el cuerpo de una ventana ya lee, ya que un comando no lleva instrumento
 propio.
 
 Una estrategia Java implementa el mismo contrato directamente, mediante `CommandRequestHandler` — consulta
-[Programar estrategias en Java](/docs/strategies/java/strategy_coding#recibir-comandos).
+[Programar estrategias en Java](/docs/strategies/java/strategy_coding#receiving-commands).
 
 ## Adjuntar y quitar una fuente
 
 `onAttach { }` y `onDetach { }` son secciones especiales, como mucho una de cada por fichero, que corren cuando la plataforma
 adjunta una fuente de datos de mercado a una ejecución en vivo o le quita una ([Adjuntar y quitar una
-fuente](/docs/developers/api/live#adjuntar-y-quitar-una-fuente)). Como `onCommand { }`, no son ventanas: no tienen periodo
+fuente](/docs/developers/api/live#attaching-and-detaching-a-source)). Como `onCommand { }`, no son ventanas: no tienen periodo
 ni indicador, y corren una vez por adjuntado o quitado, no una vez por evento de mercado. Una ejecución arrancada con una
 fuente recibe su primer `onAttach` antes del primer evento de mercado; una ejecución que espera no tiene ninguno hasta que se
 adjunta una fuente.
@@ -638,7 +638,7 @@ Dentro de cualquiera de los dos cuerpos, `$context` es el adjuntado, con estos a
 | `$context.getReason()` | nunca `null`: `""` en `onAttach`; en `onDetach`, uno de `"OWNER"`, `"REFUSED"`, `"POOL_GONE"`, `"CAPACITY"`, `"FUNDS"` o `"STRATEGY"`. Una fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee (`SAME_PAIR` en el adjuntado), llegan como `"REFUSED"` |
 
 Para una fuente `dex` el adjuntado lee un instrumento, el par que llevan las velas de la pool (`Rocco/WETH`), y `onAttach`
-corre cuando la pool entrega su primera vela, justo antes de ella ([El instrumento de una pool](/docs/developers/api/live#el-instrumento-de-una-pool)).
+corre cuando la pool entrega su primera vela, justo antes de ella ([El instrumento de una pool](/docs/developers/api/live#the-instrument-of-a-pool)).
 Adjuntada con `resolveInstrument: false`, `onAttach` corre enseguida y `$context.getInstrument(0)` es un provisional,
 `<dirección>/<exchange>:<segmento>`; `onDetach` lleva entonces el par si la pool entregó uno. Empareja los dos ganchos por
 `$context.getId()`, el mismo en los dos.
@@ -674,12 +674,12 @@ que sus datos (cancelado, sin tiempo, fallado, o porque la estrategia hizo `deta
 por qué. **No** corre cuando la ejecución se detiene o falla: una detención no es un punto de los datos de la ejecución, así
 que nada de lo que un gancho emitiera entonces podría atarse a los eventos que la ejecución había leído. Para actuar antes de
 que termine una ejecución, cerrando sus posiciones abiertas por ejemplo, envíale un comando ([Manejar un
-comando](#manejar-un-comando)) y detén la ejecución una vez aplicado el comando.
+comando](#handling-a-command)) y detén la ejecución una vez aplicado el comando.
 
 ### Una estrategia que deja una fuente
 
 `detach();` pide a la plataforma que quite una fuente, porque la estrategia ha acabado con ella ([Una estrategia que deja una
-fuente](/docs/developers/api/live#una-estrategia-que-deja-una-fuente)):
+fuente](/docs/developers/api/live#a-strategy-that-leaves-a-source)):
 
 - en un cuerpo de **ventana** termina la fuente que lee el instrumento sobre el que trata la ventana;
 - en `onAttach { }` termina el adjuntado del que informa el gancho: `detach();` es lo mismo que `detach($context);`;
@@ -693,7 +693,7 @@ setup:
 ```
 
 La petición se aplica antes del siguiente evento y a `onDetach` de la estrategia se le dice `"STRATEGY"`. Un backtest, o una ejecución de barrido, deja de leer
-ahí también y termina `Completed` con los resultados de lo que leyó ([Backtests](/docs/developers/api/backtest_execute#una-estrategia-puede-terminar-su-backtest-antes)).
+ahí también y termina `Completed` con los resultados de lo que leyó ([Backtests](/docs/developers/api/backtest_execute#a-strategy-can-end-its-backtest-early)).
 
 `detach` no cierra nada ni cancela nada: la posición que tiene la estrategia, y las órdenes que ha puesto, son suyas para resolverlas antes de irse.
 Una estrategia que toma su beneficio y no quiere saber más del token vende primero y hace `detach` después, en ese orden:
@@ -713,7 +713,7 @@ setup:
 ```
 
 Una estrategia Java sobrescribe los mismos dos métodos de `Strategy` - consulta [Programar estrategias en
-Java](/docs/strategies/java/strategy_coding#adjuntar-y-quitar-una-fuente).
+Java](/docs/strategies/java/strategy_coding#attaching-and-detaching-a-source).
 
 ## Dimensionado
 
@@ -740,7 +740,7 @@ que recibiste. Los ejes de barrido y `params` usan los nombres de tus líneas `p
 | `kline` | sí | sí | sí |
 | `funding` | sí | no | no |
 
-Consulta [Fuentes de datos](/docs/developers/api/backtest_execute#fuentes-de-datos) para los detalles, incluido por qué
+Consulta [Fuentes de datos](/docs/developers/api/backtest_execute#data-sources) para los detalles, incluido por qué
 una estrategia `funding` se puede registrar y sus datos preparar, pero no ejecutar.
 
 ## Cuando algo va mal
@@ -752,11 +752,11 @@ patrón de instrumento mal formado) como para errores de Java dentro de un cuerp
 
 **Un `200` de `POST /strategy` significa que el fuente se analizó y compiló, no que vaya a funcionar.**
 Registrar no monta la estrategia, así que lo que solo aparece al montarla lo halla
-[`validate`](/docs/developers/api/strategy#comprobar-que-realmente-funciona), que lo reporta contra tu fichero de la misma
+[`validate`](/docs/developers/api/strategy#checking-it-actually-runs), que lo reporta contra tu fichero de la misma
 forma. El caso a conocer es una ventana sobre un indicador que no está registrado,
 `window noexiste m1 { ... }`: se registra, y `validate` acaba `failed` en la línea de la ventana,
 `QTScript line 4: unknown indicator 'noexiste'` (consulta
-[En qué indicador está una ventana](#en-qué-indicador-está-una-ventana)). Llama a `validate` antes de
+[En qué indicador está una ventana](#which-indicator-a-window-is-on)). Llama a `validate` antes de
 ejecutar una estrategia que acabas de escribir.
 
 Un fallo mientras corre la estrategia se registra en el job de la misma forma, en la línea de la que
@@ -773,7 +773,7 @@ texto, porque la indentación es parte de la gramática: una marca de orden de b
 de saltos de línea, los espacios en blanco al final de línea y las líneas en blanco antes de la
 primera y después de la última se ignoran; cualquier otra cosa — un comentario, la indentación, una
 línea en blanco intermedia — da un id distinto. (Las estrategias Java son más tolerantes; consulta
-[Estrategias](/docs/developers/api/strategy#compilar-una-estrategia).)
+[Estrategias](/docs/developers/api/strategy#compiling-a-strategy).)
 
 ## Qué no hace
 

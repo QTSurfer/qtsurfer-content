@@ -10,7 +10,7 @@ lastUpdated: '2026-11-26T14:09:49Z'
 
 Una estrategia de QTSurfer consume datos de mercado, actualiza indicadores y estado, y emite señales.
 Esta guía cubre la emisión de señales — el punto donde una observación se convierte en una instrucción
-de operar o en un dato para inspeccionar más tarde — y [recibir un comando](#recibir-comandos) desde
+de operar o en un dato para inspeccionar más tarde — y [recibir un comando](#receiving-commands) desde
 fuera de una ejecución en vivo.
 
 Para la API completa de clases, usa el [Javadoc del motor][engine-javadoc], en particular el
@@ -215,7 +215,7 @@ También acepta pares nombre/valor anidados:
 emitInfo("averages", "fast", fast, "slow", slow);
 ```
 
-`emitInfo` acepta los mismos argumentos en un cuerpo [QTScript](/docs/strategies/qtscript#dentro-de-un-cuerpo) — el
+`emitInfo` acepta los mismos argumentos en un cuerpo [QTScript](/docs/strategies/qtscript#inside-a-body) — el
 [README](https://github.com/QTSurfer/qtsurfer-api/blob/1234ca1a762e589f51b4679af889ca6cba5802cb/README.md#the-same-strategy-in-qtscript)
 muestra el ejemplo de media móvil de arriba con sus marcadores de gráfico escritos así.
 
@@ -312,7 +312,7 @@ public class TrueRange extends AbstractKlineStrategy {
 Una estrategia kline en Java tiene que sobrescribir `getInterval()`: la clase base lo deja abstracto, y una fuente
 sin él se rechaza. En un backtest el ancho de barra no es lo que devuelve, sino el `cadence` con el que se
 prepararon los datos, así que `KlineInterval.s1` sirve para cualquier ejecución; a una estrategia `kline` de
-[QTScript](/docs/strategies/qtscript#velas) se le escribe este método.
+[QTScript](/docs/strategies/qtscript#candles) se le escribe este método.
 
 La primera vez que se dispara una ventana no hay una ventana anterior con la que comparar: `prev` es el valor que
 tenía el indicador cuando se abrió esa primera ventana. Una regla que necesite dos cierres reales debe dejar pasar
@@ -373,7 +373,7 @@ public class OversoldTouch extends AbstractTickerStrategy {
 }
 ```
 
-La misma estrategia en QTScript, sin `isTrue`, está en [Una condición: `isValue`](/docs/strategies/qtscript#una-condición-isvalue).
+La misma estrategia en QTScript, sin `isTrue`, está en [Una condición: `isValue`](/docs/strategies/qtscript#a-condition-isvalue).
 
 ## El almacén global
 
@@ -402,7 +402,7 @@ public void onChange(StateStore store, double prev, double actual) {
 }
 ```
 
-[QTScript](/docs/strategies/qtscript#el-almacén-global-globalstore) escribe el mismo almacén como `$globalStore`.
+[QTScript](/docs/strategies/qtscript#the-global-store-globalstore) escribe el mismo almacén como `$globalStore`.
 
 ## Leer indicadores desde update()
 
@@ -509,15 +509,15 @@ Una ejecución cuya estrategia no implementa `CommandRequestHandler` responde to
 `409` — implementar la interfaz es lo que hace que `POST /live/{runId}/commands` haga algo.
 
 Una estrategia QTScript también la implementa, mediante su propia sección `onCommand { }` (consulta
-[QTScript](/docs/strategies/qtscript#manejar-un-comando)) — la plataforma reconoce la clase generada como
+[QTScript](/docs/strategies/qtscript#handling-a-command)) — la plataforma reconoce la clase generada como
 `CommandRequestHandler` de la misma forma que reconoce esta.
 
-Consulta [Comandos](/docs/developers/api/live#comandos) para la forma de la petición/respuesta y los códigos de error.
+Consulta [Comandos](/docs/developers/api/live#commands) para la forma de la petición/respuesta y los códigos de error.
 
 ## Adjuntar y quitar una fuente
 
 Una ejecución en vivo puede arrancar sin ninguna fuente de datos de mercado, y que su propietario le adjunte una, se la quite
-y vuelva a adjuntar ([Adjuntar y quitar una fuente](/docs/developers/api/live#adjuntar-y-quitar-una-fuente)). Una estrategia
+y vuelva a adjuntar ([Adjuntar y quitar una fuente](/docs/developers/api/live#attaching-and-detaching-a-source)). Una estrategia
 recibe aviso de cada cosa mediante dos métodos de `Strategy`, vacíos a menos que los sobrescribas:
 
 ```java
@@ -553,7 +553,7 @@ fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución
 
 Para una fuente `dex` el adjuntado lee un instrumento, el par que llevan las velas de la pool (`Rocco/WETH`): `getInstrument(0)` es
 su símbolo e `instrumentList().get(0)` el `Instrument`, que `createInfoStrategySignal` acepta. `onAttach` corre cuando la pool
-entrega su primera vela, justo antes de ella ([El instrumento de una pool](/docs/developers/api/live#el-instrumento-de-una-pool)). Adjuntada con
+entrega su primera vela, justo antes de ella ([El instrumento de una pool](/docs/developers/api/live#the-instrument-of-a-pool)). Adjuntada con
 `resolveInstrument: false`, corre enseguida y el instrumento es un provisional, `<dirección>/<exchange>:<segmento>`; `onDetach` lleva
 entonces el par si la pool entregó uno. Empareja los dos métodos por `getId()`, el mismo en los dos.
 
@@ -573,13 +573,13 @@ tiempo o fallado).
 `onDetach` corre cuando se quita una fuente mientras la ejecución sigue: por ti, o por la plataforma, con el motivo que dice por qué. **No**
 corre cuando la ejecución se detiene o falla: una detención no es un punto de los datos de la ejecución, así que nada de lo
 que un gancho emitiera entonces podría atarse a los eventos que la ejecución había leído. Para actuar antes de que termine
-una ejecución, cerrando sus posiciones abiertas por ejemplo, envíale un comando ([Recibir comandos](#recibir-comandos)) y detén la ejecución una vez
+una ejecución, cerrando sus posiciones abiertas por ejemplo, envíale un comando ([Recibir comandos](#receiving-commands)) y detén la ejecución una vez
 aplicado el comando.
 
 ### Una estrategia que deja una fuente
 
 Una estrategia que ha acabado con una fuente pide a la plataforma que la quite ([Una estrategia que deja una
-fuente](/docs/developers/api/live#una-estrategia-que-deja-una-fuente)):
+fuente](/docs/developers/api/live#a-strategy-that-leaves-a-source)):
 
 ```java
 @Override
@@ -594,7 +594,7 @@ public void update(Kline kline) {
 `detach(Instrument)` termina la fuente que lee el instrumento; `detach(StrategyContext)`, llamado desde `onAttach` u `onDetach`, termina
 el adjuntado que describe el contexto, por su id; en un listener de ventana, `detach()` termina la fuente del instrumento de la ventana. La
 petición se aplica antes del siguiente evento y a `onDetach` se le dice `REASON_STRATEGY`. Un backtest, o una ejecución de barrido, deja de leer ahí también y
-termina `Completed` con los resultados de lo que leyó ([Backtests](/docs/developers/api/backtest_execute#una-estrategia-puede-terminar-su-backtest-antes)). Llamado desde
+termina `Completed` con los resultados de lo que leyó ([Backtests](/docs/developers/api/backtest_execute#a-strategy-can-end-its-backtest-early)). Llamado desde
 `onDetach`, `detach` está permitido y no hace nada: la fuente ya se está yendo.
 
 `detach` no cierra nada ni cancela nada: la estrategia cierra su posición, y resuelve sus órdenes, antes de irse. Vende primero, haz `detach` después:
@@ -606,17 +606,17 @@ detach(instrument);                                  // then leave the source
 ```
 
 Una estrategia QTScript hace lo mismo con `onAttach { }` y `onDetach { }` - consulta
-[QTScript](/docs/strategies/qtscript#adjuntar-y-quitar-una-fuente).
+[QTScript](/docs/strategies/qtscript#attaching-and-detaching-a-source).
 
 ## Los indicadores pro
 
-Los [indicadores pro](/docs/strategies/qtscript#los-indicadores-pro-uses) vienen con los planes Pro y Elite. En Java son los métodos de `Pro`,
+Los [indicadores pro](/docs/strategies/qtscript#the-pro-indicators-uses) vienen con los planes Pro y Elite. En Java son los métodos de `Pro`,
 en `com.wualabs.qtsurfer.engine.indicators.pro`: `Pro.on(indicators)` recibe el grupo de indicadores que recibe
 `setupIndicators`, y cada llamada registra un indicador pro con los mismos nombres, formas e ids que lista la
-[tabla de QTScript](/docs/strategies/qtscript#los-indicadores-pro-uses). `Pro.on(indicators).adx(14)` registra `adx14` y, a su lado,
+[tabla de QTScript](/docs/strategies/qtscript#the-pro-indicators-uses). `Pro.on(indicators).adx(14)` registra `adx14` y, a su lado,
 `adx14PlusDI` y `adx14MinusDI`. Una ventana va sobre el principal (`adx14`), y el listener lee los demás por nombre.
 
-Treinta y seis de los setenta y seis leen barras enteras (la [tabla de QTScript](/docs/strategies/qtscript#los-indicadores-pro-uses) dice cuáles), así que úsalos en una estrategia kline. Esta compra cuando el
+Treinta y seis de los setenta y seis leen barras enteras (la [tabla de QTScript](/docs/strategies/qtscript#the-pro-indicators-uses) dice cuáles), así que úsalos en una estrategia kline. Esta compra cuando el
 ADX dice que hay tendencia y la línea plus está por encima de la minus, y vende cuando está por debajo:
 
 ```java
@@ -676,7 +676,7 @@ backtest o un barrido con ella y al lanzar una ejecución en vivo con ella. El m
 estrategia y la línea de tu fuente, aquí `strategy uses pro indicators (Pro.adx, line 25); your plan: free`. La comprobación
 lee la estrategia compilada, así que cualquier otra mención de una clase del paquete pro cuenta igual, y entonces el mensaje
 nombra la clase. El estado, el cuerpo y el `upgradeUrl` son los que describe
-[la guía de QTScript](/docs/strategies/qtscript#los-indicadores-pro-y-tu-plan).
+[la guía de QTScript](/docs/strategies/qtscript#the-pro-indicators-and-your-plan).
 
 ## Ver también
 

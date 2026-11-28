@@ -56,8 +56,8 @@ defecto y límites, así que un mismo objeto pasa de un backtest a una ejecució
 | `buyFeeRate` / `sellFeeRate` | `feeRate` | Comisiones por lado; sustituyen a `feeRate`. |
 | `feeLeg` | `RECEIVED` | En qué activo se cobran las comisiones: `RECEIVED`, `QUOTE` o `BASE`. |
 | `percentAmountToLock` | ver abajo | Porcentaje del saldo libre de la cuenta que bloquea cada entrada, en porcentaje (0–100]. |
-| `output` | `separate` | `separate`, o `mix` para escribir además los elementos paper en las señales de la ejecución (ver [abajo](#salida-separate-o-mix)). |
-| `accounts` | `currency` | `currency`: una cuenta compartida por moneda de cotización. `instrument`: una cuenta aislada por instrumento, cada una con su propio `initialFunding` (ver [Una cuenta por instrumento](#una-cuenta-por-instrumento)). |
+| `output` | `separate` | `separate`, o `mix` para escribir además los elementos paper en las señales de la ejecución (ver [abajo](#output-separate-or-mix)). |
+| `accounts` | `currency` | `currency`: una cuenta compartida por moneda de cotización. `instrument`: una cuenta aislada por instrumento, cada una con su propio `initialFunding` (ver [Una cuenta por instrumento](#one-account-per-instrument)). |
 
 El `GET /strategy/{strategyId}/live` de la propia ejecución devuelve el bloque tal como se aceptó:
 `feeRate` resuelto en `buyFeeRate`/`sellFeeRate`, los valores por defecto rellenados y `feeLeg` en
@@ -177,7 +177,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 | `unrealisedPnl` | Lo que valen sus posiciones abiertas sobre su coste en la última marca, en la moneda de la cuenta: la suma de los `unrealisedPnl` de `openPositions`. `0` cuando no mantiene nada. Ausente mientras alguna de sus posiciones no tiene marca vigente. |
 | `totalPnl` | `realisedPnl` más `unrealisedPnl`; ausente cuando lo está `unrealisedPnl`. Cuando `equityKind` es `mark` y está presente, es `equity` menos `initialFunding`. |
 | `trades` | Operaciones cerradas. |
-| `gaps` | Veces que se perdieron posiciones abiertas porque la ejecución se reinició con ellas abiertas (ver [Huecos](#huecos)). |
+| `gaps` | Veces que se perdieron posiciones abiertas porque la ejecución se reinició con ellas abiertas (ver [Huecos](#gaps)). |
 | `openPositions` | Lo que se mantiene ahora: `base` en el activo base, `cost` en la moneda de la cuenta. Cuando la última marca valoró la posición tal como está ahora, también dice `markPrice` (el precio al que se valoró), `markedAtMs` (cuándo) y `unrealisedPnl` (`base` por `markPrice`, menos `cost`). Una posición abierta o cambiada desde la última marca, hace como mucho un minuto, aún no tiene ninguno de los tres. |
 | `kpi` | Los mismos KPIs que reporta un backtest, sobre las operaciones cerradas hasta ahora; ausente hasta la primera. |
 
@@ -278,7 +278,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 Cada cuenta tiene su propio `initialFunding` y sus propios KPIs, calculados solo sobre sus operaciones. Su
 `unrealisedPnl` y su `totalPnl` son los de cualquier cuenta (arriba): lo que vale su posición, y eso con lo que
 realizó, así que aquí son los del propio instrumento. Lee `GET /live/{runId}/paper/equity?instrument=ETH/USDT` para
-la curva de una de ellas (consulta [La curva de equity](#la-curva-de-equity)).
+la curva de una de ellas (consulta [La curva de equity](#the-equity-curve)).
 
 ## La curva de equity
 
@@ -296,7 +296,7 @@ Es una sola serie de equity corriente, hecha de dos tipos de punto:
 | operación cerrada | tras cada operación cerrada, de cualquier par | capital más PnL realizado |
 | marca | periódicamente, mientras haya alguna posición abierta | capital más PnL realizado más las posiciones abiertas a precio de mercado |
 
-Donde la ejecución se reinició con posiciones abiertas, esas posiciones se pierden (consulta [Huecos](#huecos))
+Donde la ejecución se reinició con posiciones abiertas, esas posiciones se pierden (consulta [Huecos](#gaps))
 y la curva no tiene valor ahí: ese momento figura en `gaps`, junto a la curva, y no es un punto de ella.
 
 Para la ejecución de arriba, desde su inicio:
@@ -334,7 +334,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/equity
 
 Las formas compactas son las que tiene cualquier curva. La misma curva, codificada en deltas en arrays
 paralelos (el primer valor sigue siendo absoluto, consulta
-[decodificar datos diferenciales](equity_curves#decodificar-datos-diferenciales)):
+[decodificar datos diferenciales](equity_curves#decoding-differential-data)):
 
 ```
 GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/equity?outMode=SHORT&differential=true
@@ -397,7 +397,7 @@ Sigue `_links.next` tal cual (el cursor es opaco); una página sin `_links` es l
 
 Una página tiene la misma forma que la curva entera, así que `outMode` y `differential` se le aplican y el
 enlace siguiente los conserva; cada página se decodifica por sí sola, con su propio primer valor absoluto. Una
-página contiene como mucho `limit` entradas y un [hueco](#huecos) cuenta como una, así que una página con un
+página contiene como mucho `limit` entradas y un [hueco](#gaps) cuenta como una, así que una página con un
 hueco tiene un punto menos, y el momento del hueco está en los `gaps` de esa página. `resample` no se puede
 combinar con la paginación (`400`): una curva remuestreada es una sola respuesta, una paginada es la curva
 cruda. Un cursor nunca pierde ni repite una entrada, ni siquiera entre dos entradas del mismo milisegundo.
@@ -423,7 +423,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/equity?currency=BTC
 }
 ```
 
-**La curva de un instrumento.** Para el desglose de arriba (consulta [Por instrumento](#por-instrumento)),
+**La curva de un instrumento.** Para el desglose de arriba (consulta [Por instrumento](#per-instrument)),
 `?instrument=BTC/USDT` responde el **PnL realizado acumulado** de ese instrumento, desde 0: un punto en cada una
 de sus operaciones cerradas. Es la misma forma de curva, con las mismas opciones y la misma paginación, y la
 respuesta dice qué son sus valores en `measure`: `equity` en la curva de una cuenta, `realisedPnl` en la de un
@@ -535,7 +535,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/signals?type=paper&limit=4
 }
 ```
 
-Cada entrada tiene la forma completa de señal descrita en [Ejecución en vivo](live#forma-de-la-señal)
+Cada entrada tiene la forma completa de señal descrita en [Ejecución en vivo](live#signal-shape)
 (`v`, `signalId`, `runId`, `stage`, `paramsVersion`, `emittedAtMs`, `order: null`, `regenerated`,
 `digest`), abreviada aquí como `…`. `kind` indica qué es el elemento:
 
@@ -544,7 +544,7 @@ Cada entrada tiene la forma completa de señal descrita en [Ejecución en vivo](
 | `fill` | una orden se llenó | el par | `side` (`buy`/`sell`), `orderKind` (`market`, `limit`, `stop`, `stopTrailing`), `price`, `amount`, `counterAmount`, `feeBase`, `feeQuote` |
 | `trade` | una posición se cerró | el par | `side` (`long`/`short`), `entryTsMs`, `enterAmount`, `exitAmount`, `pnl` |
 | `equity` | tras cada operación cerrada | `null` | `currency`, `equity` |
-| `kpi` | tras cada operación cerrada | `null` | `currency` y los KPIs de [Leer una cuenta](#leer-una-cuenta) |
+| `kpi` | tras cada operación cerrada | `null` | `currency` y los KPIs de [Leer una cuenta](#reading-an-account) |
 | `mark` | periódicamente mientras hay posiciones abiertas | `null` | `currency`, `equity`, `realisedPnl`, `unrealisedPnl`, `openPositions` (cuántas) y `positions`, una entrada por posición abierta: `instrument`, `base`, `cost`, `markPrice`, `unrealisedPnl` (sus `unrealisedPnl` suman el de la marca) |
 | `gap` | posiciones abiertas perdidas en un reinicio | el par | `currency`, `base`, `cost` |
 
@@ -576,7 +576,7 @@ cuenta. En una ejecución `mix`, la señal correspondiente nombra el par y lo qu
  "data": {"currency": "USDT", "base": 0.05948, "cost": 160.0}, …}
 ```
 
-Una fuente que se [quita](live#adjuntar-y-quitar-una-fuente) mientras la ejecución sigue informa de un hueco de la misma
+Una fuente que se [quita](live#attaching-and-detaching-a-source) mientras la ejecución sigue informa de un hueco de la misma
 manera: cada posición que estaba abierta en uno de los instrumentos de esa fuente es un `gap` y deja de contarse, y las demás
 posiciones de la ejecución no se tocan. En una ejecución `mix`, la señal correspondiente es la misma, con `"reason": "DETACHED"`
 en su `data`.

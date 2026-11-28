@@ -20,7 +20,7 @@ entrega distintas:
   transformación en el momento de la lectura.
 - Una ejecución en vivo arrancada con un bloque `paper` sirve la curva de cada cuenta bajo demanda desde
   `GET /live/{runId}/paper/equity`, que acepta los mismos parámetros de transformación en cada lectura.
-  Consulta [Cuentas de paper trading en vivo](#cuentas-de-paper-trading-en-vivo).
+  Consulta [Cuentas de paper trading en vivo](#live-paper-accounts).
 
 En la curva de un backtest o de un barrido, el primer punto es un ancla en la marca de tiempo `from` del
 backtest con el capital inicial. Cada punto posterior es una muestra por cada rendimiento emitido. `equity` es
@@ -254,17 +254,17 @@ que cambia es que la curva es en vivo y lo que viaja a su lado:
   instrumento desde 0, con un punto en cada una de sus operaciones cerradas, con esta misma forma y las mismas
   opciones. `measure` dice qué son los valores: `equity` para la curva de una cuenta, `realisedPnl` para la de un
   instrumento, y con `&measure=totalPnl` el PnL realizado más el valor no realizado de su posición abierta en cada
-  marca. Consulta [Por instrumento](live_paper#por-instrumento).
+  marca. Consulta [Por instrumento](live_paper#per-instrument).
 - **Con una cuenta por instrumento,** `?instrument=ETH/USDT` selecciona la cuenta que es ese instrumento, y la
   respuesta es su propia curva `equity` con esta misma forma (`measure: equity`, con los `gaps` de la cuenta), no
-  una parte de una cuenta compartida. Consulta [Una cuenta por instrumento](live_paper#una-cuenta-por-instrumento).
+  una parte de una cuenta compartida. Consulta [Una cuenta por instrumento](live_paper#one-account-per-instrument).
 - **`sinceMs` empieza desde un momento de mercado, inclusive,** de modo que un cliente que ya tiene la curva
   lea solo lo nuevo. Una curva demasiado larga para leerla en una sola petición responde `400`: acótala con
   `sinceMs`, o pagínala.
 - **`limit` pagina la curva cruda.** El servidor compacta una curva larga y remuestrea una muy larga, así que
   para leer todos los puntos da `limit` (o `cursor`): la respuesta es una página de la curva cruda, con la misma
   forma, con `_links.next` mientras haya más. `resample` no se puede combinar con ello. Consulta
-  [Leer la curva cruda por páginas](live_paper#la-curva-de-equity).
+  [Leer la curva cruda por páginas](live_paper#the-equity-curve).
 
 ```bash
 curl "https://api.qtsurfer.net/v1/live/$RUN_ID/paper/equity?currency=USDT&outMode=SHORT&resample=500&differential=true" \
@@ -290,4 +290,4 @@ curl "https://api.qtsurfer.net/v1/live/$RUN_ID/paper/equity?currency=USDT&outMod
 
 Lee la forma a partir de `meta.outMode`, como en cualquier curva. Las cuentas de la ejecución, sus KPIs y su
 último equity están en `GET /live/{runId}/paper`; el recorrido de una ejecución de paper trading está en
-[Paper trading en ejecuciones en vivo](live_paper#la-curva-de-equity).
+[Paper trading en ejecuciones en vivo](live_paper#the-equity-curve).

@@ -26,7 +26,7 @@ parámetros en su lugar, consulta [`docs/backtest_sweep.md`](backtest_sweep).
 
 Los tres endpoints de sondeo de jobs responden "¿ha terminado?, ¿ha fallado?" en sitios distintos,
 porque cada uno devuelve su propio tipo de resultado. El estado en sí es el mismo vocabulario de
-[`JobState`](#respuesta--preparejobstate) (`New`, `Started`, `Completed`, `Aborted`, `Failed`) en
+[`JobState`](#response--preparejobstate) (`New`, `Started`, `Completed`, `Aborted`, `Failed`) en
 los tres:
 
 | Sondeo | Lee el estado en | Notas |
@@ -77,7 +77,7 @@ Con `exchangeId: user`, una ejecución `kline` lee las barras de un conjunto de 
 sus filas son las barras, con la cadencia propia del conjunto de datos salvo que prepares a un múltiplo
 exacto más grueso de ella. Eso incluye un fichero que subiste, si contiene velas (`open`, `high`, `low` y
 `close` en todas las filas y sin libro de órdenes): su `type` se lee de los datos cuando se ha ingerido, consulta
-[Qué es el `type`](datasets#qué-es-el-type). Un conjunto de datos de `type` `ticker` no tiene barras que dar, así
+[Qué es el `type`](datasets#what-type-is). Un conjunto de datos de `type` `ticker` no tiene barras que dar, así
 que su preparación `kline` es `400`, y nombra el tipo del conjunto de datos; ese mismo conjunto de datos
 preparado como `ticker` se ejecuta como siempre. Consulta
 [qué conjuntos de datos se ejecutan con cada `{type}`](datasets#qué-conjuntos-de-datos-se-ejecutan-con-cada-type).
@@ -100,7 +100,7 @@ Dos formas, según el segmento de ruta `exchangeId`:
 | `instrument` | string | obligatorio **salvo** que `exchangeId` sea el valor reservado `user` |
 | `datasetId` | string | **solo** para `exchangeId: user` — un conjunto de datos de `POST /datasets`, en lugar de `instrument` |
 | `datasetVersionId` | string | **solo** para `exchangeId: user`, opcional — fija una versión pasada en lugar de la actual del conjunto de datos |
-| `cadence` | cadena | opcional. Exchange gestionado, `ticker` o `funding`: uno de `1s`, `5s`, `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `8h`, `12h`, `1d`, `1w`, `1q` — por defecto la más fina que incluye tu plan ([Cadencias por plan](#cadencias-por-plan)). Exchange gestionado, `kline`: las mismas etiquetas — el mismo defecto; cualquier otra etiqueta es `400`, y una que tu plan no incluye es `402`. `exchangeId: user`: por defecto es la propia cadencia descubierta de la versión del conjunto de datos, servida tal cual; se acepta cualquier cadencia igual o más gruesa que ella y múltiplo exacto suyo, incluso fuera de esa lista (por ejemplo `15s`), y un conjunto de datos `rt` se remuestrea a cualquier cadencia fija. Más fina que el origen, o que no sea múltiplo exacto, es `400` |
+| `cadence` | cadena | opcional. Exchange gestionado, `ticker` o `funding`: uno de `1s`, `5s`, `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `8h`, `12h`, `1d`, `1w`, `1q` — por defecto la más fina que incluye tu plan ([Cadencias por plan](#cadences-by-plan)). Exchange gestionado, `kline`: las mismas etiquetas — el mismo defecto; cualquier otra etiqueta es `400`, y una que tu plan no incluye es `402`. `exchangeId: user`: por defecto es la propia cadencia descubierta de la versión del conjunto de datos, servida tal cual; se acepta cualquier cadencia igual o más gruesa que ella y múltiplo exacto suyo, incluso fuera de esa lista (por ejemplo `15s`), y un conjunto de datos `rt` se remuestrea a cualquier cadencia fija. Más fina que el origen, o que no sea múltiplo exacto, es `400` |
 
 `exchangeId: user` está reservado para tus propios datos subidos — consulta
 [`docs/datasets.md`](datasets).
@@ -142,7 +142,7 @@ Errores: `400` petición inválida, `from` anterior a la ventana de retención, 
 `cadence` de `kline` que no es una cadencia de kline, o
 (para `exchangeId: user`) la subida del conjunto de datos no ha terminado de ingerirse /
 `cadence` más fina que la cadencia descubierta del conjunto de datos / una preparación `kline` sobre un
-conjunto de datos que no es `klines` / el rango excede el límite de tu plan · `402` `cadence` no es una de las de tu plan ([Cadencias por plan](#cadencias-por-plan)) —
+conjunto de datos que no es `klines` / el rango excede el límite de tu plan · `402` `cadence` no es una de las de tu plan ([Cadencias por plan](#cadences-by-plan)) —
 no aplica a `exchangeId: user` · `404` exchange/tipo no encontrado, o (para `exchangeId: user`) `datasetId`/
 `datasetVersionId` no existe o no es tuyo · `429` plataforma al límite de capacidad o demasiados backtests
 activos — no aplica a `exchangeId: user`, que lee un fichero ya ingerido en lugar de usar
@@ -238,7 +238,7 @@ valores por defecto de la plataforma (`initialFunding: 100`, `feeRate: 0.001`).
 
 ### Una estrategia puede terminar su backtest antes
 
-Una estrategia que pide dejar su fuente con `detach` ([QTScript](/docs/strategies/qtscript#una-estrategia-que-deja-una-fuente), [Java](/docs/strategies/java/strategy_coding#adjuntar-y-quitar-una-fuente))
+Una estrategia que pide dejar su fuente con `detach` ([QTScript](/docs/strategies/qtscript#a-strategy-that-leaves-a-source), [Java](/docs/strategies/java/strategy_coding#attaching-and-detaching-a-source))
 detiene ahí el backtest: no se lee el dato posterior a ese punto, a `onDetach` se le dice `STRATEGY` y el job termina `Completed` con los resultados de
 lo que la estrategia leyó. Su `state.completed` es el número de puntos de datos que recibió la estrategia, por debajo de `state.size`: una ejecución que
 acaba así no es parcial ni fallida. Un backtest lee un solo instrumento, así que quitarlo termina la ejecución. Una estrategia que nunca hace `detach`
@@ -288,7 +288,7 @@ curl -X POST https://api.qtsurfer.net/v1/backtest/binance/ticker/execute \
 
 Errores: `400` petición inválida, o un `type` que aún no se puede ejecutar (`funding`) · `404`
 job de preparación no encontrado o expirado · `402` la estrategia usa los indicadores pro y tu plan no los incluye,
-consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#los-indicadores-pro-y-tu-plan) · `409` la estrategia, tal como se
+consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan) · `409` la estrategia, tal como se
 compiló, ya no funciona con la versión actual de la plataforma (una versión quitó algo a lo que llama): no se encola
 nada; registra la estrategia de nuevo y envíala otra vez · `429` limitado por tasa.
 
@@ -303,7 +303,7 @@ un bucle de sondeo debe fijarse en `200` más `state.status`, no en "ya no es 20
 
 ### Respuesta — `BacktestJobResult`
 
-`state` ([`JobState`](#respuesta--preparejobstate)) más `results` (`ResultMap`):
+`state` ([`JobState`](#response--preparejobstate)) más `results` (`ResultMap`):
 
 | Campo | Notas |
 |---|---|

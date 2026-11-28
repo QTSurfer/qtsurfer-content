@@ -50,16 +50,16 @@ curl -X POST https://api.qtsurfer.net/v1/strategy \
 ```
 
 `requires` lista lo que la estrategia necesita de tu plan: `["indicators.pro"]` cuando usa los
-[indicadores pro](/docs/strategies/qtscript#los-indicadores-pro-uses) y `[]` cuando no necesita nada más. Registrar se acepta en
+[indicadores pro](/docs/strategies/qtscript#the-pro-indicators-uses) y `[]` cuando no necesita nada más. Registrar se acepta en
 cualquier plan; lo que un plan sin los indicadores pro no puede hacer es ejecutar la estrategia, consulta
-[los indicadores pro y tu plan](/docs/strategies/qtscript#los-indicadores-pro-y-tu-plan).
+[los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan).
 
 **Esto responde a una única pregunta: si el fuente es válido.** Compila, registra y devuelve
 el id — nada más. Un `200` significa que el fuente se analizó y compiló, no que vaya a funcionar: lo
 que solo aparece cuando la estrategia monta sus indicadores (en QTScript, una ventana sobre un
 indicador que no está registrado) lo halla `validate`. Si la clase realmente funciona se comprueba con
-[`validate`](#comprobar-que-realmente-funciona); todo lo que se sabe de una estrategia, incluida su
-validación, se lee de [`GET /strategy/{strategyId}`](#obtener-una-estrategia).
+[`validate`](#checking-it-actually-runs); todo lo que se sabe de una estrategia, incluida su
+validación, se lee de [`GET /strategy/{strategyId}`](#getting-a-strategy).
 
 **Para Java, el `strategyId` se deriva de lo que el código *significa*, no de cómo está escrito.**
 Un comentario, una línea en blanco, reindentar, reordenar imports o mover un método de sitio
@@ -98,7 +98,7 @@ setup:
 ```
 
 - `strategy Nombre [kline|funding]` elige la fuente de datos (ticker por defecto) — consulta
-  [Fuentes de datos](backtest_execute#fuentes-de-datos) para qué puede correr cada una.
+  [Fuentes de datos](backtest_execute#data-sources) para qué puede correr cada una.
 - Un `400` lleva entradas `Line N, Column M:` contra tu propio fuente.
 - **El `strategyId` sale del texto**, porque la indentación forma parte de la gramática. Una marca
   de orden de bytes (BOM), el estilo de saltos de línea, los espacios en blanco al final de línea y
@@ -180,7 +180,7 @@ curl -X POST https://api.qtsurfer.net/v1/strategy/2ul144qe9tlwzu5anhwvc6/validat
 ```
 
 Errores: `404` no existe esa estrategia registrada para este usuario · `402` la estrategia usa los indicadores pro y tu
-plan no los incluye, consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#los-indicadores-pro-y-tu-plan).
+plan no los incluye, consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan).
 
 ## Obtener una estrategia
 
@@ -202,7 +202,7 @@ y sobrevivió al primer evento de una ejecución sintética corta — un suelo, 
 | `noticesTruncated` | avisos descartados por encima del límite; ausente cuando no hubo ninguno |
 | `dryRunIncomplete` | la comprobación no terminó su presupuesto — se acabó el tiempo, fue rechazada (demasiadas ejecuciones inacabables ya en curso), o encontró un fallo atribuible al instrumento sintético en lugar de a la estrategia. El veredicto vale hasta donde llegó |
 | `validationStalled` | una comprobación encolada lleva mucho más tiempo del habitual sin reportar. No se ha refutado nada — la comprobación simplemente no se ha ejecutado. Deja de esperar y vuelve a pedirla más tarde |
-| `_links.code` | presente en un cuerpo completo (`200` aquí, y el `200` ya validado de `validate`), ausente en el stub `202` de `validate`. Apunta a [`GET .../code`](#recuperar-el-código-fuente) — seguirlo puede seguir dando `404` para una estrategia sin fuente propio (ver más abajo) |
+| `_links.code` | presente en un cuerpo completo (`200` aquí, y el `200` ya validado de `validate`), ausente en el stub `202` de `validate`. Apunta a [`GET .../code`](#reading-back-the-source) — seguirlo puede seguir dando `404` para una estrategia sin fuente propio (ver más abajo) |
 
 ```json
 {

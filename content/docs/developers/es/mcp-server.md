@@ -107,12 +107,12 @@ capacidades del plan que requiere, como `indicators.pro`. Registrar se acepta en
 ejecutar una estrategia cuyos requisitos el plan no incluye se rechaza con `402`, que lleva una
 dirección para mejorar el plan cuando la plataforma tiene una y no puede salir bien al reintentar
 hasta que el plan cambie
-([los indicadores pro y tu plan](/docs/strategies/qtscript#los-indicadores-pro-y-tu-plan)).
+([los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan)).
 
 `import_dataset` trae a un conjunto de datos el histórico de un exchange o de un pool, y
 `get_dataset_import` lo sondea. La importación informa de la cadencia en efecto, que es la de por
 defecto del plan cuando no se pide ninguna
-([Cadencias por plan](/docs/developers/api/backtest_execute#cadencias-por-plan)).
+([Cadencias por plan](/docs/developers/api/backtest_execute#cadences-by-plan)).
 
 Las herramientas en vivo manejan las mismas ejecuciones que la [API en vivo](/docs/developers/api/live).
 La primera ejecución de una estrategia arranca en una prueba de sandbox antes de pasar a vivo, y

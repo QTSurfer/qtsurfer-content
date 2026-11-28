@@ -36,9 +36,9 @@ curl -X POST https://api.qtsurfer.net/v1/auth/token \
 | `access_token` | envíalo como `Authorization: Bearer <token>` en cada otra llamada |
 | `token_type` | siempre `Bearer` |
 | `expires_in` | segundos hasta que el token caduca. Pide uno nuevo antes, o ante un `401` |
-| `scopes` | lo que puede hacer tu clave, [más abajo](#alcances) |
+| `scopes` | lo que puede hacer tu clave, [más abajo](#scopes) |
 | `tier` | el plan de suscripción para el que se emitió el token; fija tus límites, consulta [Cuenta](account) |
-| `key_exp` | cuándo deja de funcionar tu clave de API, en segundos desde la época. Ausente en una clave que nunca caduca. Es la caducidad de la clave, no la del token, consulta [Cuándo caduca tu clave](#cuándo-caduca-tu-clave) |
+| `key_exp` | cuándo deja de funcionar tu clave de API, en segundos desde la época. Ausente en una clave que nunca caduca. Es la caducidad de la clave, no la del token, consulta [Cuándo caduca tu clave](#when-your-key-expires) |
 
 Envía un `User-Agent` propio. Una petición que lleva el valor por defecto de algunas bibliotecas HTTP, entre ellas
 `urllib` de Python, se rechaza en el borde de la red antes de llegar a la API, con un `403` cuyo cuerpo es el texto
@@ -48,7 +48,7 @@ envían una.
 
 Una clave ausente, desconocida, revocada o caducada se responde con `401` y `{"error": "invalid_credentials"}`
 (`AuthTokenRejected` en la referencia de la API). La respuesta es la misma para las cuatro: no dice cuál es, así
-que lee la caducidad de tu clave con antelación, [más abajo](#cuándo-caduca-tu-clave), y no a partir de esta respuesta.
+que lee la caducidad de tu clave con antelación, [más abajo](#when-your-key-expires), y no a partir de esta respuesta.
 Una clave que no lleva ningún alcance se responde con `403` con el código
 `apikey_without_scopes` y sin token (`AuthTokenError`): crea en la aplicación web una clave con al menos un alcance.
 
@@ -61,7 +61,7 @@ de modo que un cliente puede rotar la clave con antelación en lugar de enterars
 |---|---|---|
 | la respuesta de `POST /auth/token` | `key_exp` | segundos desde la época, como el `exp` del token |
 | el propio token | la claim `key_exp` | el mismo número |
-| [`GET /account`](account#obtener-tu-plan-y-sus-límites) | `apiKeyExpiresAt` | ISO-8601 en UTC, o `null` |
+| [`GET /account`](account#getting-your-tier-and-limits) | `apiKeyExpiresAt` | ISO-8601 en UTC, o `null` |
 
 - `key_exp` está **ausente** de la respuesta en una clave que nunca caduca, y `apiKeyExpiresAt` es entonces `null`.
   `null` también se devuelve para un token emitido antes de que existiera el campo (pide uno nuevo) y para una
@@ -85,11 +85,11 @@ minúsculas.
 - Un alcance es un recurso y una acción: un recurso solo se lista con al menos una acción. Una clave
   puede hacer algo o no puede; una clave sin alcances es `{}`.
 - Los ves en dos sitios, como el mismo mapa: el `scopes` de la respuesta del token de arriba, y el
-  `scopes` de [`GET /account`](account#obtener-tu-plan-y-sus-límites), que no necesita un token nuevo.
+  `scopes` de [`GET /account`](account#getting-your-tier-and-limits), que no necesita un token nuevo.
 - El token lleva los alcances que tenía tu clave cuando se emitió. Cambia los alcances de la clave y
   el cambio se ve desde el siguiente token, como mucho `expires_in` segundos después.
 - **Una operación que necesita un alcance que tu clave no lleva se rechaza** con `403` y el código
-  `insufficient_scope` ([más abajo](#cuando-falta-un-alcance)). Las tablas de abajo dicen qué alcance
+  `insufficient_scope` ([más abajo](#when-a-scope-is-missing)). Las tablas de abajo dicen qué alcance
   exige cada operación.
 
 ### Recursos y acciones

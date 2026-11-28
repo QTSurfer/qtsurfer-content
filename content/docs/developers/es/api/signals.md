@@ -40,7 +40,7 @@ aviso llega a esas ejecuciones con el retraso de la oferta, **adjuntándoles** e
 | `DELETE` | `/signals/subscriptions/{subscriptionId}/runs/{runId}` | Dejar de alimentar una ejecución |
 | `GET` | `/signals/subscriptions/{subscriptionId}/deliveries` | Lo que recibieron las ejecuciones de una suscripción |
 
-Los alcances que necesitan estas operaciones están en [Autenticación y alcances](auth#el-alcance-que-exige-cada-operación).
+Los alcances que necesitan estas operaciones están en [Autenticación y alcances](auth#the-scope-each-operation-requires).
 
 ## Cómo funciona
 
@@ -48,7 +48,7 @@ Los alcances que necesitan estas operaciones están en [Autenticación y alcance
    cada una. Acuña **códigos** para una oferta, uno por venta, y entrega cada código a quien lo compró, donde sea que venda
    (el `purchaseUrl` de la oferta dice dónde).
 2. El comprador **canjea** el código y obtiene una **suscripción** con las condiciones de la oferta. Arranca ejecuciones,
-   normalmente sin `sources`, para que esperen (consulta [Adjuntar y quitar una fuente](live#adjuntar-y-quitar-una-fuente)),
+   normalmente sin `sources`, para que esperen (consulta [Adjuntar y quitar una fuente](live#attaching-and-detaching-a-source)),
    y alimenta desde ella hasta el `maxRuns` de la suscripción.
 3. El proveedor publica un aviso sobre un instrumento.
 4. Cuando el aviso vence, en su publicación más el retraso de la suscripción, el instrumento se adjunta a cada ejecución que
@@ -166,7 +166,7 @@ POST /signals/channels/{channelId}/notices
 
 | Campo | Qué significa |
 |---|---|
-| `source` | Obligatorio. El instrumento: una fuente como la toma un arranque (consulta [Fuentes](live#fuentes)), sin `type` y con los instrumentos nombrados uno a uno. Para una fuente `cex`, de 1 a 10 pares, sin `*`. Para una fuente `dex`, exactamente una pool. |
+| `source` | Obligatorio. El instrumento: una fuente como la toma un arranque (consulta [Fuentes](live#sources)), sin `type` y con los instrumentos nombrados uno a uno. Para una fuente `cex`, de 1 a 10 pares, sin `*`. Para una fuente `dex`, exactamente una pool. |
 | `ref` | Opcional, hasta 64 caracteres. Nombra la alerta, no el instrumento: el instrumento ya está en `source`. El mismo `ref` al mismo canal devuelve el aviso que hizo mientras ese aviso no ha caducado (antes de su `expiresAtMs`), así que una petición reintentada o una alerta repetida es segura, y esa repetición no cuenta contra la tasa del canal. Cuando el aviso ha caducado, el mismo `ref` hace un aviso nuevo, que cuenta contra la tasa como cualquier otro: una alerta sobre el mismo instrumento un rato después se entrega. |
 | `expiresIn` | Opcional, de `1` a `3600` segundos, `300` por defecto. Una entrega no hecha para entonces queda `EXPIRED`. Una suscripción cuyo retraso es mayor que esto nunca recibe el aviso. |
 | `data` | Opcional. Texto para que lo lean los compradores junto al aviso: hasta 16 entradas. Las claves van en minúsculas (letras, dígitos, `_`, partes separadas por `.`), de hasta 64 caracteres. Los valores tienen de 1 a 256 caracteres, sin caracteres de control. No llega a la estrategia. |
@@ -178,7 +178,7 @@ estado.
 ### Qué nombra `source`, por mercado
 
 `source` es el instrumento del que trata el aviso, e `instruments` es cómo se nombra. Cada campo se lee exactamente como se leen las
-[fuentes de una ejecución](live#fuentes), y una fuente que ninguna ejecución podría leer es `400`.
+[fuentes de una ejecución](live#sources), y una fuente que ninguna ejecución podría leer es `400`.
 
 | Mercado | `venueType`, `exchange`, `segment` | `instruments` |
 |---|---|---|
@@ -188,7 +188,7 @@ estado.
 
 En `solana` el aviso nombra el **token**, no una pool: el mint es el único identificador, y la ejecución lee el token desde su
 curva de bonding hasta la pool que pump.fun crea para él, como una sola serie (consulta [Solana: un token por su
-mint](live#solana-un-token-por-su-mint)). Así que un proveedor no elige una pool, y no envía ninguna: cualquier otro campo, en el cuerpo
+mint](live#solana-a-token-by-its-mint)). Así que un proveedor no elige una pool, y no envía ninguna: cualquier otro campo, en el cuerpo
 o en `source`, es `400`. Dos tokens pueden compartir nombre o símbolo; solo el mint los distingue, por eso es el
 instrumento y el `ref` no lo es.
 
@@ -249,8 +249,8 @@ POST /signals/subscriptions/{subscriptionId}/runs
 |---|---|
 | `runId` | Obligatorio. Una de tus ejecuciones en vivo. |
 | `type` | Opcional, `ticker` o `kline`, `kline` por defecto. Cómo lee la ejecución el instrumento de un exchange centralizado; tiene que ser uno que consuma la estrategia de la ejecución. Una pool se lee siempre como `kline`. |
-| `warmFrom` | Opcional, de `0` a `3600`, `0` por defecto: el calentamiento de cada adjuntado que hace una entrega (consulta [Calentar la ejecución](live#calentar-la-ejecución-warmfrom)). Con `0` la estrategia lee desde el momento de la entrega, que es la forma más rápida de actuar sobre un aviso. Una pool entregada a una ejecución que ya lee otra se lee desde ese momento, diga lo que diga esto. |
-| `resolveInstrument` | Opcional, `true` por defecto. Para una pool: si a la estrategia se le avisa de ella cuando la pool entrega su primera vela (`true`) o enseguida, con un instrumento provisional (`false`), como con [un adjuntado](live#el-instrumento-de-una-pool). |
+| `warmFrom` | Opcional, de `0` a `3600`, `0` por defecto: el calentamiento de cada adjuntado que hace una entrega (consulta [Calentar la ejecución](live#warming-up-warmfrom)). Con `0` la estrategia lee desde el momento de la entrega, que es la forma más rápida de actuar sobre un aviso. Una pool entregada a una ejecución que ya lee otra se lee desde ese momento, diga lo que diga esto. |
+| `resolveInstrument` | Opcional, `true` por defecto. Para una pool: si a la estrategia se le avisa de ella cuando la pool entrega su primera vela (`true`) o enseguida, con un instrumento provisional (`false`), como con [un adjuntado](live#the-instrument-of-a-pool). |
 
 Una suscripción alimenta como mucho sus `maxRuns` ejecuciones a la vez (`429` con `reason: SUBSCRIPTION_RUNS_LIMIT` si se pasa),
 y una ejecución la alimenta a la vez una sola suscripción de un canal (`409` con `reason: RUN_FED_BY_ANOTHER`, que solo puede causar una segunda
@@ -314,7 +314,7 @@ oferta, no del plan.
 | Estado | Cuándo |
 |---|---|
 | `400` | Un campo fuera de sus reglas; un `source` de aviso que no es un instrumento o una pool de un mercado que se pueda seguir en vivo; un `type` de ejecución que su estrategia no consume; un `purchaseUrl` que no es `https`. |
-| `402` | Tu plan no lo incluye (consulta [Límites por plan](#límites-por-plan)). |
+| `402` | Tu plan no lo incluye (consulta [Límites por plan](#limits-by-plan)). |
 | `404` | No existe ese canal, oferta, código, ejecución o suscripción tuya (o el canal se borró), o una dirección de webhook que no es la actual. |
 | `409` | `CODE_USED`, `ALREADY_SUBSCRIBED`, `OTHER_OFFER`, `SUBSCRIPTION_INACTIVE`, `DOES_NOT_EXPIRE`, `RUN_FED_BY_ANOTHER`; un canal con 10 ofertas (`OFFER_LIMIT`) o una oferta con 10 000 códigos (`CODE_LIMIT`). |
 | `429` | `PLAN_LIMIT`, `SUBSCRIPTION_RUNS_LIMIT` o `NOTICE_RATE_LIMIT`, como arriba. |

@@ -18,21 +18,21 @@ costumbre pero con el `exchangeId: user` reservado.
 | `POST` | `/datasets` | Crear un conjunto de datos + primera sesión de subida |
 | `GET` | `/datasets` | Listar tus conjuntos de datos |
 | `GET` | `/datasets/{datasetId}` | Obtener uno |
-| `PATCH` | `/datasets/{datasetId}` | Mover a una [colección](#colecciones), o de vuelta a la raíz |
+| `PATCH` | `/datasets/{datasetId}` | Mover a una [colección](#collections), o de vuelta a la raíz |
 | `DELETE` | `/datasets/{datasetId}` | Eliminar |
 | `POST` | `/datasets/{datasetId}/uploads` | Abrir una nueva sesión de subida para un conjunto de datos existente |
 | `POST` | `/datasets/{datasetId}/uploads/{uploadId}/finalize` | Disparar la ingesta |
 | `GET` | `/datasets/{datasetId}/uploads/{uploadId}` | Sondear el estado de subida/ingesta |
 | `POST` | `/datasets/imports` | Crear un conjunto de datos buscando el histórico en lugar de subirlo |
 | `GET` | `/datasets/{datasetId}/imports/{importId}` | Sondear el estado de búsqueda/ingesta |
-| `POST` | `/collections` | Crear una [colección](#colecciones) |
+| `POST` | `/collections` | Crear una [colección](#collections) |
 | `GET` | `/collections` | Listar tus colecciones |
 | `GET` | `/collections/{collectionId}` | Obtener una |
 | `PATCH` | `/collections/{collectionId}` | Renombrarla o cambiar su descripción |
 | `DELETE` | `/collections/{collectionId}` | Eliminarla, conservando sus conjuntos de datos |
 
 Un conjunto de datos contiene un instrumento, y su `type` — `ticker` o `klines` — dice qué son sus filas: se
-lee de los datos cuando una subida o una importación se ha ingerido, consulta [Qué es el `type`](#qué-es-el-type). `instrument` debe ser
+lee de los datos cuando una subida o una importación se ha ingerido, consulta [Qué es el `type`](#what-type-is). `instrument` debe ser
 un par spot llano (`BASE/QUOTE`, exactamente una `/`); las formas de derivados (`BTC/USDT:USDT`) se rechazan.
 
 ## Crear un conjunto de datos
@@ -45,7 +45,7 @@ credenciales de la API implicadas en ese `PUT`.
 |---|---|---|
 | `name` | string | obligatorio, único entre tus conjuntos de datos. `409` si ya está en uso |
 | `instrument` | string | obligatorio, par spot llano |
-| `collectionId` | string | opcional, la [colección](#colecciones) en la que crear el conjunto de datos. `404` si no es una tuya |
+| `collectionId` | string | opcional, la [colección](#collections) en la que crear el conjunto de datos. `404` si no es una tuya |
 
 ```bash
 curl -X POST https://api.qtsurfer.net/v1/datasets \
@@ -55,7 +55,7 @@ curl -X POST https://api.qtsurfer.net/v1/datasets \
 ```
 
 `DatasetCreated` (`201`) — los metadatos disponibles inmediatamente tras la creación más la
-sesión de subida. Todavía no es el [`Dataset`](#forma-del-conjunto-de-datos) completo: campos de
+sesión de subida. Todavía no es el [`Dataset`](#dataset-shape) completo: campos de
 ciclo de vida como `createdAt`, `currentVersionId`, el rango y la cadencia se obtienen de
 `GET /datasets/{datasetId}` tras las etapas correspondientes del ciclo de vida.
 
@@ -71,15 +71,15 @@ ciclo de vida como `createdAt`, `currentVersionId`, el rango y la cadencia se ob
 }
 ```
 
-`uploadId` es lo que pasas a [finalizar](#finalizar-una-subida-disparar-la-ingesta); `upload.url`
+`uploadId` es lo que pasas a [finalizar](#finalizing-an-upload-triggering-ingest); `upload.url`
 es el destino prefirmado — sube (`PUT`) el fichero en bruto ahí directamente, sin cabecera
 `Authorization`.
 
 El `"type": "ticker"` de esta respuesta es provisional: el conjunto de datos aún no tiene datos. Una vez
-ingerida la subida, su `type` es lo que contiene el fichero ([Qué es el `type`](#qué-es-el-type)), así que un fichero de velas es `klines`
+ingerida la subida, su `type` es lo que contiene el fichero ([Qué es el `type`](#what-type-is)), así que un fichero de velas es `klines`
 cuando lo lees de nuevo.
 
-¿Perdiste esta respuesta? No se pierde nada — llama a [`POST .../uploads`](#abrir-una-nueva-sesión-de-subida)
+¿Perdiste esta respuesta? No se pierde nada — llama a [`POST .../uploads`](#opening-a-new-upload-session)
 sobre el id de este conjunto de datos y recuperas exactamente la misma sesión de subida, siempre
 que aún no la hayas finalizado.
 
@@ -123,7 +123,7 @@ columnas con nombre; un fichero `lastra` es nuestro propio formato columnar nati
 te devuelve por defecto el `dataUrl` de un conjunto de datos, así que descargar un conjunto de
 datos y entregarle ese mismo fichero a otro usuario para que lo suba funciona sin ninguna
 conversión de por medio. Para CSV/parquet, `timestamp` (una fecha o fecha-hora ISO-8601, que sin zona significa UTC, o segundos/milisegundos/
-microsegundos de época numéricos — [las formas se listan más abajo](#la-columna-timestamp)) y `close` son obligatorias; opcionales: `open`, `high`, `low`, `volume`, `quoteVolume`,
+microsegundos de época numéricos — [las formas se listan más abajo](#the-timestamp-column)) y `close` son obligatorias; opcionales: `open`, `high`, `low`, `volume`, `quoteVolume`,
 `bid`, `bidSize`, `ask`, `askSize`. Una subida lastra lleva su propio conjunto fijo de columnas en
 su lugar (ya es una descarga de `dataUrl`, no un formato que construyas a mano) y solo necesita que
 estén presentes una serie de marca de tiempo y una de cierre. **La cadencia y la unidad de la marca
@@ -131,7 +131,7 @@ de tiempo se descubren a partir de los datos, no se declaran,** para las tres.
 
 Una subida CSV se convierte a nuestro formato columnar nativo (`lastra`) para almacenarla. Una
 subida parquet o lastra se guarda tal cual. En ambos casos, consulta `dataFormat` en la
-[versión lista](#datasetversion--una-subida-ingerida-con-éxito) para saber qué recibes de vuelta
+[versión lista](#datasetversion--one-successfully-ingested-upload) para saber qué recibes de vuelta
 realmente — no lo des por hecho a partir de cómo la subiste (un CSV convertido y un fichero lastra
 subido reportan ambos `dataFormat: "lastra"`).
 
@@ -184,11 +184,11 @@ later line must be one too.`
 
 `POST /datasets/{datasetId}/uploads/{uploadId}/finalize` — llama a esto una vez que el `PUT` de
 arriba se ha completado. Encola la ingesta y devuelve el control de inmediato; sondea
-[`GET .../uploads/{uploadId}`](#sondear-la-ingesta) más abajo. **Idempotente mientras la subida
+[`GET .../uploads/{uploadId}`](#polling-ingest) más abajo. **Idempotente mientras la subida
 siga abierta** — un finalize repetido antes de que haya producido una versión devuelve el mismo
 `jobId` en lugar de encolar una segunda ingesta. Una vez que SÍ ha producido una versión,
 `uploadId` queda gastado: volver a finalizarlo es un `409`, incluso con bytes distintos recién
-subidos (`PUT`) a la misma URL — [abre una nueva sesión de subida](#abrir-una-nueva-sesión-de-subida)
+subidos (`PUT`) a la misma URL — [abre una nueva sesión de subida](#opening-a-new-upload-session)
 en lugar de reutilizar una ya gastada.
 
 ```bash
@@ -201,7 +201,7 @@ Errores: `404` no existe ese conjunto de datos para este usuario; `uploadId` no 
 este conjunto de datos (nunca se acuñó, o se acuñó para otro distinto); o todavía no se ha subido
 (`PUT`) nada a `upload.url` — un finalize sin nada que finalizar · `409` `uploadId` ya produjo una
 versión (el mensaje de error lo nombra) · `413` el fichero subido es muchas veces el límite de tamaño de tu
-plan para un conjunto de datos (consulta [Límites de tamaño](#límites-de-tamaño): el límite en sí se
+plan para un conjunto de datos (consulta [Límites de tamaño](#size-limits): el límite en sí se
 aplica al tamaño almacenado, que solo se conoce tras la conversión) · `429` se alcanzó o se superaría el límite de almacenamiento total
 de tu cuenta (`maxTotalStorageBytes` de [`GET /account`](account)) — elimina un conjunto de datos
 para liberar espacio, o mejora de plan.
@@ -219,7 +219,7 @@ grande, sube primero un trozo pequeño y escala a partir de sus `bytes` y `rows`
 
 El tamaño almacenado solo se conoce una vez convertido el fichero, así que ahí es donde decide el
 límite: `POST .../finalize` responde `202`, y una subida por encima del límite acaba `failed` cuando
-la [sondeas](#sondear-la-ingesta), con un error como `Dataset is 196976000 bytes, exceeds the tier's
+la [sondeas](#polling-ingest), con un error como `Dataset is 196976000 bytes, exceeds the tier's
 100000000 byte limit`. Sondea en lugar de dar por hecho que el `202` significa que se almacenó. Lo
 que `finalize` rechaza por sí mismo con `413` es un fichero muchas veces mayor que el límite, muy por
 encima de lo que la conversión podría dejar por debajo.
@@ -236,10 +236,10 @@ puede caducar por sí mismo (ver el caso `404` más abajo).
 
 | Campo | Notas |
 |---|---|
-| `status` | `uploading` (fichero subido con `PUT`, aún no finalizado) → `ingesting` (finalize llamado, el fichero se analiza y se valida) → `ready` (`version` lleva el resultado) \| `failed` (por ejemplo, contrato CSV incorrecto, una [marca de tiempo](#la-columna-timestamp) que no está en ninguna de las formas aceptadas, unidades de marca de tiempo mezcladas, un `.zip` sin fichero dentro o con más de uno) |
+| `status` | `uploading` (fichero subido con `PUT`, aún no finalizado) → `ingesting` (finalize llamado, el fichero se analiza y se valida) → `ready` (`version` lleva el resultado) \| `failed` (por ejemplo, contrato CSV incorrecto, una [marca de tiempo](#the-timestamp-column) que no está en ninguna de las formas aceptadas, unidades de marca de tiempo mezcladas, un `.zip` sin fichero dentro o con más de uno) |
 | `jobId` | el id del job de ingesta, mientras `status` es `ingesting` |
 | `error` | motivo legible, presente cuando `status` es `failed`. Se registra de forma duradera junto con el fallo — sigue disponible sondees cuando sondees después |
-| `version` | una [`DatasetVersion`](#datasetversion--una-subida-ingerida-con-éxito), presente cuando `status` es `ready` o `failed` |
+| `version` | una [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload), presente cuando `status` es `ready` o `failed` |
 
 #### `DatasetVersion` — una subida ingerida con éxito
 
@@ -293,11 +293,11 @@ importación `cex`, su id es `400`.
 Una importación `cex` cubre un instrumento a lo largo de un rango: la API lee ese rango del
 histórico del exchange, construye las barras de la `cadence` pedida a partir de los datos más finos
 que tiene y guarda el resultado como una versión de conjunto de datos, exactamente igual que en una
-subida. Consulta [Importar el histórico de un exchange](#importar-el-histórico-de-un-exchange) más
+subida. Consulta [Importar el histórico de un exchange](#importing-an-exchanges-history) más
 abajo.
 
 **Una importación está sujeta a las cadencias de tu plan,** las mismas que la preparación de los datos de un exchange
-([Cadencias por plan](backtest_execute#cadencias-por-plan)). Una `cadence` que tu plan no incluye es
+([Cadencias por plan](backtest_execute#cadences-by-plan)). Una `cadence` que tu plan no incluye es
 `402`; una petición que no indica ninguna recibe la de por defecto del plan; cualquier otra cadencia que tu plan incluya
 se puede pedir, y el `202` dice la `cadence` a la que se construye el conjunto de datos. Una **subida** no está sujeta a esto: se guarda a
 la cadencia detectada en ella, sea cual sea, y se prepara a ella sea cual sea tu plan.
@@ -305,7 +305,7 @@ la cadencia detectada en ella, sea cual sea, y se prepara a ella sea cual sea tu
 Una importación `dex` tiene dos formas de datos:
 
 * Velas a la `cadence` que pides, o a la de por defecto del plan si no pides ninguna. El `type` del conjunto de datos resultante es `klines`, no `ticker` ([Qué es
-  el `type`](#qué-es-el-type): las velas no llevan libro), y `dex.id` / `dex.version` no hacen falta.
+  el `type`](#what-type-is): las velas no llevan libro), y `dex.id` / `dex.version` no hacen falta.
   Los swaps reproducidos como barras de una anchura, también sin libro, salen igualmente como `klines`.
 * Histórico de swaps on-chain, reproducido directamente desde la propia cadena del pool/par, cada swap con su
   propia marca de tiempo (cadencia nativa por operación) — **solo en un plan que incluya la tasa nativa de una fuente,
@@ -316,7 +316,7 @@ Una importación `dex` tiene dos formas de datos:
 | `name` | cadena | obligatorio, único entre tus conjuntos de datos. `409` si ya está en uso |
 | `instrument` | cadena | obligatorio, par spot llano — la etiqueta propia del conjunto de datos, independiente del orden de los tokens on-chain del pool |
 | `from`, `to` | cadena (fecha-hora) | obligatorio, ISO-8601 UTC. `from` inclusivo, `to` exclusivo, `from < to`. El rango total está limitado por tu plan |
-| `cadence` | cadena | opcional, las mismas etiquetas que una preparación (de `1s` a `1q`; cualquier otro valor es `400`); una que tu plan no incluye es `402`. Para `dex`: velas a esa anchura en una red que las soporte; omitida/en blanco = la de por defecto del plan, o la cadencia nativa por operación en un plan que incluye la tasa nativa (ver abajo). Para `cex`: consulta [Importar el histórico de un exchange](#importar-el-histórico-de-un-exchange) |
+| `cadence` | cadena | opcional, las mismas etiquetas que una preparación (de `1s` a `1q`; cualquier otro valor es `400`); una que tu plan no incluye es `402`. Para `dex`: velas a esa anchura en una red que las soporte; omitida/en blanco = la de por defecto del plan, o la cadencia nativa por operación en un plan que incluye la tasa nativa (ver abajo). Para `cex`: consulta [Importar el histórico de un exchange](#importing-an-exchanges-history) |
 | `type` | cadena | obligatorio, `"dex"` \| `"cex"` |
 | `dex.network` | cadena | obligatorio, uno de `ethereum` \| `robinhood` \| `solana`. `solana` solo tiene velas (ver abajo) |
 | `dex.id` | cadena | obligatorio solo para la importación por operación (sin `cadence`, en un plan que incluye la tasa nativa); se ignora cuando se construyen velas. qué protocolo DEX on-chain implementa `dex.contract`, por ejemplo `"uniswap"` |
@@ -445,7 +445,7 @@ bytes en el fichero guardado y 88 en memoria. Solo cambia el bloque que dice qu�
 |---|---|---|
 | `cex.exchange` | cadena | obligatorio, el `id` de un exchange centralizado (`venueType` `cex`) de `GET /exchanges`, en minúsculas. El id de un exchange descentralizado es `400`: usa `type: dex` |
 | `cex.segment` | cadena | obligatorio, uno de los `segments` del exchange. `spot` es el segmento que admite una importación `cex`, lo que concuerda con que `instrument` sea un par spot llano |
-| `cex.dataType` | cadena | obligatorio, `"ticker"` \| `"klines"`. Lo que se trae, y por tanto el `type` del conjunto de datos resultante ([Qué es el `type`](#qué-es-el-type): los tickers llevan el libro, las klines no) |
+| `cex.dataType` | cadena | obligatorio, `"ticker"` \| `"klines"`. Lo que se trae, y por tanto el `type` del conjunto de datos resultante ([Qué es el `type`](#what-type-is): los tickers llevan el libro, las klines no) |
 
 `cadence` es opcional y admite las mismas etiquetas que la cadencia de una preparación de backtest,
 tanto para tickers como para klines: `1s`, `5s`, `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`,
@@ -499,7 +499,7 @@ subida.
 | `status` | `fetching` (leyendo de la fuente, nada alojado todavía — el único estado que solo reporta una importación) → `ingesting` (buscado, alojado, se analiza y se valida) → `ready` (`version` lleva el resultado) \| `failed` |
 | `jobId` | el id del job de búsqueda/ingesta, mientras `status` es `fetching` o `ingesting` |
 | `error` | motivo legible, presente cuando `status` es `failed` — un pool/par que no se resuelve, sin datos en el rango pedido, un rango más antiguo de lo que retiene la fuente, una `cadence` `cex` más fina que la que contiene el rango (el mensaje nombra la más fina), la búsqueda superando el límite de tiempo de tu plan, o cualquiera de los motivos del lado de ingesta que puede llevar `DatasetUploadState.error`, una vez que la búsqueda pasa el testigo a esa misma cadena. Se registra de forma duradera, igual que en la vía de subida |
-| `version` | una [`DatasetVersion`](#datasetversion--una-subida-ingerida-con-éxito), presente cuando `status` es `ready` o `failed` |
+| `version` | una [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload), presente cuando `status` es `ready` o `failed` |
 
 ```bash
 curl https://api.qtsurfer.net/v1/datasets/$DATASET_ID/imports/$IMPORT_ID \
@@ -559,8 +559,8 @@ conservan el `type` que tenían.
 
 ## Forma del conjunto de datos
 
-Tanto [`GET /datasets`](#listar-tus-conjuntos-de-datos) como [`GET
-/datasets/{datasetId}`](#obtener-un-conjunto-de-datos) devuelven esto — `from`/`to`/`cadence`/
+Tanto [`GET /datasets`](#listing-your-datasets) como [`GET
+/datasets/{datasetId}`](#getting-a-dataset) devuelven esto — `from`/`to`/`cadence`/
 `timestampUnit` reflejan el rango, la cadencia y la unidad de marca de tiempo propios descubiertos
 de la versión *actual*, y `status`, `bytes`, `rows`, `gaps` y `largestGapSteps` dicen si es
 utilizable y qué tamaño tiene, así que no necesitas una segunda llamada para ver qué cubre un
@@ -568,18 +568,18 @@ conjunto de datos.
 
 | Campo | Notas |
 |---|---|
-| `datasetId`, `name`, `type` (`"ticker"` \| `"klines"`), `instrument`, `createdAt`, `status` | siempre presentes. `type` dice qué son las filas de la versión actual, decidido cuando la versión pasó a `ready` ([Qué es el `type`](#qué-es-el-type)): `"klines"` para velas (una subida con `open`, `high`, `low` y `close` en todas las filas y sin libro; una importación `dex` que pidió una `cadence` de velas; una importación `cex` con `dataType: "klines"`), `"ticker"` para un libro o un precio suelto. Antes de que la primera versión sea `ready` es solo la etiqueta de la forma en que se creó el conjunto de datos |
+| `datasetId`, `name`, `type` (`"ticker"` \| `"klines"`), `instrument`, `createdAt`, `status` | siempre presentes. `type` dice qué son las filas de la versión actual, decidido cuando la versión pasó a `ready` ([Qué es el `type`](#what-type-is)): `"klines"` para velas (una subida con `open`, `high`, `low` y `close` en todas las filas y sin libro; una importación `dex` que pidió una `cadence` de velas; una importación `cex` con `dataType: "klines"`), `"ticker"` para un libro o un precio suelto. Antes de que la primera versión sea `ready` es solo la etiqueta de la forma en que se creó el conjunto de datos |
 | `currentVersionId` | la versión finalizada e ingerida con éxito más reciente. **Ausente hasta que al menos una subida ha terminado de ingerirse** |
 | `status` | `ready` — `currentVersionId` está fijado y los campos de abajo lo describen; `failed` — el intento de subida o importación más reciente falló, no hay nada que leer todavía (consulta `error`); `pending` — nunca se intentó nada (recién creado, o una subida nunca se finalizó) |
 | `updatedAt` | cuándo cambió `currentVersionId` por última vez; ausente hasta que tiene un valor |
-| `from`, `to`, `cadence`, `timestampUnit` | el rango/cadencia/unidad de marca de tiempo propios de la versión actual (una cuadrícula fija o cadencia `rt`, `iso`\|`s`\|`ms`\|`us` para `timestampUnit`, consulta [`DatasetVersion`](#datasetversion--una-subida-ingerida-con-éxito)), tal como se descubrieron en la ingesta. **Ausentes hasta que existe una versión** |
-| `bytes`, `rows`, `gaps`, `largestGapSteps` | el tamaño almacenado, el número de filas, el número de huecos y el mayor hueco (en pasos de su cadencia) propios de la versión actual. **Presentes solo cuando `status` es `ready`** — consulta [`DatasetVersion`](#datasetversion--una-subida-ingerida-con-éxito) para saber qué mide `bytes` exactamente |
+| `from`, `to`, `cadence`, `timestampUnit` | el rango/cadencia/unidad de marca de tiempo propios de la versión actual (una cuadrícula fija o cadencia `rt`, `iso`\|`s`\|`ms`\|`us` para `timestampUnit`, consulta [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload)), tal como se descubrieron en la ingesta. **Ausentes hasta que existe una versión** |
+| `bytes`, `rows`, `gaps`, `largestGapSteps` | el tamaño almacenado, el número de filas, el número de huecos y el mayor hueco (en pasos de su cadencia) propios de la versión actual. **Presentes solo cuando `status` es `ready`** — consulta [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload) para saber qué mide `bytes` exactamente |
 | `error` | por qué falló el intento más reciente. **Presente solo cuando `status` es `failed`** |
-| `meta` | cómo nació el conjunto de datos, un mapa plano de texto a texto (consulta [`meta`](#meta--cómo-nació-un-conjunto-de-datos)). **Siempre presente**, `{}` cuando no se registró nada |
-| `collectionId` | la [colección](#colecciones) en la que está el conjunto de datos. **Ausente cuando el conjunto de datos está en la raíz**, nunca `null` |
+| `meta` | cómo nació el conjunto de datos, un mapa plano de texto a texto (consulta [`meta`](#meta--how-a-dataset-came-to-be)). **Siempre presente**, `{}` cuando no se registró nada |
+| `collectionId` | la [colección](#collections) en la que está el conjunto de datos. **Ausente cuando el conjunto de datos está en la raíz**, nunca `null` |
 
 `GET /datasets/{datasetId}` por sí solo añade `dataUrl`/`dataFormat` (con el mismo significado que
-en [`DatasetVersion`](#datasetversion--una-subida-ingerida-con-éxito)) una vez que la versión
+en [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload)) una vez que la versión
 actual está `ready`, más `_links.self`. El listado masivo no los emite nunca — una URL de descarga
 prefirmada para cada conjunto de datos en una pantalla que no dibuja ninguna gráfica no compensa
 la exposición.
@@ -608,7 +608,7 @@ se creó antes de que esto existiera, tiene `{}`.
 | `import.type`, `import.cadence`, `import.from`, `import.to` | la plataforma | el tipo de importación (`dex` o `cex`), su cadencia cuando la tiene, y el rango **pedido** (los datos que guarda la fuente pueden ser menos) |
 | `dex.network`, `dex.contract`, `dex.id`, `dex.version`, `dex.factory` | la plataforma | lo que nombró una importación `dex`; una clave que la importación no usó (una importación de velas ignora `id`, `version` y `factory`) se deja fuera |
 | `cex.exchange`, `cex.segment`, `cex.data_type` | la plataforma | lo que nombró una importación `cex` |
-| `pool.*`, `user.*` | tú | lo que envías como `meta` en [`POST /datasets/imports`](#importar-un-conjunto-de-datos-en-lugar-de-subirlo) |
+| `pool.*`, `user.*` | tú | lo que envías como `meta` en [`POST /datasets/imports`](#importing-a-dataset-instead-of-uploading-one) |
 
 Puedes enviar `meta` con una importación para dejar una nota tuya en el conjunto de datos. Solo dos espacios de nombres son
 tuyos: `pool.*` (una nota sobre la pool; por convención `pool.id`, `pool.name`, `pool.dex`, `pool.reserve_usd` y
@@ -635,7 +635,7 @@ curl https://api.qtsurfer.net/v1/datasets -H "Authorization: Bearer $TOKEN"
 con el `deletedAt` en que se eliminó — útil para mantener tu propia copia de la lista sincronizada,
 de modo que un conjunto eliminado aparezca como eliminado en lugar de limitarse a desaparecer.
 
-`GET /datasets?collectionId=dc_3f9a1c2e7b0d4a5f` lista los conjuntos de datos de una [colección](#colecciones);
+`GET /datasets?collectionId=dc_3f9a1c2e7b0d4a5f` lista los conjuntos de datos de una [colección](#collections);
 `collectionId=none` lista los que no están en ninguna colección. Los conjuntos de datos creados en el mismo instante conservan
 el mismo orden de una llamada a la siguiente, así que un listado limitado a una colección es el orden completo,
 filtrado. El parámetro se combina con `includeDeleted`.
@@ -705,7 +705,7 @@ no cambia nada. Un conjunto de datos eliminado conserva su sitio en su colecció
 | `404` | la colección no existe **o no es tuya**: las dos se responden igual, y el mensaje nombra la colección (`Collection not found: dc_...`), para que nunca se confirmen ids de otras cuentas. En `POST /datasets` y `POST /datasets/imports` se responde antes de crear nada o de contarlo contra tu plan. Un conjunto de datos que no existe (o está eliminado) es el `404` habitual de conjuntos de datos |
 | `409` | ya tienes una colección con ese `name` (al crearla o al renombrarla) |
 | `413` | el cuerpo de la petición es demasiado grande |
-| `429` | ya conservas tantas colecciones como puedes. `reason: PLAN_LIMIT` cuando es el límite de tu plan ([Colecciones por plan](#colecciones-por-plan)); `reason: COLLECTIONS_LIMIT` cuando es el límite de la plataforma, que está por encima de todos los planes. Ninguno es reintentable: `retryable: false`, sin `Retry-After`. Elimina una colección para hacer sitio |
+| `429` | ya conservas tantas colecciones como puedes. `reason: PLAN_LIMIT` cuando es el límite de tu plan ([Colecciones por plan](#collections-by-plan)); `reason: COLLECTIONS_LIMIT` cuando es el límite de la plataforma, que está por encima de todos los planes. Ninguno es reintentable: `retryable: false`, sin `Retry-After`. Elimina una colección para hacer sitio |
 
 ```json
 {"code": 429, "message": "You already keep as many collections as your plan allows. Delete a collection first.", "reason": "PLAN_LIMIT", "retryable": false}
@@ -732,7 +732,7 @@ no puede crear otra hasta estar por debajo del límite; no se borra nada cuando 
 
 ## Obtener un conjunto de datos
 
-`GET /datasets/{datasetId}` — un [`Dataset`](#forma-del-conjunto-de-datos) más un `_links.self`.
+`GET /datasets/{datasetId}` — un [`Dataset`](#dataset-shape) más un `_links.self`.
 
 ```bash
 curl https://api.qtsurfer.net/v1/datasets/$DATASET_ID -H "Authorization: Bearer $TOKEN"
@@ -803,8 +803,8 @@ tipo del conjunto de datos, antes de encolar nada, y dice que se prepare como da
 órdenes.
 
 El `type` que lee esta tabla es el de la versión que leerá la ejecución: la actual, o la que fija un
-`datasetVersionId` ([Qué es el `type`](#qué-es-el-type)). Por tanto, un fichero que subes es `klines` una vez ingerido si contiene velas
+`datasetVersionId` ([Qué es el `type`](#what-type-is)). Por tanto, un fichero que subes es `klines` una vez ingerido si contiene velas
 (`open`, `high`, `low` y `close` en todas las filas, cada apertura en el cierre anterior, sin libro), y se
 ejecuta como barras; un fichero con libro, o solo con un precio, es `ticker`. Un conjunto de datos de velas
-también procede de una [importación](#importar-un-conjunto-de-datos-en-lugar-de-subirlo) de las velas de un
+también procede de una [importación](#importing-a-dataset-instead-of-uploading-one) de las velas de un
 exchange (o de una importación `dex` que pide una `cadence` de velas).

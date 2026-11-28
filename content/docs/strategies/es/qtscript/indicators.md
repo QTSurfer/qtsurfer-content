@@ -12,10 +12,10 @@ Todos los indicadores que puede llamar un fichero `.qtscript`, agrupados por tip
 `setup:` escribe una llamada por su nombre desnudo, como `ema(20)` o `atr(14)`.
 
 - **Los argumentos que acepta cada nombre** son las formas de la tabla bajo «Qué va bajo `setup:`» en
-  [la guía de QTScript](/docs/strategies/qtscript#qué-va-bajo-setup). Esta página no las repite.
+  [la guía de QTScript](/docs/strategies/qtscript#what-goes-under-setup). Esta página no las repite.
 - Los nombres que no son pro funcionan en todos los planes. Hay 39.
 - Los nombres **pro** vienen con los planes Pro y Elite y necesitan una línea `uses` (consulta «Los indicadores pro: `uses`» en
-  [la guía de QTScript](/docs/strategies/qtscript#los-indicadores-pro-uses), que trae sus formas y los nombres que
+  [la guía de QTScript](/docs/strategies/qtscript#the-pro-indicators-uses), que trae sus formas y los nombres que
   registran). Hay 76; las secciones de abajo describen doce, y esa tabla los lista todos.
 - Llamado sin un nombre propio, un indicador registra un nombre formado por el suyo y sus parámetros: `rsi(14)` registra
   `rsi14`, `ema(9)` registra `ema9` y `wma(5)` registra `wma5`. Cuando el nombre no es tan evidente, las notas lo dan.
@@ -108,7 +108,7 @@ Todos los indicadores que puede llamar un fichero `.qtscript`, agrupados por tip
 
 Una línea `uses` los trae: `uses pro.adx, pro.obv` para esos dos, `uses pro.*` para los setenta y seis, y varias líneas `uses` se suman. Un plan sin ellos puede registrar la estrategia, pero no ejecutarla (`402`).
 
-Treinta y seis de los setenta y seis leen barras completas, no un solo valor, así que van en una estrategia `kline`: en una estrategia `ticker` sus valores no son los de la barra y no significan nada. Los otros cuarenta leen un solo valor, el precio del grupo (el cierre en una vela), así que significan algo en una estrategia `ticker` y no emiten aviso. La última columna de la tabla de [la guía de QTScript](/docs/strategies/qtscript#los-indicadores-pro-uses) dice cuáles son cuáles.
+Treinta y seis de los setenta y seis leen barras completas, no un solo valor, así que van en una estrategia `kline`: en una estrategia `ticker` sus valores no son los de la barra y no significan nada. Los otros cuarenta leen un solo valor, el precio del grupo (el cierre en una vela), así que significan algo en una estrategia `ticker` y no emiten aviso. La última columna de la tabla de [la guía de QTScript](/docs/strategies/qtscript#the-pro-indicators-uses) dice cuáles son cuáles.
 
 ### Tendencia
 

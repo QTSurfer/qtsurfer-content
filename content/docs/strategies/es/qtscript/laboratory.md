@@ -30,8 +30,8 @@ el lenguaje vale aquí; esta página dice qué es más estrecho y qué no se apl
 | variables locales `double`, `int`, `long`, `boolean` y `String` | arrays, y `for (x : xs)` |
 | `if`/`else`, `for` y `while` con un índice, `switch`, `? :` | `List`, `ArrayList`, `Map`, `HashMap`, streams, lambdas |
 | `Math.*`, `Double.MAX_VALUE`, `Double.valueOf`, conversiones | `String.format`, `BigDecimal`, `try`/`catch` |
-| lo que [la guía](/docs/strategies/qtscript#dentro-de-un-cuerpo) lista en el ámbito: `actual`, `prev`, los campos de la barra, `value(...)`, `emitBuy`, `emitSell`, `emitInfo`, `getPrevInstant()` | `System.currentTimeMillis()` y el resto de `System` salvo `out` |
-| los métodos de `store` de [Dentro de un cuerpo](/docs/strategies/qtscript#dentro-de-un-cuerpo) | `store.getCounter`, `store.getAccumulator`, `store.getOrCreateState` |
+| lo que [la guía](/docs/strategies/qtscript#inside-a-body) lista en el ámbito: `actual`, `prev`, los campos de la barra, `value(...)`, `emitBuy`, `emitSell`, `emitInfo`, `getPrevInstant()` | `System.currentTimeMillis()` y el resto de `System` salvo `out` |
+| los métodos de `store` de [Dentro de un cuerpo](/docs/strategies/qtscript#inside-a-body) | `store.getCounter`, `store.getAccumulator`, `store.getOrCreateState` |
 
 Lo que el Laboratorio no puede traducir se rechaza al compilar el fichero, en su línea, con
 `… is not supported offline yet: it runs on the server`. Guarda los valores pasados en el store como varias claves, como
@@ -44,7 +44,7 @@ plataforma rechaza cualquier fichero que nombre `System` antes de compilarlo:
 ## Corre aquí, falla en la plataforma
 
 El Laboratorio descarta las conversiones a `Double`, `Integer` y las demás cajas, y no desempaqueta, así que es más
-permisivo que la plataforma con el store. Las conversiones numéricas, como `(int) d`, las ejecuta como Java. Escribe las lecturas como dice [la guía](/docs/strategies/qtscript#dentro-de-un-cuerpo), porque estas corren aquí y fallan allí:
+permisivo que la plataforma con el store. Las conversiones numéricas, como `(int) d`, las ejecuta como Java. Escribe las lecturas como dice [la guía](/docs/strategies/qtscript#inside-a-body), porque estas corren aquí y fallan allí:
 
 - una lectura sin valor por defecto usada como número: `double x = (Double) store.getState("x")` antes de que se
   hubiera escrito nada es una `NullPointerException`;

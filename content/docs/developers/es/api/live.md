@@ -33,13 +33,13 @@ medida que ocurren, y cambia sus parámetros sin reiniciarla.
 
 Arrancar una ejecución (`POST /strategy/{strategyId}/live`) nunca la pone delante de nadie más que
 de ti. Empieza en la etapa `sandbox`, una prueba cuya duración depende de tu plan: cada plan tiene una más corta, y la más larga que tiene
-una ejecución es de **24 horas** ([Cuánto dura el sandbox](#cuánto-dura-el-sandbox-sandboxminutes)). Durante ella la plataforma ejecuta
+una ejecución es de **24 horas** ([Cuánto dura el sandbox](#how-long-the-sandbox-lasts-sandboxminutes)). Durante ella la plataforma ejecuta
 una segunda ejecución independiente de tu estrategia junto a la primera y comprueba cuatro cosas: que
 la ejecución procesa datos de mercado, que su consumo de memoria y su tiempo por tick se mantienen
 dentro de lo que la plataforma permite, que no se cuelga ni falla repetidamente, y que las dos
 ejecuciones producen las mismas señales. Solo tú puedes leer una ejecución en sandbox: por el canal
 WebSocket desde su primera señal si pediste `relay`, y por las rutas de lectura en cualquier caso
-(consulta [Visibilidad](#visibilidad)) — y por una [URL de flujo](#un-flujo-websocket-plano-de-una-ejecución) si
+(consulta [Visibilidad](#visibility)) — y por una [URL de flujo](#a-plain-websocket-stream-of-a-run) si
 creas una para ella, que permite a quien se la des leer las señales de la ejecución desde el sandbox.
 
 Una ejecución que la supera se promueve a `live` automáticamente cuando termina su prueba. No hay
@@ -48,7 +48,7 @@ no se promueve, y sigue corriendo en el sandbox.
 
 Arrancar una ejecución necesita un plan que incluya ejecuciones en vivo. Un plan que no, el Free, se rechaza con `402`:
 `Live runs are not included in tier free. Upgrade your plan to run strategies live.` Una estrategia que usa los
-indicadores pro en un plan que no los incluye también se rechaza con `402`, consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#los-indicadores-pro-y-tu-plan).
+indicadores pro en un plan que no los incluye también se rechaza con `402`, consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan).
 
 ### Volver a arrancar no repite la prueba
 
@@ -66,10 +66,10 @@ Qué cambia en una ejecución así:
   veredicto de la ejecución anterior en la que se apoya, con `inheritedFrom` indicando cuál es.
 - Nada compara una segunda ejecución con ella, porque no hay prueba. La plataforma detiene una
   ejecución `live` que usa más recursos de los permitidos, igual que a cualquier otra (consulta
-  [Estado de una ejecución](#estado-de-una-ejecución)).
+  [Estado de una ejecución](#state-of-a-run)).
 - Si es `public`, está en el catálogo y abierta a cualquiera desde su primera señal.
 - No tiene historial en la conexión: este se guarda solo para la etapa `sandbox` (consulta
-  [Leer señales anteriores por la conexión](#leer-señales-anteriores-por-la-conexión)). Sus señales
+  [Leer señales anteriores por la conexión](#reading-earlier-signals-over-the-connection)). Sus señales
   siguen siendo legibles con `GET /live/{runId}/signals`.
 
 Para obtener el sandbox de todos modos — para depurar una estrategia, o para volver a leer sus señales
@@ -80,7 +80,7 @@ Lo que puedes observar mientras espera, en `GET`/`PATCH` `.../live`:
 
 - `stage` es `SANDBOX` hasta la promoción y `LIVE` después (`LIVE` desde el principio en una
   estrategia que ya ha pasado por la prueba, consulta más arriba).
-- `state` es la salud de la ejecución ahora mismo (consulta [Estado de una ejecución](#estado-de-una-ejecución)).
+- `state` es la salud de la ejecución ahora mismo (consulta [Estado de una ejecución](#state-of-a-run)).
 - `gate` está **ausente durante toda la prueba** y aparece cuando termina, con el veredicto. Un
   `gate` ausente significa por tanto "la prueba no ha terminado", nunca "nadie está evaluando la
   ejecución". Su campo `passed` es el veredicto; el resto es detalle de diagnóstico cuya forma puede
@@ -94,12 +94,12 @@ desconocido como "en marcha, con algo que mirar".
 | `state` | Qué significa |
 |---|---|
 | `STARTING` | Aceptada; la plataforma no ha informado todavía sobre ella. |
-| `WAITING` | En marcha sin ninguna fuente de datos de mercado adjuntada: no ocupa plaza en la plataforma y no lee datos hasta que [le adjuntes una](#adjuntar-y-quitar-una-fuente). |
+| `WAITING` | En marcha sin ninguna fuente de datos de mercado adjuntada: no ocupa plaza en la plataforma y no lee datos hasta que [le adjuntes una](#attaching-and-detaching-a-source). |
 | `RUNNING` | En marcha con normalidad. |
 | `LAGGING` | En marcha, pero por detrás de los datos de mercado: habitual mientras se pone al día tras arrancar o tras un reinicio de la plataforma. Se despeja sola. |
 | `HUNG` | Tu estrategia está atascada dentro de una llamada durante más tiempo del que la plataforma permite. Se despeja cuando esa llamada devuelve. |
 | `DEGRADED` | Las ejecuciones independientes de la ejecución produjeron señales distintas a partir de los mismos datos de mercado. La ejecución sigue publicando. En el sandbox esto cuenta en contra de la prueba: la ejecución no se promueve. |
-| `FAILED` | La plataforma rechazó la ejecución, no pudo arrancarla, o la ejecución falló mientras corría. `reason` dice por qué (consulta [Por qué una ejecución falló o se detuvo](#por-qué-una-ejecución-falló-o-se-detuvo)). |
+| `FAILED` | La plataforma rechazó la ejecución, no pudo arrancarla, o la ejecución falló mientras corría. `reason` dice por qué (consulta [Por qué una ejecución falló o se detuvo](#why-a-run-failed-or-stopped)). |
 | `STOPPED` | Detenida, por ti o por la plataforma (`reason` lo dice cuando fue por superar su margen de recursos). |
 
 `LAGGING`, `HUNG` y `DEGRADED` son indicadores de una ejecución que por lo demás está corriendo:
@@ -140,13 +140,13 @@ frase de un conjunto fijo, así que un cliente puede compararla.
 | `reason` | Cuándo |
 |---|---|
 | `resource: ...` | La plataforma detuvo la ejecución por superar su margen de recursos; el texto dice qué límite. |
-| `The run could not start: its strategy cannot consume the source type it was started with.` | Una estrategia ticker arrancada con una fuente `kline`, o al revés. El arranque lo rechaza con un `400` (consulta [Fuentes](#fuentes)); solo puede aparecer en una ejecución creada antes de que existiera esa comprobación. |
+| `The run could not start: its strategy cannot consume the source type it was started with.` | Una estrategia ticker arrancada con una fuente `kline`, o al revés. El arranque lo rechaza con un `400` (consulta [Fuentes](#sources)); solo puede aparecer en una ejecución creada antes de que existiera esa comprobación. |
 | `The run could not start: its definition was refused.` | La definición de la ejecución no es una que la plataforma pueda ejecutar. |
 | `The run could not start after several attempts.` | Un arranque que siguió fallando por un motivo que no era tuyo. Arranca de nuevo. |
 | `The run stopped because its strategy failed while processing data.` | El propio código de tu estrategia tumbó la ejecución. |
 | `The run stopped for good: its strategy does not work with the current version of the platform. Register it again to start a new run.` | La estrategia se compiló para una versión anterior de la plataforma y una versión quitó algo a lo que llama. Un arranque lo rechaza de entrada con un `409`; una ejecución que ya estaba en marcha cuando cambió la versión termina con este motivo y no se vuelve a arrancar. |
 | `The run stopped because it lost its data feed.` | El flujo de datos de mercado de la ejecución se cortó y la ejecución se quedó parada. |
-| `The run could not start: its pool address is not a pool of that protocol on that chain.` | Una ejecución `dex` (consulta [Pools DEX](#pools-dex)) nombra una dirección que no es una pool de su protocolo en su cadena, o cuyos tokens la plataforma no puede leer. |
+| `The run could not start: its pool address is not a pool of that protocol on that chain.` | Una ejecución `dex` (consulta [Pools DEX](#dex-pools)) nombra una dirección que no es una pool de su protocolo en su cadena, o cuyos tokens la plataforma no puede leer. |
 | `The run could not start: the platform is following as many pools as it can right now. Try again later.` | Una ejecución `dex` nombra una pool para la que la plataforma no tiene sitio. |
 | `The run failed.` | Cualquier otra cosa. |
 
@@ -192,7 +192,7 @@ Tres cosas que conviene saber:
 
 ## Fuentes
 
-`sources` acepta una entrada, o ninguna: un arranque sin `sources` (omitido, o `[]`) crea una ejecución que espera, y [adjuntas una fuente](#adjuntar-y-quitar-una-fuente) cuando quieras. Más fuentes, del mismo mercado, se adjuntan después. Una entrada:
+`sources` acepta una entrada, o ninguna: un arranque sin `sources` (omitido, o `[]`) crea una ejecución que espera, y [adjuntas una fuente](#attaching-and-detaching-a-source) cuando quieras. Más fuentes, del mismo mercado, se adjuntan después. Una entrada:
 
 ```json
 {
@@ -272,7 +272,7 @@ centralizado. Fija `venueType` a `dex`:
 | Campo | En una fuente `dex` |
 |---|---|
 | `exchange` | La cadena en la que está la pool o el token: un exchange que `GET /exchanges` lista con `venueType: dex` y un protocolo en sus `liveSegments`, por ejemplo `robinhood` (Robinhood Chain) o `solana`. |
-| `segment` | El protocolo de la pool, uno de los `liveSegments` de ese exchange, por ejemplo `uniswap-v3`; en `solana`, `pumpfun` (consulta [Solana: un token por su mint](#solana-un-token-por-su-mint)). |
+| `segment` | El protocolo de la pool, uno de los `liveSegments` de ese exchange, por ejemplo `uniswap-v3`; en `solana`, `pumpfun` (consulta [Solana: un token por su mint](#solana-a-token-by-its-mint)). |
 | `type` | Solo `kline`. Una fuente `ticker` no está disponible para una pool, y una estrategia ticker no puede correr sobre una. |
 | `instruments` | Exactamente una entrada: la dirección de la pool, `0x` y 40 cifras hexadecimales, sin distinguir mayúsculas; en `solana`, el mint del token, que sí distingue mayúsculas. No se puede omitir y no se acepta `*`. |
 
@@ -280,7 +280,7 @@ Para encontrar pools que ejecutar, lista los instrumentos del exchange: `GET /ex
 devuelve las pools con más volumen en las últimas 24 horas entre las que tienen liquidez suficiente,
 actualizadas periódicamente. Cada una trae su `id` (la dirección que va en `instruments`), su par
 nombrado como lo nombran las señales, su nivel de comisión, su liquidez y su volumen (consulta
-[Pools de un exchange descentralizado](market_data#pools-de-un-exchange-descentralizado)). La lista es un
+[Pools de un exchange descentralizado](market_data#pools-of-a-decentralized-exchange)). La lista es un
 punto de partida, no todo el mercado: una ejecución puede leer cualquier pool de Uniswap V3 de la cadena,
 esté listada o no.
 
@@ -300,7 +300,7 @@ Lo que recibe la estrategia:
   orientación de una pool, así que la misma pool se cotiza siempre igual.
 
 El arranque y el calentamiento funcionan como en cualquier ejecución (consulta
-[Calentar la ejecución](#calentar-la-ejecución-warmfrom)). La plataforma sigue una pool cuando una
+[Calentar la ejecución](#warming-up-warmfrom)). La plataforma sigue una pool cuando una
 ejecución lo pide y reproduce la historia que pide el `warmFrom` de la ejecución antes de la primera vela en
 vivo, así que una ejecución sobre una pool que nadie más lee tarda un rato en ponerse al día: cuanto más
 largo es el calentamiento, más tarda. Mientras se pone al día la ejecución puede mostrar `LAGGING`. Una ejecución que arranca sobre una pool
@@ -346,7 +346,7 @@ sigue valiendo, con estas diferencias:
 
 Una ejecución `dex` cuya pool no se puede servir falla en cuestión de segundos en lugar de esperar velas que
 no van a llegar, y la plataforma la detiene, así que no ocupa plaza (consulta
-[Por qué una ejecución falló o se detuvo](#por-qué-una-ejecución-falló-o-se-detuvo)):
+[Por qué una ejecución falló o se detuvo](#why-a-run-failed-or-stopped)):
 
 - La dirección no es una pool de ese protocolo en esa cadena, o la plataforma no puede leer sus tokens: el
   `reason` es `The run could not start: its pool address is not a pool of that protocol on that chain.` Tarda
@@ -367,7 +367,7 @@ cualquier otro la ejecución falla como se ha descrito.
 #### Varias pools en una ejecución
 
 Una ejecución puede leer varias pools a la vez: adjunta cada una como su propia fuente (consulta [Adjuntar y quitar una
-fuente](#adjuntar-y-quitar-una-fuente)). Tienen que estar en la misma cadena y el mismo protocolo, y tu plan limita
+fuente](#attaching-and-detaching-a-source)). Tienen que estar en la misma cadena y el mismo protocolo, y tu plan limita
 cuántas pools puedes seguir a la vez entre tus ejecuciones (`429`, con el número). Dos cosas son distintas de un arranque:
 
 - **Una pool adjuntada a una ejecución que ya lee otra se lee desde el momento en que surte efecto.** No tiene historia:
@@ -385,7 +385,7 @@ cuántas pools puedes seguir a la vez entre tus ejecuciones (`429`, con el núme
 
 Una pool se nombra por su dirección, pero la estrategia ve el par que llevan sus velas (`Rocco/WETH`), que solo se conoce
 cuando la pool ha entregado una vela. Así que por defecto, con `resolveInstrument` a `true` al
-[adjuntarla](#adjuntar-y-quitar-una-fuente), a la estrategia se le avisa en `onAttach` cuando la pool entrega su primera vela,
+[adjuntarla](#attaching-and-detaching-a-source), a la estrategia se le avisa en `onAttach` cuando la pool entrega su primera vela,
 justo antes de esa vela, con el par como instrumento del adjuntado. De una pool que la plataforma rechaza antes de eso nunca se
 avisó, y de su final tampoco.
 
@@ -404,7 +404,7 @@ vuelve a operar.
 ## Adjuntar y quitar una fuente
 
 Una ejecución no tiene por qué arrancar sobre un mercado. Arráncala sin `sources` y **espera** (`state: WAITING`): existe,
-conserva su [URL de flujo](#un-flujo-websocket-plano-de-una-ejecución), su canal y sus cuentas de paper trading, no lee
+conserva su [URL de flujo](#a-plain-websocket-stream-of-a-run), su canal y sus cuentas de paper trading, no lee
 datos de mercado y no ocupa ninguna plaza en la plataforma. Cuando una alerta te dice qué instrumento importa, **adjúntalo**;
 cuando termines, **quítalo** y adjunta otro. Una ejecución arrancada con una entrada en `sources` es lo mismo con su primera
 fuente ya adjuntada por ti.
@@ -426,9 +426,9 @@ fuente ya adjuntada por ti.
 
 | Campo | Qué significa |
 |---|---|
-| `source` | Obligatorio. La misma entrada que toma `sources` al arrancar, comprobada igual: exchange, segmento y tipo, y sus instrumentos (una fuente `dex` es exactamente una pool). Consulta [Fuentes](#fuentes). |
-| `warmFrom` | Opcional. Cuántos segundos del flujo anteriores al adjuntado ve primero la estrategia, de `0` a `3600`, [como al arrancar](#calentar-la-ejecución-warmfrom) pero solo para esta fuente. Si se omite, el mismo valor por defecto que al arrancar. Una pool `dex` adjuntada a una ejecución que ya lee otra se lee desde ahora: `0`, u omitirlo, son los únicos valores que admite (consulta [Varias pools en una ejecución](#varias-pools-en-una-ejecución)). |
-| `resolveInstrument` | Opcional, `true` por defecto; solo lo lee una pool `dex`. `true`: a la estrategia se le avisa de la fuente, con el par que llevan las velas de la pool, cuando la pool entrega su primera vela, y antes de esa vela. `false`: se le avisa enseguida, con un instrumento provisional hecho con la dirección de la pool y `<exchange>:<segmento>`. Consulta [El instrumento de una pool](#el-instrumento-de-una-pool). Una fuente `cex` acepta el campo y lo ignora. |
+| `source` | Obligatorio. La misma entrada que toma `sources` al arrancar, comprobada igual: exchange, segmento y tipo, y sus instrumentos (una fuente `dex` es exactamente una pool). Consulta [Fuentes](#sources). |
+| `warmFrom` | Opcional. Cuántos segundos del flujo anteriores al adjuntado ve primero la estrategia, de `0` a `3600`, [como al arrancar](#warming-up-warmfrom) pero solo para esta fuente. Si se omite, el mismo valor por defecto que al arrancar. Una pool `dex` adjuntada a una ejecución que ya lee otra se lee desde ahora: `0`, u omitirlo, son los únicos valores que admite (consulta [Varias pools en una ejecución](#several-pools-in-one-run)). |
+| `resolveInstrument` | Opcional, `true` por defecto; solo lo lee una pool `dex`. `true`: a la estrategia se le avisa de la fuente, con el par que llevan las velas de la pool, cuando la pool entrega su primera vela, y antes de esa vela. `false`: se le avisa enseguida, con un instrumento provisional hecho con la dirección de la pool y `<exchange>:<segmento>`. Consulta [El instrumento de una pool](#the-instrument-of-a-pool). Una fuente `cex` acepta el campo y lo ignora. |
 | `ref` | Opcional. Una cadena tuya, de hasta 64 caracteres. Enviar el mismo `ref` a la misma ejecución devuelve el adjuntado que ya hizo en lugar de hacer otro, así que una petición reintentada, o una alerta que llega dos veces, es segura. Enviar una fuente que la ejecución ya tiene adjuntada, o está adjuntando, devuelve también ese adjuntado, sea cual sea su `ref`. |
 
 **Toda fuente adjuntada a la vez a una ejecución está en el mismo mercado**: el mismo exchange para un `cex`, la misma
@@ -438,7 +438,7 @@ Una ejecución en espera acepta cualquiera.
 **Cuándo ocurre.** La primera fuente de una ejecución en espera la arranca, como lo hace un arranque. Cualquier otro
 adjuntado, y todo quitado, surte efecto en `effectiveAtMs`, un momento unos segundos por delante que todas las ejecuciones
 detrás de la ejecución aplican en la misma posición del mercado, de modo que siguen idénticas entre sí, como con un
-[comando](#comandos). El `202` es la aceptación; `state` dice cuándo ha ocurrido.
+[comando](#commands). El `202` es la aceptación; `state` dice cuándo ha ocurrido.
 
 ### Leer los adjuntados
 
@@ -460,7 +460,7 @@ algo que decir, `createdAtMs` y `effectiveAtMs`. Las `sources` de la ejecución 
 par que la ejecución ya lee a través de otra pool), `STRATEGY` (la estrategia lo pidió) y `NO_DATA` (el instrumento, de un exchange centralizado, no envió nada
 en cinco minutos: puede ser uno que la plataforma no captura). Una ejecución arrancada con una fuente `dex` que la
 plataforma no seguirá falla como siempre (consulta [Por qué una ejecución falló o se
-detuvo](#por-qué-una-ejecución-falló-o-se-detuvo)), y lo mismo una cuya primera fuente, adjuntada mientras esperaba, es una
+detuvo](#why-a-run-failed-or-stopped)), y lo mismo una cuya primera fuente, adjuntada mientras esperaba, es una
 pool así. Una pool adjuntada a una ejecución que ya está leyendo se retira en su lugar, sin hacer fallar la ejecución:
 acaba `DETACHED` con el `reason` `REFUSED` (no es una pool de ese protocolo en esa cadena) o `CAPACITY` (la plataforma no
 tiene sitio para seguirla), normalmente en menos de medio minuto desde que el adjuntado surte efecto, y el `onDetach` de la
@@ -470,27 +470,27 @@ estrategia recibe `CAPACITY` cuando la plataforma no tiene sitio y `REFUSED` en 
 
 `DELETE /live/{runId}/attachments/{attachmentId}` responde `202` con el adjuntado en `DETACHING`; repetirlo no es un error.
 En una ejecución que se ha detenido no hay nada que avisar, y el adjuntado pasa directamente a `DETACHED`. Las posiciones
-que una [cuenta de paper trading](live_paper#huecos) tenía abiertas en los instrumentos de esa fuente se informan como
+que una [cuenta de paper trading](live_paper#gaps) tenía abiertas en los instrumentos de esa fuente se informan como
 huecos. Cuando se quita la última fuente la ejecución vuelve a esperar: la memoria de la estrategia se libera, así que el
 siguiente adjuntado la arranca limpia, y las cuentas de paper trading se conservan.
 
 ### Una estrategia que deja una fuente
 
 Una estrategia puede terminar una fuente por sí sola, cuando ha acabado con el token o la pool: lo pide y la plataforma la quita. En
-[QTScript](/docs/strategies/qtscript#una-estrategia-que-deja-una-fuente) un cuerpo de ventana, `onAttach { }` u `onDetach { }` llama a `detach()`; una
+[QTScript](/docs/strategies/qtscript#a-strategy-that-leaves-a-source) un cuerpo de ventana, `onAttach { }` u `onDetach { }` llama a `detach()`; una
 estrategia Java llama a `detach(instrument)`, `detach(context)` o, en una ventana, `detach()` ([Programar estrategias en
-Java](/docs/strategies/java/strategy_coding#una-estrategia-que-deja-una-fuente)).
+Java](/docs/strategies/java/strategy_coding#a-strategy-that-leaves-a-source)).
 
 - **Es una petición, que se aplica antes del siguiente evento.** La fuente se lee hasta el evento que la estrategia estaba procesando
   cuando la pidió, y la plataforma la termina antes del primer evento posterior a ese, igual en cada ejecución del run, como con un
-  [comando](#comandos). Una ejecución que lee varias fuentes puede entregar a la estrategia un evento más de esa fuente que aquel en que la pidió.
+  [comando](#commands). Una ejecución que lee varias fuentes puede entregar a la estrategia un evento más de esa fuente que aquel en que la pidió.
 - **Una fuente se quita entera.** Una fuente `cex` que lee varios instrumentos se va con todos: `detach` termina la fuente que
   lee el instrumento.
 - **Desde `onDetach` no hace nada.** Una estrategia puede llamar a `detach` ahí, por ejemplo desde un código de cierre que comparte con
   los demás ganchos, y la plataforma ignora la petición: la fuente ya se está yendo.
 - **No cierra nada ni cancela nada.** Una posición que tiene la estrategia es suya para cerrarla: emite la venta y después hace `detach`, en ese
-  orden, como en [Una estrategia que deja una fuente](/docs/strategies/qtscript#una-estrategia-que-deja-una-fuente).
-- **Un backtest se detiene ahí también.** En un [backtest](backtest_execute#una-estrategia-puede-terminar-su-backtest-antes) o en una ejecución de barrido la estrategia deja de
+  orden, como en [Una estrategia que deja una fuente](/docs/strategies/qtscript#a-strategy-that-leaves-a-source).
+- **Un backtest se detiene ahí también.** En un [backtest](backtest_execute#a-strategy-can-end-its-backtest-early) o en una ejecución de barrido la estrategia deja de
   leer donde lo pide, y el job termina `Completed`; un backtest lee un solo instrumento, así que quitarlo termina la ejecución.
 - **Termina como cualquier quitado.** El adjuntado pasa a `DETACHED` con el `reason` `STRATEGY`, a `onDetach` de la estrategia se le
   dice `STRATEGY`, y cuando era la última fuente la ejecución vuelve a esperar, de modo que el siguiente adjuntado, un aviso nuevo por ejemplo, la arranca.
@@ -515,11 +515,11 @@ arranque que lo supera se rechaza con `429` y `reason: WAITING_RUNS_LIMIT`, sin 
 fuente a una.
 
 El sandbox también acepta adjuntados. Su prueba cuenta solo el tiempo con una fuente adjuntada: una ejecución en espera no
-la hace avanzar (consulta [Cuánto dura el sandbox](#cuánto-dura-el-sandbox-sandboxminutes)). Un [comando](#comandos)
+la hace avanzar (consulta [Cuánto dura el sandbox](#how-long-the-sandbox-lasts-sandboxminutes)). Un [comando](#commands)
 enviado a una ejecución sin fuente adjuntada se rechaza con `409`: no hay nada a lo que entregarlo.
 
-La estrategia recibe aviso de cada adjuntado y quitado, consulta [QTScript](/docs/strategies/qtscript#adjuntar-y-quitar-una-fuente) y
-[Programar estrategias en Java](/docs/strategies/java/strategy_coding#adjuntar-y-quitar-una-fuente).
+La estrategia recibe aviso de cada adjuntado y quitado, consulta [QTScript](/docs/strategies/qtscript#attaching-and-detaching-a-source) y
+[Programar estrategias en Java](/docs/strategies/java/strategy_coding#attaching-and-detaching-a-source).
 
 ## Calentar la ejecución: `warmFrom`
 
@@ -566,9 +566,9 @@ reproducir. Se fija en el cuerpo de `POST /strategy/{strategyId}/live`, junto a 
 
 ## Cuánto dura el sandbox: `sandboxMinutes`
 
-Toda ejecución empieza con una prueba en la etapa `sandbox` (consulta [Ciclo de vida](#ciclo-de-vida-sandbox-luego-live)). Cuánto dura
+Toda ejecución empieza con una prueba en la etapa `sandbox` (consulta [Ciclo de vida](#lifecycle-sandbox-then-live)). Cuánto dura
 depende de tu plan: cada plan tiene una **prueba más corta**, desde una hora hasta un día entero, y la más larga que tiene una
-ejecución es de **24 horas**. Una ejecución que no pide nada recibe la prueba más corta que da su plan. La prueba cuenta solo el tiempo en que la ejecución tiene una fuente adjuntada (consulta [Adjuntar y quitar una fuente](#adjuntar-y-quitar-una-fuente)): una ejecución que espera no la hace avanzar.
+ejecución es de **24 horas**. Una ejecución que no pide nada recibe la prueba más corta que da su plan. La prueba cuenta solo el tiempo en que la ejecución tiene una fuente adjuntada (consulta [Adjuntar y quitar una fuente](#attaching-and-detaching-a-source)): una ejecución que espera no la hace avanzar.
 
 `sandboxMinutes` es como pides una más larga. Se fija en el cuerpo de `POST /strategy/{strategyId}/live`, junto a `sources`:
 
@@ -598,7 +598,7 @@ ejecución es de **24 horas**. Una ejecución que no pide nada recibe la prueba 
 - La ejecución devuelve el valor en vigor como `sandboxMinutes` cuando la lees (la respuesta de arranque,
   `GET /strategy/{strategyId}/live` y `GET /live/{runId}`; la respuesta al detener una ejecución no lo incluye). Una ejecución
   que no tiene prueba no lleva `sandboxMinutes` en absoluto (nunca `null`): una arrancada antes de que existiera este campo, y una
-  que [empieza directamente en `live`](#volver-a-arrancar-no-repite-la-prueba) porque la estrategia ya ha pasado por la prueba.
+  que [empieza directamente en `live`](#starting-again-does-not-repeat-the-trial) porque la estrategia ya ha pasado por la prueba.
   `"sandbox": true` pide la prueba, y entonces se aplica el mismo tiempo.
 
 ## Listar tus ejecuciones
@@ -641,7 +641,7 @@ Quién puede leer qué, según la ejecución:
 | `public`, todavía en el `sandbox` | Solo tú (`public` surte efecto en la promoción) | No |
 | `public`, promovida a `live` | Cualquiera | Sí, mientras está corriendo |
 
-Una [URL de flujo](#un-flujo-websocket-plano-de-una-ejecución) es aparte de todo esto: es un secreto que creas
+Una [URL de flujo](#a-plain-websocket-stream-of-a-run) es aparte de todo esto: es un secreto que creas
 para una ejecución, y quien la tenga puede leer las señales de esa ejecución en cualquiera de las dos etapas,
 diga lo que diga su `visibility`. Tú decides quién la tiene.
 
@@ -694,8 +694,8 @@ PUT /live/6TzAPiPpsOWwBLdLBZCxwH/params
 
 `POST /live/{runId}/commands` le dice algo a una estrategia en marcha sin reiniciarla, para una estrategia que
 implementa `CommandRequestHandler` del motor — una estrategia Java directamente (consulta
-[Programar estrategias en Java](/docs/strategies/java/strategy_coding#recibir-comandos)), o una estrategia QTScript mediante
-`onCommand { }` (consulta [QTScript](/docs/strategies/qtscript#manejar-un-comando)). Acepta `{"command": "<texto>"}` — una
+[Programar estrategias en Java](/docs/strategies/java/strategy_coding#receiving-commands)), o una estrategia QTScript mediante
+`onCommand { }` (consulta [QTScript](/docs/strategies/qtscript#handling-a-command)). Acepta `{"command": "<texto>"}` — una
 cadena simple — y un
 objeto `properties` opcional, de tu elección, que viaja sin cambios hasta el propio manejador de la estrategia;
 `command` y `properties` son las únicas claves que puede llevar el cuerpo. Responde `202` con `commandId` y
@@ -707,7 +707,7 @@ comando de antes de un reinicio simplemente no llega a la ejecución reiniciada 
 que arranca después no. Todo lo que la estrategia necesite recordar entre reinicios va en un parámetro
 (`PUT /live/{runId}/params`), que sí tiene un valor guardado.
 
-Un `409` significa una de cuatro cosas, cada una con su propio mensaje: la ejecución no está corriendo; la ejecución no tiene ninguna fuente de datos de mercado adjuntada, así que no hay nada a lo que entregar el comando (consulta [Adjuntar y quitar una fuente](#adjuntar-y-quitar-una-fuente)); la estrategia
+Un `409` significa una de cuatro cosas, cada una con su propio mensaje: la ejecución no está corriendo; la ejecución no tiene ninguna fuente de datos de mercado adjuntada, así que no hay nada a lo que entregar el comando (consulta [Adjuntar y quitar una fuente](#attaching-and-detaching-a-source)); la estrategia
 compilada de esta ejecución no tiene registro de si maneja comandos (regístrala de nuevo y arranca una ejecución
 nueva, igual que el `409` de `params`); o la estrategia no implementa `CommandRequestHandler` en absoluto. Un `503`
 significa que el comando no se pudo entregar ahora mismo y **no** se envió — no hay una vía alternativa para un
@@ -736,7 +736,7 @@ Los SDKs de Java y TypeScript ya envuelven esta conexión (`connectLive`) — co
 [Clientes y SDKs](/docs/developers/clients-and-sdks) — así que con uno de ellos puede que no necesites hablar el
 protocolo directamente. El SDK de Python no: cubre la parte REST de una ejecución en vivo, señales retenidas incluidas, y
 un programa en Python recibe las señales según ocurren mediante una
-[URL de flujo](#un-flujo-websocket-plano-de-una-ejecución). Yendo directo, el cliente más sencillo es una librería oficial de
+[URL de flujo](#a-plain-websocket-stream-of-a-run). Yendo directo, el cliente más sencillo es una librería oficial de
 Centrifugo — [`centrifuge`](https://github.com/centrifugal/centrifuge-js) (JavaScript/TypeScript),
 [`centrifuge-java`](https://github.com/centrifugal/centrifuge-java),
 [`centrifuge-python`](https://github.com/centrifugal/centrifuge-python) y
@@ -768,7 +768,7 @@ lo que se pidió.
    cierre `3500` (`invalid token`). Desde un cliente que no es un navegador ni Node, una biblioteca WebSocket de
    Python por ejemplo, esta dirección puede rechazarse en el borde de la red con un `403`, y un `User-Agent` o un
    `Origin` propios no lo cambian. Ese cliente lee la ejecución con una
-   [URL de flujo](#un-flujo-websocket-plano-de-una-ejecución) en su lugar.
+   [URL de flujo](#a-plain-websocket-stream-of-a-run) en su lugar.
 3. **Suscríbete al canal de señales de la ejecución**, llamado `sig:<runId>` — por ejemplo
    `sig:6TzAPiPpsOWwBLdLBZCxwH`:
    ```json
@@ -819,7 +819,7 @@ WebSocket (`403`); un cliente que no envía cabecera `Origin`, como un programa 
 servidor o un SDK, no se ve afectado.
 
 Tras una desconexión, el canal no reproduce por sí solo lo que te perdiste: léelo de vuelta con `history`
-mientras la ejecución está en la etapa `sandbox` ([siguiente sección](#leer-señales-anteriores-por-la-conexión)),
+mientras la ejecución está en la etapa `sandbox` ([siguiente sección](#reading-earlier-signals-over-the-connection)),
 o con `GET /live/{runId}/signals` (más abajo) en cualquiera de las dos etapas, deduplicando por `signalId`.
 
 ### Leer señales anteriores por la conexión
@@ -841,7 +841,7 @@ y con el `epoch` y el `offset` más reciente que guarda el canal:
   de la etapa `live`: una vez promovida la ejecución, el historial deja de crecer y se vacía poco después
   de la última señal de `sandbox`. Para leer más atrás, o cualquier señal de `live`, usa
   `GET /live/{runId}/signals` (más abajo).
-  Una ejecución que arranca en `live` (consulta [Volver a arrancar no repite la prueba](#volver-a-arrancar-no-repite-la-prueba))
+  Una ejecución que arranca en `live` (consulta [Volver a arrancar no repite la prueba](#starting-again-does-not-repeat-the-trial))
   nunca tiene historial aquí; arráncala con `"sandbox": true` si lo necesitas.
 - **Nada se reproduce por sí solo.** Suscribirte, y volver a suscribirte tras una desconexión, nunca entrega
   señales pasadas; `history` es la única forma de leerlas.
@@ -890,13 +890,13 @@ Cada señal empujada en un canal `sig:<runId>` (el `pub.data` de la trama `push`
 | `signalId` | Id estable de esta señal exacta — deduplica con él si tu conexión se reconecta a mitad de flujo. |
 | `stage` | `sandbox` o `live`: la etapa en la que estaba la ejecución cuando produjo la señal. Solo tú recibes una señal `sandbox` por este canal; todos los admitidos en el canal reciben las `live`. |
 | `paramsVersion` | El conjunto de parámetros vigente cuando se produjo esta señal. |
-| `type` | `hint`, `info`, `marker`, o `command` — más `paper` al leer el histórico de una ejecución `mix`, y `system` cuando una estrategia pide a la plataforma que quite una fuente (nunca se empuja por este canal, consulta [Una estrategia que deja una fuente](#una-estrategia-que-deja-una-fuente)); el histórico lleva `system` solo cuando `type` lo pide (consulta [Paper trading](live_paper#salida-separate-o-mix); los elementos paper nunca se empujan por este canal). |
+| `type` | `hint`, `info`, `marker`, o `command` — más `paper` al leer el histórico de una ejecución `mix`, y `system` cuando una estrategia pide a la plataforma que quite una fuente (nunca se empuja por este canal, consulta [Una estrategia que deja una fuente](#a-strategy-that-leaves-a-source)); el histórico lleva `system` solo cuando `type` lo pide (consulta [Paper trading](live_paper#output-separate-or-mix); los elementos paper nunca se empujan por este canal). |
 | `kind` | `BUY`/`SELL` para un `hint`; el nombre del comando para un `command`; `DETACH` para un `system`; ausente en otro caso. |
 | `eventTsMs` | Hora de mercado en que se produjo la señal. |
 | `emittedAtMs` | Hora en que se publicó — siempre ≥ `eventTsMs`. |
 | `instrument` | El instrumento sobre el que trata la señal: `exchange`, `segment` y `symbol` (`BTC/USDT`). Para una ejecución `dex` también `id`, el contrato: la dirección de la pool, o el mint del token. El `symbol` es el par tal como lo nombran las velas y no identifica un token, así que actúa sobre `id`. |
 | `order` | Presente solo para un `hint`. |
-| `data` | El payload de forma libre propio de la señal: lo que la estrategia puso ahí con `signal.set(...)`. Quien pueda leer la ejecución puede leerlo, así que en una ejecución `public` es público. Una señal cuyo `data` pese más de 8 KiB (8.192 bytes de su JSON) no se empuja por este canal; [la ruta de historial](#leer-las-señales-que-una-ejecución-ya-produjo) la devuelve entera. |
+| `data` | El payload de forma libre propio de la señal: lo que la estrategia puso ahí con `signal.set(...)`. Quien pueda leer la ejecución puede leerlo, así que en una ejecución `public` es público. Una señal cuyo `data` pese más de 8 KiB (8.192 bytes de su JSON) no se empuja por este canal; [la ruta de historial](#reading-signals-a-run-already-produced) la devuelve entera. |
 | `regenerated` | `true` solo para una señal republicada para rellenar un hueco en el histórico registrado — siempre `false` para una señal que ves por primera vez. |
 | `digest` | Hash del contenido, para verificar que dos entregas independientes de la misma señal concuerdan. |
 
@@ -944,13 +944,13 @@ en el catálogo público. Usa la dirección exactamente como se devuelve; es opa
 
 **Trátala como una contraseña.** Cualquiera que la tenga puede leer las señales de la ejecución, también las del
 sandbox. No la pongas en un repositorio, un log, una captura de pantalla ni un chat compartido. Si puede haberse
-filtrado, [rótala](#rotar-y-revocar-la-url). Eres responsable de a quién se la das y de lo que se haga con las
+filtrado, [rótala](#rotating-and-revoking-it). Eres responsable de a quién se la das y de lo que se haga con las
 señales que reenvías.
 
 ### Qué llega
 
 Cada trama de texto es exactamente una señal, el mismo objeto que el `pub.data` de un envío del canal
-`sig:<runId>` (consulta [Forma de la señal](#forma-de-la-señal)), `stage` incluido, de modo que quien recibe
+`sig:<runId>` (consulta [Forma de la señal](#signal-shape)), `stage` incluido, de modo que quien recibe
 puede distinguir una prueba de sandbox de la real. No hay mensaje de conexión ni envoltorio alguno, y nada que
 responder: tu biblioteca de WebSocket responde a los pings que envía el servicio. Una señal cuyo `data` pese más
 de 8 KiB no se envía, igual que en el canal.
@@ -969,7 +969,7 @@ sin huecos, añade el `signalId` de la última señal que recibiste como paráme
 
 Solo conserva las señales más recientes de una ejecución, **unos pocos minutos** y menos para una ejecución cuyas
 señales son grandes. Si la señal que nombras ya no se conserva, la conexión se cierra con `4001` antes de enviar
-ninguna trama: lee lo que te perdiste con [`GET /live/{runId}/signals`](#leer-las-señales-que-una-ejecución-ya-produjo)
+ninguna trama: lee lo que te perdiste con [`GET /live/{runId}/signals`](#reading-signals-a-run-already-produced)
 y vuelve a conectar sin `after`. Hagas lo que hagas, deduplica por `signalId`.
 
 ### Límites, y por qué se cierra una conexión

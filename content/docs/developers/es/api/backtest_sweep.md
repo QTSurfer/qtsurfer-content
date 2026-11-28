@@ -16,7 +16,7 @@ Los cinco endpoints comparten `{exchangeId}/{type}/executeSweep/{requestId}` (`r
 `jobId` de `POST /backtest/{exchangeId}/{type}/prepare` — un barrido reutiliza el mismo conjunto
 de datos preparado, nunca uno nuevo). `{type}` es `ticker` o `kline`; un barrido kline, walk-forward
 incluido, corre sobre barras de la cadencia con la que se preparó la petición (consulta
-[Fuentes de datos](backtest_execute#fuentes-de-datos)). `funding` se puede preparar pero aún no
+[Fuentes de datos](backtest_execute#data-sources)). `funding` se puede preparar pero aún no
 barrer:
 
 | Método | Ruta | Propósito |
@@ -38,7 +38,7 @@ barrer:
 | `strategyId` | string | — | obligatorio |
 | `sweep` | [`SweepSpecRequest`](#sweep--sweepspecrequest) | — | obligatorio — la propia cuadrícula |
 | `baseConfig` | [`SweepBaseConfig`](#baseconfig--sweepbaseconfig) | — | configuración de backtest compartida por todos los ensayos |
-| `walkForward` | [`WalkForwardRequest`](#validación-walk-forward) | — | activa la validación fuera de muestra en lugar de un barrido plano |
+| `walkForward` | [`WalkForwardRequest`](#walk-forward-validation) | — | activa la validación fuera de muestra en lugar de un barrido plano |
 | `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}` | selecciona las curvas de ensayo retenidas y su transformación de respuesta por defecto |
 | `storeSignals` | boolean | `false` | almacena señales de cada ensayo; deja `false` para barridos normales |
 | `shards` | entero ≥ 0 | `0` | número de shards horizontales solicitado; `0` lo elige automáticamente |
@@ -48,8 +48,8 @@ barrer:
 
 | Campo | Tipo | Por defecto | Notas |
 |---|---|---|---|
-| `params` | mapa de string → [`SweepAxis`](#params--mapa-de-sweepaxis) | — | obligatorio, ≥ 1 entrada — un eje por parámetro barrido |
-| `sampler` | `grid` \| `random` \| `lhs` | `grid` | `grid` ejecuta todas las combinaciones y está sujeto al límite de cuadrícula de tu plan, consulta [Qué tamaño puede tener una cuadrícula](#qué-tamaño-puede-tener-una-cuadrícula) |
+| `params` | mapa de string → [`SweepAxis`](#params--map-of-sweepaxis) | — | obligatorio, ≥ 1 entrada — un eje por parámetro barrido |
+| `sampler` | `grid` \| `random` \| `lhs` | `grid` | `grid` ejecuta todas las combinaciones y está sujeto al límite de cuadrícula de tu plan, consulta [Qué tamaño puede tener una cuadrícula](#how-large-a-grid-may-be) |
 | `objective` | `sharpe` \| `sortino` \| `pnl` \| `maxdd` | `sharpe` | |
 | `samples` | entero ≥ 1 | — | número de muestras para `random`/`lhs`; se ignora con `grid` |
 | `seed` | int64 | — | semilla de reproducibilidad. Si se omite → el servidor genera una (`L64X128MixRandom` de Java) y devuelve el valor efectivo en `ExecuteSweepAccepted.seed` |
@@ -139,7 +139,7 @@ duplicado — las peticiones de preparación y ejecución son idempotentes, inde
 Errores: `400` especificación inválida, un `type` que aún no se puede barrer (`funding`), o la
 cuadrícula expandida excede el límite del servidor ·
 `404` `requestId` no encontrado o expirado · `402` la estrategia usa los indicadores pro y tu plan no los incluye,
-consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#los-indicadores-pro-y-tu-plan) · `409` la estrategia, tal como se
+consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan) · `409` la estrategia, tal como se
 compiló, ya no funciona con la versión actual de la plataforma (una versión quitó algo a lo que llama): no se encola
 nada; registra la estrategia de nuevo y envíala otra vez · `429` capacidad de barridos o límite de concurrencia por
 usuario alcanzado.
@@ -170,8 +170,8 @@ que no sobrevive a un pequeño desplazamiento de los parámetros ya no gana por 
 | `progress` | [`SweepProgress`](#progress--sweepprogress) |
 | `leaderboardSize` | total de filas disponibles actualmente |
 | `truncated` | `true` solo cuando la vista `ranked` excede su límite de visualización |
-| `leaderboard` | array de [`SweepRunRow`](#filas-de-la-clasificación--sweeprunrow) |
-| `walkForward` | presente solo para un barrido walk-forward — consulta [más abajo](#validación-walk-forward) |
+| `leaderboard` | array de [`SweepRunRow`](#leaderboard-rows--sweeprunrow) |
+| `walkForward` | presente solo para un barrido walk-forward — consulta [más abajo](#walk-forward-validation) |
 | `state` | la misma forma [`JobState`](backtest_execute#response--preparejobstate) que lleva el resultado de una ejecución simple — no una imitación, el mismo tipo. Ver más abajo cómo se relaciona con el `status` de arriba |
 
 `state.status` es un **vocabulario distinto** del propio campo `status` del barrido de arriba
@@ -200,7 +200,7 @@ fallida, reintentándose, o aún sin empezar.
 |---|---|
 | `done`, `total` | filas/unidades completadas frente al total |
 | `aborted` | **ejecuciones** individuales que se ejecutaron y abortaron (a nivel de fila) |
-| `shardCount`, `pendingShards` | total de shards y los que aún quedan pendientes. En un barrido cancelado, `pendingShards: 0` es lo que indica que las ejecuciones en curso han terminado — consulta [`CANCELLED` llega antes de que el barrido se haya drenado](#cancelled-llega-antes-de-que-el-barrido-se-haya-drenado) |
+| `shardCount`, `pendingShards` | total de shards y los que aún quedan pendientes. En un barrido cancelado, `pendingShards: 0` es lo que indica que las ejecuciones en curso han terminado — consulta [`CANCELLED` llega antes de que el barrido se haya drenado](#cancelled-comes-before-the-sweep-has-drained) |
 | `failedShards` | shards/pliegues completos que fallaron y **no** se reintentarán — distinto de `aborted`, que cuenta ejecuciones malas, no unidades ausentes |
 | `retrying` | unidades cuyo último intento tuvo un error transitorio y están en cola para reintentar — todavía no es un fallo |
 | `notStarted` | unidades que no han reportado nada; si persiste junto a un `stalledSeconds` en aumento, merece investigarse |
@@ -260,7 +260,7 @@ Errores: `404` barrido no encontrado o expirado.
 
 ### Una estrategia que hace `detach`
 
-Una prueba cuya estrategia pide dejar su fuente con `detach` deja de leer ahí, como un [backtest](backtest_execute#una-estrategia-puede-terminar-su-backtest-antes)
+Una prueba cuya estrategia pide dejar su fuente con `detach` deja de leer ahí, como un [backtest](backtest_execute#a-strategy-can-end-its-backtest-early)
 : su fila cuenta las operaciones de lo que leyó y se clasifica como cualquier otra. En un barrido de rejilla, `state.completed` suma los puntos de datos que
 recibieron las pruebas, así que puede estar por debajo de `state.size` mientras el barrido está `COMPLETED`; `progress` cuenta pruebas y está completo de las dos maneras.
 
@@ -323,7 +323,7 @@ walk-forward, y su **presencia**, no su contenido, es lo que lo identifica como 
 | `inSampleFrom`, `inSampleTo`, `outOfSampleTo` | índices de ventana dentro de la sesión preparada |
 | `params` | el vector que ganó la ventana de optimización de este pliegue |
 | `inSampleSharpe` | cómo puntuó ese ganador en la ventana sobre la que se eligió — solo está ahí para compararla con `outOfSample`, ya que cualquier cuadrícula produce un ganador halagador dentro de muestra |
-| `outOfSample` | una fila [`SweepRunRow`](#filas-de-la-clasificación--sweeprunrow) completa — el número honesto |
+| `outOfSample` | una fila [`SweepRunRow`](#leaderboard-rows--sweeprunrow) completa — el número honesto |
 | `vectorsRun` | vectores evaluados dentro de muestra antes de elegir al ganador |
 
 Cuando `walkForward` está presente, la `leaderboard` de nivel superior pasa a tener una fila por

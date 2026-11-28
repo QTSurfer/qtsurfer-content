@@ -44,9 +44,9 @@ setup:
   }
 ```
 
-Eso registra `oversold`, que se cumple mientras el RSI esté por debajo de 30, y la lee con `isValue` en el cuerpo de una ventana. La estrategia completa, con el estado que evita comprar dos veces, está en [Una condición: `isValue`](/docs/strategies/qtscript#una-condición-isvalue).
+Eso registra `oversold`, que se cumple mientras el RSI esté por debajo de 30, y la lee con `isValue` en el cuerpo de una ventana. La estrategia completa, con el estado que evita comprar dos veces, está en [Una condición: `isValue`](/docs/strategies/qtscript#a-condition-isvalue).
 
-En Java son los métodos del mismo nombre del builder, y el listener también tiene `isValue`. Una condición también se puede hacer a partir de una función con `isTrue("calm", "rsi14", v -> v > 40 && v < 60)`, que solo Java puede escribir: mira [Condiciones e `isValue`](/docs/strategies/java/strategy_coding#condiciones-e-isvalue).
+En Java son los métodos del mismo nombre del builder, y el listener también tiene `isValue`. Una condición también se puede hacer a partir de una función con `isTrue("calm", "rsi14", v -> v > 40 && v < 60)`, que solo Java puede escribir: mira [Condiciones e `isValue`](/docs/strategies/java/strategy_coding#conditions-and-isvalue).
 
 ## Relacionado
 

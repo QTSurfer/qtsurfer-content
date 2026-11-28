@@ -9,7 +9,7 @@ QTSurfer publica como código abierto las bibliotecas, los formatos y las herram
 plataforma, en la [organización QTSurfer de GitHub](https://github.com/QTSurfer). Esta página los
 indexa: para qué sirve cada proyecto, dónde encontrarlo y qué página de esta documentación lo cubre
 con más detalle. El código se publica bajo la licencia Apache-2.0, salvo el motor TypeScript, que tiene sus propios
-términos (consulta [Motor TypeScript](#motor-typescript)); la prosa de la documentación de
+términos (consulta [Motor TypeScript](#typescript-engine)); la prosa de la documentación de
 `qtsurfer-content` es CC BY 4.0. El README de cada repositorio indica sus propios términos y es la
 referencia para ellos.
 

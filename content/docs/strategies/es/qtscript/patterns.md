@@ -17,7 +17,7 @@ Todos los ficheros son una estrategia `ticker` que lee `price`, y cada número e
 puntos de partida, no recomendaciones: salen de una estrategia sobre un feed de un segundo, y otro instrumento u otro periodo de ventana
 quiere el suyo. Ninguno de estos ficheros es una estrategia para ejecutar tal cual: cada uno muestra una pieza, y un backtest de ella sola sobre
 un día no será rentable. Los cuerpos son Java llano, como en todo QTScript; `store` es el estado propio del instrumento (consulta
-[Dentro de un cuerpo](/docs/strategies/qtscript#dentro-de-un-cuerpo)).
+[Dentro de un cuerpo](/docs/strategies/qtscript#inside-a-body)).
 
 ## Cadena de filtrado de ruido
 
@@ -341,7 +341,7 @@ window Salida s5 {
 
 **Por qué:** la decisión de entrada y la de salida rara vez quieren el mismo reloj. El store es lo único que comparten, y es
 el del propio instrumento, así que dos instrumentos que ejecutan esta estrategia nunca ven la marca del otro. El estado que pertenece a la estrategia
-entera es `$globalStore` (consulta [El almacén global](/docs/strategies/qtscript#el-almacén-global-globalstore)).
+entera es `$globalStore` (consulta [El almacén global](/docs/strategies/qtscript#the-global-store-globalstore)).
 
 ---
 
@@ -377,7 +377,7 @@ setup:
 ```
 
 **Por qué:** un cruce en un mercado que apenas se mueve es sobre todo spread y redondeo. Leer la puerta como una condición
-(`isValue`, consulta [Una condición: `isValue`](/docs/strategies/qtscript#una-condición-isvalue)) la deja en una sola línea en la ventana de entrada, y el contador de ventanas hace el
+(`isValue`, consulta [Una condición: `isValue`](/docs/strategies/qtscript#a-condition-isvalue)) la deja en una sola línea en la ventana de entrada, y el contador de ventanas hace el
 trabajo del `clampUpdates(n)` de Java: se ignoran las primeras `warmup` ventanas.
 
 ---

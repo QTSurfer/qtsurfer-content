@@ -406,7 +406,7 @@ indicadores no lleva metadatos — `getMeta()` devuelve el `IndicatorMeta.EMPTY`
 `null`.
 
 Para adjuntar metadatos a un indicador **personalizado** (consulta [Escribir un RTIndicator
-personalizado](#escribir-un-rtindicator-personalizado)), extiende `AbstractRTIndicator` y usa sus
+personalizado](#writing-a-custom-rtindicator)), extiende `AbstractRTIndicator` y usa sus
 setters fluidos en el registro:
 
 ```java

@@ -36,6 +36,8 @@ setup:
 Dos indicadores leídos por nombre, y el store compartido por instrumento usado para emitir en el cruce una sola
 vez.
 
+<div data-qts-demo data-sample="ticker-range" data-params="rapida:2..30,lenta:10..80">
+
 ```qtscript
 strategy "EMA cross"
 
@@ -60,6 +62,8 @@ setup:
     }
   }
 ```
+
+</div>
 
 `value("name")` lee cualquier indicador registrado; `store` es el mismo store que comparte cada ventana del
 instrumento.
@@ -133,6 +137,8 @@ En `kline` los campos de la barra están en el ámbito como variables sueltas. E
 la `cadence` con la que preparas los datos (`1m`, `1h`, `1d`, …), así que la misma estrategia corre con cualquiera
 de ellas.
 
+<div data-qts-demo data-sample="btcusdt-1h" data-params="rangoMinimo:0.2..3:0.1">
+
 ```qtscript
 strategy "Range breakout" kline
 
@@ -146,6 +152,8 @@ setup:
     else              emitSell(close);
   }
 ```
+
+</div>
 
 ## 7. Vigilancia de la tasa de funding (funding)
 
@@ -253,6 +261,8 @@ setup:
 un anillo de claves `bars` para los máximos y otro para los mínimos, y la posición `n` como valor. La barra
 que se cierra se compara primero y se escribe después, de modo que se mide contra las N anteriores.
 
+<div data-qts-demo data-sample="kline-range" data-params="barras:5..60">
+
 ```qtscript
 strategy "Breakout of the last N bars" kline
 
@@ -282,6 +292,8 @@ setup:
     store.setState("n", n + 1);
   }
 ```
+
+</div>
 
 Un `double[]` o una `List` serían más cortos, y funcionan en el servidor, pero el Laboratorio no traduce
 ninguno de los dos: las claves en el store funcionan en ambos.

@@ -132,6 +132,8 @@ Las tres comparten aquí la misma entrada, un cruce de EMA, para que solo cambie
 Vende cuando la ganancia retrocede hasta el punto medio entre el umbral mínimo y la ganancia máxima. Se calibra solo al tamaño
 del movimiento.
 
+<div data-qts-demo data-sample="ticker-range" data-params="umbralTrailing:0.1..2:0.05">
+
 ```qtscript
 strategy "Midpoint trailing exit"
 
@@ -162,9 +164,13 @@ setup:
   }
 ```
 
+</div>
+
 ### Trailing de pico
 
 Más simple, y bueno para scalps más rápidos: vende cuando el precio cae un porcentaje fijo desde el precio más alto desde la entrada.
+
+<div data-qts-demo data-sample="ticker-trend" data-params="trailingPorc:0.1..3:0.05">
 
 ```qtscript
 strategy "Peak trailing exit"
@@ -191,6 +197,8 @@ setup:
     }
   }
 ```
+
+</div>
 
 ### Reinicio por ganancia de la EMA
 
@@ -311,6 +319,8 @@ macro entero antes de que la estrategia pueda volver a entrar, en lugar de reent
 Todas las ventanas de un instrumento comparten un `store`: una ventana de entrada puede poner una marca y una ventana de salida con otro periodo la lee
 de inmediato, sin nada que conectar. Aquí las dos ventanas son secciones con nombre, cada una con su propio periodo:
 
+<div data-qts-demo data-sample="ticker-downtrend" data-params="caidaSalida:0.05..2:0.05">
+
 ```qtscript
 strategy "Entry and exit windows"
 
@@ -338,6 +348,8 @@ window Salida s5 {
   }
 }
 ```
+
+</div>
 
 **Por qué:** la decisión de entrada y la de salida rara vez quieren el mismo reloj. El store es lo único que comparten, y es
 el del propio instrumento, así que dos instrumentos que ejecutan esta estrategia nunca ven la marca del otro. El estado que pertenece a la estrategia

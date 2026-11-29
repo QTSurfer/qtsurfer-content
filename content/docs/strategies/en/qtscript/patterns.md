@@ -132,6 +132,8 @@ All three share the same entry here, an EMA crossing, so that only the exit diff
 Sells when the gain retraces to the midpoint between the minimum threshold and the peak gain. It calibrates itself to the size of
 the move.
 
+<div data-qts-demo data-sample="ticker-range" data-params="trailFrom:0.1..2:0.05">
+
 ```qtscript
 strategy "Midpoint trailing exit"
 
@@ -162,9 +164,13 @@ setup:
   }
 ```
 
+</div>
+
 ### Peak trailing
 
 Simpler, and good for faster scalps: sells when the price falls a fixed percentage from the highest price since the entry.
+
+<div data-qts-demo data-sample="ticker-trend" data-params="trailPct:0.1..3:0.05">
 
 ```qtscript
 strategy "Peak trailing exit"
@@ -191,6 +197,8 @@ setup:
     }
   }
 ```
+
+</div>
 
 ### EMA gain reset
 
@@ -311,6 +319,8 @@ complete before the strategy can enter again, instead of re-entering the same fa
 Every window of an instrument shares one `store`: an entry window can set a flag and an exit window with another period reads it
 straight away, with nothing to wire. Here the two windows are named sections, each with its own period:
 
+<div data-qts-demo data-sample="ticker-downtrend" data-params="exitDrop:0.05..2:0.05">
+
 ```qtscript
 strategy "Entry and exit windows"
 
@@ -338,6 +348,8 @@ window Exit s5 {
   }
 }
 ```
+
+</div>
 
 **Why:** the entry decision and the exit decision rarely want the same clock. The store is the only thing they share, and it is
 the instrument's own, so two instruments running this strategy never see each other's flag. State that belongs to the strategy as a

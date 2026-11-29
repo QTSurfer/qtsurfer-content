@@ -36,6 +36,8 @@ setup:
 Two indicators read by name, and the shared per-instrument store used to emit on the crossing only
 once.
 
+<div data-qts-demo data-sample="ticker-range" data-params="fast:2..30,slow:10..80">
+
 ```qtscript
 strategy "EMA cross"
 
@@ -60,6 +62,8 @@ setup:
     }
   }
 ```
+
+</div>
 
 `value("name")` reads any registered indicator; `store` is the same store every window of the
 instrument shares.
@@ -133,6 +137,8 @@ On `kline` the bar's fields are in scope as plain variables. The bar width is no
 is the `cadence` you prepare the data at (`1m`, `1h`, `1d`, …), so the same strategy runs at any of
 them.
 
+<div data-qts-demo data-sample="btcusdt-1h" data-params="minRange:0.2..3:0.1">
+
 ```qtscript
 strategy "Range breakout" kline
 
@@ -146,6 +152,8 @@ setup:
     else              emitSell(close);
   }
 ```
+
+</div>
 
 ## 7. Funding rate watch (funding)
 
@@ -253,6 +261,8 @@ setup:
 a ring of `bars` keys for the highs and another for the lows, and the position `n` as a value. The bar
 being closed is compared first and written after, so it is measured against the N before it.
 
+<div data-qts-demo data-sample="kline-range" data-params="bars:5..60">
+
 ```qtscript
 strategy "Breakout of the last N bars" kline
 
@@ -282,6 +292,8 @@ setup:
     store.setState("n", n + 1);
   }
 ```
+
+</div>
 
 A `double[]` or a `List` would be shorter, and it works on the server, but the Laboratory does not translate
 either: keys in the store work in both.

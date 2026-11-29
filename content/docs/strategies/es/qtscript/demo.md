@@ -1,6 +1,6 @@
 ---
 title: Prueba QTScript en el navegador
-description: Dos estrategias QTScript que puedes ejecutar aquí, en tu navegador, sobre series de muestra, y cambiar sus parámetros para ver qué hace cada una.
+description: Tres estrategias QTScript que puedes ejecutar aquí, en tu navegador, sobre series de muestra, y cambiar sus parámetros para ver qué hace cada una.
 order: 7.5
 lastUpdated: '2026-11-29T20:07:37Z'
 ---
@@ -65,6 +65,39 @@ setup:
       emitBuy(close);
     }
     if (r < l && store.is("largo")) {
+      store.unset("largo");
+      emitSell(close);
+    }
+  }
+```
+
+</div>
+
+## El RSI que vuelve de un extremo
+
+Compra cuando el RSI vuelve por encima de `rsiBajo` después de estar por debajo, y vende cuando vuelve por debajo de
+`rsiAlto` después de estar por encima. Una ventana da `prev` y `actual`, así que el cruce es una comparación de los dos; la
+marca `"largo"` evita que compre dos veces.
+
+`rsi(14, false)` es el RSI con el suavizado de Wilder, que se mueve en cada barra. Un `rsi(14)` sin más se construye sobre
+medias simples por bloques de 14 actualizaciones, el valor por defecto del builder, así que su valor se mantiene durante un
+bloque y avanza a saltos.
+
+<div data-qts-demo data-sample="btcusdt-1h" data-params="rsiBajo:10..45,rsiAlto:55..90" data-levels="rsiBajo,rsiAlto">
+
+```qtscript
+strategy "RSI re-entry" kline
+
+param rsiBajo = 30  "Sobrevendido"
+param rsiAlto = 70  "Sobrecomprado"
+
+setup:
+  rsi(14, false) window m1 {
+    if (prev < rsiBajo && actual >= rsiBajo && !store.is("largo")) {
+      store.set("largo");
+      emitBuy(close);
+    }
+    if (prev > rsiAlto && actual <= rsiAlto && store.is("largo")) {
       store.unset("largo");
       emitSell(close);
     }

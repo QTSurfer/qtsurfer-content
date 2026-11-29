@@ -1,6 +1,6 @@
 ---
 title: Try QTScript in the browser
-description: Two QTScript strategies you can run here, in your browser, on sample series, and change their parameters to see what each one does.
+description: Three QTScript strategies you can run here, in your browser, on sample series, and change their parameters to see what each one does.
 order: 7.5
 lastUpdated: '2026-11-29T20:07:37Z'
 ---
@@ -65,6 +65,38 @@ setup:
       emitBuy(close);
     }
     if (f < s && store.is("long")) {
+      store.unset("long");
+      emitSell(close);
+    }
+  }
+```
+
+</div>
+
+## RSI coming back from an extreme
+
+It buys when the RSI comes back above `rsiLow` after being under it, and sells when it comes back below `rsiHigh` after
+being over it. A window gives `prev` and `actual`, so the crossing is a comparison of the two; the `"long"` mark keeps it
+from buying twice.
+
+`rsi(14, false)` is the RSI with Wilder's smoothing, which moves on every bar. A plain `rsi(14)` is built on simple
+averages over blocks of 14 updates, the builder's default, so its value holds for a block and moves in steps.
+
+<div data-qts-demo data-sample="btcusdt-1h" data-params="rsiLow:10..45,rsiHigh:55..90" data-levels="rsiLow,rsiHigh">
+
+```qtscript
+strategy "RSI re-entry" kline
+
+param rsiLow  = 30  "Oversold"
+param rsiHigh = 70  "Overbought"
+
+setup:
+  rsi(14, false) window m1 {
+    if (prev < rsiLow && actual >= rsiLow && !store.is("long")) {
+      store.set("long");
+      emitBuy(close);
+    }
+    if (prev > rsiHigh && actual <= rsiHigh && store.is("long")) {
       store.unset("long");
       emitSell(close);
     }

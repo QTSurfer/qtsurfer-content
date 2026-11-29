@@ -2,7 +2,7 @@
 title: Try QTScript in the browser
 description: Three QTScript strategies you can run here, in your browser, on sample series, and change their parameters to see what each one does.
 order: 7.5
-lastUpdated: '2026-11-29T20:07:37Z'
+lastUpdated: '2026-11-29T23:06:07Z'
 ---
 
 The strategies on this page run in your browser. The code of each block is compiled by the QTScript compiler of the

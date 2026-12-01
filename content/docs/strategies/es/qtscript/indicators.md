@@ -3,7 +3,7 @@ title: Indicadores de QTScript
 description: Todos los indicadores que puede llamar una estrategia QTScript, pro incluidos, agrupados por tipo.
 order: 8
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201
+upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/indicators.md
 lastUpdated: '2026-11-28T21:43:01Z'
 ---

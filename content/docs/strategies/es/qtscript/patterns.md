@@ -3,7 +3,7 @@ title: Patrones de QTScript
 description: Aplica filtros, salidas, transiciones de estado y puertas reutilizables en una estrategia QTScript.
 order: 9
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201
+upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/patterns.md
 lastUpdated: '2026-11-29T21:58:44Z'
 ---

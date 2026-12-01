@@ -2,7 +2,7 @@
 title: Estrategias en Java
 description: Construye estrategias QTSurfer con indicadores, window listeners, estado y señales.
 order: 2
-lastUpdated: '2026-11-28T21:43:01Z'
+lastUpdated: '2026-12-01T15:46:52Z'
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md

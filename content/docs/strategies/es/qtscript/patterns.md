@@ -5,7 +5,7 @@ order: 9
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/patterns.md
-lastUpdated: '2026-11-29T21:58:44Z'
+lastUpdated: '2026-12-01T15:46:52Z'
 ---
 
 Patrones que se repiten en estrategias que han corrido de verdad, escritos como ficheros `.qtscript` completos: pega uno, cambia los números

@@ -35,6 +35,7 @@ aviso llega a esas ejecuciones con el retraso de la oferta, **adjuntándoles** e
 | `GET` | `/signals/subscriptions` | Listar tus suscripciones |
 | `GET` | `/signals/subscriptions/{subscriptionId}` | Leer una suscripción |
 | `DELETE` | `/signals/subscriptions/{subscriptionId}` | Cancelar una suscripción |
+| `GET` | `/live/{runId}/deliveries` | Lo que recibió una de tus ejecuciones, entre todas sus suscripciones |
 | `POST` | `/signals/subscriptions/{subscriptionId}/renew` | Renovar una suscripción con otro código |
 | `POST` | `/signals/subscriptions/{subscriptionId}/runs` | Alimentar una ejecución tuya desde una suscripción |
 | `DELETE` | `/signals/subscriptions/{subscriptionId}/runs/{runId}` | Dejar de alimentar una ejecución |
@@ -321,6 +322,13 @@ El `reason` de una entrega `REFUSED`:
 | `CAPACITY` | La plataforma no tenía sitio. |
 
 Los conjuntos pueden crecer: lee un `status` desconocido como no entregado, y un `reason` desconocido como un rechazo.
+
+### Las entregas de una ejecución
+
+`GET /live/{runId}/deliveries` lista lo que recibió una de tus ejecuciones, entre todas las suscripciones y canales que la
+alimentan, con el `subscriptionId`, el `channelId` y el `channelName` de cada entrega. `status` reduce a uno o más estados
+(`?status=REFUSED,EXPIRED`). Las entregas se leen como arriba. Solo el dueño de la ejecución lo lee, sea cual sea la
+visibilidad de la ejecución.
 
 ## Límites por plan
 

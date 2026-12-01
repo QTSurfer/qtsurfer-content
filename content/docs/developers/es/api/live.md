@@ -25,6 +25,9 @@ medida que ocurren, y cambia sus parámetros sin reiniciarla.
 | `POST` | `/live/{runId}/attachments` | Adjuntarle una fuente de datos de mercado |
 | `DELETE` | `/live/{runId}/attachments/{attachmentId}` | Quitarle una fuente |
 | `GET` | `/live/{runId}/signals` | Leer las señales que ya ha producido |
+| `GET` | `/live/{runId}/deliveries` | Lo que recibió de los canales de señales que la alimentan |
+| `GET` | `/live/{runId}/trades` | Las operaciones que cerró su paper trading |
+| `GET` | `/live/{runId}/instruments` | Cada instrumento que lee o ha leído, con lo que se sabe de cada uno |
 | `GET` | `/live/{runId}/paper` | Leer su paper trading — consulta [Paper trading](live_paper) |
 | `GET` | `/live/{runId}/paper/equity` | Leer la curva de equity de una cuenta de paper trading, con la forma de cualquier [curva de equity](equity_curves) — consulta [Paper trading](live_paper) |
 | `POST` | `/live/token` | Generar un token de conexión WebSocket |
@@ -447,6 +450,20 @@ detrás de la ejecución aplican en la misma posición del mercado, de modo que 
 algo que decir, `data` cuando el adjuntado lo hizo un [aviso de un canal de señales](signals#what-the-strategy-reads-from-a-notice)
 que lo llevaba (el mismo texto que la estrategia lee en `onAttach`), `createdAtMs` y `effectiveAtMs`. Las `sources` de la ejecución son las fuentes de sus adjuntados que están
 `ATTACHING` o `ATTACHED`, y están vacías mientras espera.
+
+Cada adjuntado lleva además `transitions`: cada cambio por el que pasó, del más antiguo al más reciente, con su `state`, cuándo
+(`atMs`), y su `reason` y `message` cuando hubo algo que decir. Así se sabe desde cuándo se leía una fuente que la ejecución
+soltó, o qué dijo un rechazo anterior.
+
+`GET /live/{runId}` lleva un `ETag`: envíalo de vuelta en `If-None-Match` y, mientras nada de la ejecución haya cambiado, la
+respuesta es `304` sin cuerpo. Una página que sigue una ejecución la lee tan a menudo como quiera casi sin coste. En `GET /live`,
+cada ejecución lleva `names`: cómo llamaron a sus instrumentos los avisos que los adjuntaron, por instrumento, de modo que una
+lista pueda mostrar el nombre de una pool en vez de su dirección.
+
+`GET /live/{runId}/instruments` lo junta por instrumento: una entrada por cada instrumento que la ejecución lee o ha leído, los
+que lee ahora primero, con su `symbol`, su `name`, su `source`, su último `attachment`, cuándo se produjeron la más antigua y la
+más reciente de sus señales retenidas, y lo que cerró en él una ejecución en papel. Una página de una ejecución lo lee en una sola
+petición.
 
 | `state` | Qué significa |
 |---|---|
@@ -1040,8 +1057,20 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/signals?sinceMs=1758330000000&limit=20
 Cada entrada tiene la misma forma que empuja el canal — la tabla de arriba aplica sin cambios,
 salvo que aquí `stage` es la etapa en la que estaba la ejecución cuando se produjo la señal, así
 que las señales de una ejecución sandbox se leen como `sandbox`. Pagina con `_links.next` mientras
-esté presente; `limit` es 20 por defecto y su tope es 100. Legible por el dueño de la ejecución, y
+esté presente; `limit` es 20 por defecto y su tope es 500. Legible por el dueño de la ejecución, y
 por cualquiera si la ejecución es `public` — la misma regla que aplica el canal a una suscripción.
+
+### Primero las más nuevas
+
+`order=desc` da primero las señales más nuevas, y su `_links.next` va hacia atrás en el tiempo: la página siguiente contiene las
+señales anteriores a la más antigua de esta. Es la forma de mostrar «las últimas N» en una sola petición:
+
+```
+GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/signals?order=desc&limit=30
+```
+
+Una lectura de más nuevas a más antiguas responde con lo que hay, sin retener, y `sinceMs` es entonces hasta dónde retroceder.
+Un cursor continúa en el orden en que se dio: pasarlo con el otro `order` es un `400`.
 
 ### Filtrar por instrumento
 
@@ -1058,6 +1087,15 @@ por cualquiera si la ejecución es `public` — la misma regla que aplica el can
 Los símbolos coinciden exactamente, mayúsculas incluidas — pásalos tal como los reporta esta API
 (como aparecen en `sources` de la propia ejecución, o en `instrument.symbol` de una señal).
 
+### Filtrar por id de instrumento y por clase
+
+`instrumentId` conserva las señales de uno o más instrumentos por el `instrument.id` que llevan, separados por comas y con
+coincidencia exacta. Para una pool, cuyo símbolo es una forma corta de su dirección, es la manera de pedir un instrumento: pasa la
+dirección. No se puede combinar con `instrument`. `kind` conserva una o más clases (`?type=hint&kind=BUY,SELL`).
+
+Estos dos se comprueban en cada señal y no en el registro entero, así que cuando coinciden pocas de las señales leídas, una página
+puede volver corta, o incluso vacía, y aun así llevar `_links.next`. Síguelo: continúa desde donde se detuvo la lectura.
+
 ### Filtrar por tipo
 
 `type` reduce a uno o más tipos de señal, separados por comas: `hint`, `info`, `marker`, `command`,
@@ -1071,7 +1109,8 @@ medida que llegan otras nuevas. Cuánto puedes leer hacia atrás no es por tanto
 horas: una ejecución que produce muchas señales consume ese margen más rápido, y también lo hacen
 otras ejecuciones que lo comparten. Dos consecuencias a tener en cuenta:
 
-- **`availableSinceMs`** en cada respuesta es el momento más antiguo todavía respondible. Pedir un
+- **`availableSinceMs`** en una respuesta es el momento más antiguo todavía respondible (está ausente mientras
+  no se retiene nada). Pedir un
   `sinceMs` anterior a eso no es un error: te sirven desde `availableSinceMs` en adelante, y el
   campo te dice que eso es lo que pasó.
 - **Un cursor puede caducar**, y en una ejecución con mucho tráfico puede caducar en minutos.
@@ -1087,6 +1126,17 @@ otras ejecuciones que lo comparten. Dos consecuencias a tener en cuenta:
   historial largo, trae las páginas que necesites en una sola pasada en vez de mantener un cursor
   durante el tiempo de reflexión de un usuario.
 
+### Qué espera una lectura, y cómo seguir una ejecución
+
+Una lectura responde con las señales que hay. No espera a que existan `limit` de ellas, así que una página puede ser corta, y
+`_links.next` está presente siempre que pueda haber más. Cuando la ejecución está corriendo y aún no tiene nada que mostrar, la
+respuesta puede retenerse un momento para no perder una señal que llega justo entonces: vuelve en cuanto llega una, o vacía si no
+llegó ninguna. La espera es del servidor, y una petición no puede alargarla ni pedir que sea más corta. Una ejecución que no está
+corriendo (parada, fallada, esperando una fuente, aún arrancando) se responde al instante, porque no va a llegar nada.
+
+Una respuesta vacía no es por tanto motivo para volver a preguntar de inmediato. Para seguir una ejecución, deja una pausa propia
+entre lecturas y empieza cada una donde terminó la anterior (`sinceMs`, o el `cursor` de `_links.next`).
+
 ## Paper trading
 
 Arranca una ejecución con un bloque `paper` y sus hints se ejecutan en simulación desde el primer
@@ -1097,6 +1147,7 @@ reporta un backtest:
 "paper": {"initialFunding": 1000, "feeRate": 0.001, "percentAmountToLock": 20}
 ```
 
-Léelo con `GET /live/{runId}/paper` y `GET /live/{runId}/paper/equity`. Todo sobre él — la
+Léelo con `GET /live/{runId}/paper` y `GET /live/{runId}/paper/equity`, y las operaciones que cerró, de la más nueva a la más
+antigua y por instrumento, con `GET /live/{runId}/trades`: esas se guardan con la ejecución, a diferencia de sus señales. Todo sobre él — la
 configuración, una cuenta por moneda de cotización, la curva de equity, la salida `mix` y los
 huecos — está en **[Paper trading en ejecuciones en vivo](live_paper)**.

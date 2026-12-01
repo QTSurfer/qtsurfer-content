@@ -3,7 +3,7 @@ title: Signal channels
 description: A provider sells the notices of a channel as offers and single-use codes; the live runs of a subscription get the instrument attached, at once or after a delay.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: c8f08ad73777b05e0a48960f9336115071f7741e
+upstreamCommit: bb5ebd8b4401300ee8be60ca65044adc27965904
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-01T11:47:31Z'
 ---
@@ -38,6 +38,7 @@ those runs at the offer's delay, by **attaching** the instrument to them, as `PO
 | `POST` | `/signals/subscriptions/{subscriptionId}/runs` | Feed one of your runs from a subscription |
 | `DELETE` | `/signals/subscriptions/{subscriptionId}/runs/{runId}` | Stop feeding a run |
 | `GET` | `/signals/subscriptions/{subscriptionId}/deliveries` | What the runs of a subscription received |
+| `GET` | `/live/{runId}/deliveries` | What one of your runs received, across its subscriptions |
 
 The scopes these operations need are in [Authentication and scopes](auth#the-scope-each-operation-requires).
 
@@ -320,6 +321,13 @@ The `reason` of a `REFUSED` delivery:
 | `CAPACITY` | The platform had no room. |
 
 The sets may grow: read an unknown `status` as not delivered, and an unknown `reason` as a refusal.
+
+### The deliveries of one run
+
+`GET /live/{runId}/deliveries` lists what one of your runs received, across every subscription and channel that feeds
+it, with the `subscriptionId`, `channelId` and `channelName` of each delivery. `status` narrows it to one or more
+statuses (`?status=REFUSED,EXPIRED`). The deliveries read as above. Only the run's owner reads it, whatever the run's
+visibility.
 
 ## Limits by plan
 

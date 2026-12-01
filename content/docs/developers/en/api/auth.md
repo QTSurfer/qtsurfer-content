@@ -3,7 +3,7 @@ title: Authentication and scopes
 description: Exchange your API key for a token, and see what the scopes of your key allow.
 order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 8fd7c0742c8940b7643f4e899aef9e51a1cd2ade
+upstreamCommit: bb5ebd8b4401300ee8be60ca65044adc27965904
 upstreamPath: docs/auth.md
 lastUpdated: '2026-11-28T11:11:09Z'
 ---
@@ -138,7 +138,7 @@ A key carries scopes: a map from a resource to the actions it may take on it, in
 
 | Operation | Scope |
 |---|---|
-| `GET /live`, `GET /live/{runId}`, `GET /strategy/{strategyId}/live`, `GET /live/{runId}/signals`, `GET /live/{runId}/paper`, `GET /live/{runId}/paper/equity`, `POST /live/token` | `live` : `read` |
+| `GET /live`, `GET /live/{runId}`, `GET /strategy/{strategyId}/live`, `GET /live/{runId}/signals`, `GET /live/{runId}/deliveries`, `GET /live/{runId}/trades`, `GET /live/{runId}/instruments`, `GET /live/{runId}/paper`, `GET /live/{runId}/paper/equity`, `POST /live/token` | `live` : `read` |
 | `PATCH /live/{runId}`, `PUT /live/{runId}/params` | `live` : `write` |
 | `POST /strategy/{strategyId}/live`, `DELETE /strategy/{strategyId}/live`, `POST /live/{runId}/commands`, `POST /live/{runId}/stream`, `DELETE /live/{runId}/stream` | `live` : `execute` |
 

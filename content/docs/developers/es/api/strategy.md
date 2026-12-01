@@ -42,8 +42,8 @@ curl -X POST https://api.qtsurfer.net/v1/strategy \
   "strategyId": "2ul144qe9tlwzu5anhwvc6",
   "declaredProperties": [
     {"name": "rsi.period", "description": "RSI period", "defaultValue": "14",
-     "reflected": true, "type": "int", "min": 2, "max": 50, "step": 1},
-    {"name": "enabled", "description": "Enabled", "reflected": true, "type": "boolean"}
+     "reflected": true, "builtIn": false, "type": "int", "min": 2, "max": 50, "step": 1},
+    {"name": "enabled", "description": "Enabled", "reflected": true, "builtIn": true, "type": "boolean"}
   ],
   "requires": []
 }
@@ -122,6 +122,7 @@ aquí — un nombre ausente de esta lista puede seguir siendo válido.
 | `description` | etiqueta legible, tal como se declaró |
 | `defaultValue` | el valor por defecto declarado, como cadena. **Ausente, no `null`, cuando no se declaró ninguno** |
 | `reflected` | `true` — un valor se inyecta en el campo de la estrategia; `false` — solo disponible a través del mapa de propiedades |
+| `builtIn` | `true` — una de las propiedades base que el motor da a toda estrategia (`amnt`, `name`, `enabled`, `multiEntry`, `lockPcnt`, `minPcnt`, `minGain`, `whitelist`, `blacklist`, `warmUpMs`); `false` — una que declara la estrategia. Las base son claves válidas de un barrido, así que la lista no se filtra: así es como un cliente muestra solo lo que declaró la estrategia. Una estrategia que declara una propiedad con un nombre base la sustituye (`false`). Ausente en una estrategia registrada antes de que existiera este campo: no dice nada del origen, y registrar el mismo código otra vez lo rellena |
 | `type` | `int`, `long`, `double` (cualquier número con decimales), `boolean` o `string`: lo que necesita un cliente para normalizar un valor, para el eje de un barrido. Ausente para una propiedad de cualquier otro tipo y para una estrategia registrada antes de que existiera este campo |
 | `min`, `max`, `step` | límites de rango/barrido sugeridos, si se declararon. **Solo orientativos, nunca validados** |
 
@@ -217,8 +218,8 @@ y sobrevivió al primer evento de una ejecución sintética corta — un suelo, 
   "requiredSources": ["Ticker"],
   "declaredProperties": [
     {"name": "rsi.period", "description": "RSI period", "defaultValue": "14",
-     "reflected": true, "type": "int", "min": 2, "max": 50, "step": 1},
-    {"name": "enabled", "description": "Enabled", "reflected": true, "type": "boolean"}
+     "reflected": true, "builtIn": false, "type": "int", "min": 2, "max": 50, "step": 1},
+    {"name": "enabled", "description": "Enabled", "reflected": true, "builtIn": true, "type": "boolean"}
   ],
   "validatedAt": "2026-08-04T16:24:11Z",
   "notices": [

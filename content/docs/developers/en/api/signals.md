@@ -5,7 +5,7 @@ order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: c8f08ad73777b05e0a48960f9336115071f7741e
 upstreamPath: docs/signals.md
-lastUpdated: '2026-11-28T11:11:09Z'
+lastUpdated: '2026-12-01T11:47:31Z'
 ---
 
 A **signal channel** carries **notices** from a provider to live runs. A provider is any user, typically a service

@@ -5,7 +5,7 @@ order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 93b8076c98cfbb780a45e013df14725d5584d283
 upstreamPath: docs/qtscript.md
-lastUpdated: '2026-11-28T21:43:01Z'
+lastUpdated: '2026-12-01T11:47:31Z'
 ---
 
 QTScript es una forma compacta de escribir una estrategia: conservas la parte que es tuya —

@@ -1,7 +1,7 @@
 {
 	"repository": "https://github.com/QTSurfer/strategy-skills",
-	"ref": "7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201",
-	"commit": "7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201",
+	"ref": "8fedb0c17c01477d5c0813757d8b527ee199084d",
+	"commit": "8fedb0c17c01477d5c0813757d8b527ee199084d",
 	"path": "skills/qtsurfer-java-strategy",
 	"skillPaths": ["skills/qtsurfer-java-strategy", "skills/qtsurfer-qtscript-strategy"],
 	"generatedPages": [

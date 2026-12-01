@@ -3,7 +3,7 @@ title: QTScript indicators
 description: Every indicator a QTScript strategy can call, pro ones included, grouped by kind.
 order: 8
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201
+upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/indicators.md
 lastUpdated: '2026-11-28T18:24:14Z'
 ---

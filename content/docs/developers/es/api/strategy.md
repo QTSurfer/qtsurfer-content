@@ -42,8 +42,8 @@ curl -X POST https://api.qtsurfer.net/v1/strategy \
   "strategyId": "2ul144qe9tlwzu5anhwvc6",
   "declaredProperties": [
     {"name": "rsi.period", "description": "RSI period", "defaultValue": "14",
-     "reflected": true, "min": 2, "max": 50, "step": 1},
-    {"name": "enabled", "description": "Enabled", "reflected": true}
+     "reflected": true, "type": "int", "min": 2, "max": 50, "step": 1},
+    {"name": "enabled", "description": "Enabled", "reflected": true, "type": "boolean"}
   ],
   "requires": []
 }
@@ -122,7 +122,11 @@ aquí — un nombre ausente de esta lista puede seguir siendo válido.
 | `description` | etiqueta legible, tal como se declaró |
 | `defaultValue` | el valor por defecto declarado, como cadena. **Ausente, no `null`, cuando no se declaró ninguno** |
 | `reflected` | `true` — un valor se inyecta en el campo de la estrategia; `false` — solo disponible a través del mapa de propiedades |
+| `type` | `int`, `long`, `double` (cualquier número con decimales), `boolean` o `string`: lo que necesita un cliente para normalizar un valor, para el eje de un barrido. Ausente para una propiedad de cualquier otro tipo y para una estrategia registrada antes de que existiera este campo |
 | `min`, `max`, `step` | límites de rango/barrido sugeridos, si se declararon. **Solo orientativos, nunca validados** |
+
+La misma lista vuelve en `GET /strategy/{strategyId}` (consulta [Obtener una estrategia](#getting-a-strategy)), así que a una estrategia registrada
+por API, o por otro cliente, se le pueden pedir sus propiedades más tarde sin registrarla otra vez.
 
 Errores: `400` no es válido — el mensaje lleva los diagnósticos, no se
 registra nada · `429` demasiadas compilaciones en curso, reintenta más tarde.
@@ -196,6 +200,7 @@ y sobrevivió al primer evento de una ejecución sintética corta — un suelo, 
 | `validation` | `not_validated` \| `pending` \| `passed` \| `failed` |
 | `compiledAt` | cuándo se produjo la compilación en vivo |
 | `requiredSources` | datos de mercado que necesita la estrategia (`Ticker`, `KLine`, `FundingRate`), leídos de la clase compilada. **Ausente no significa "no necesita nada"** — ausente significa que la plataforma no pudo determinar la respuesta sin construir la estrategia (una `MultiSourceStrategy`, una clase que sobrescribe `getMarketDataSource()`, o cualquier cosa registrada antes de que existiera este campo). Volver a registrar la fuente lo rellena |
+| `declaredProperties` | la [lista con la que respondió `POST /strategy`](#declaredproperties--declaredproperty), leída de la última compilación. **Ausente no significa "no declara nada"**: toda estrategia lleva las propiedades base del motor, así que la lista nunca está vacía, y ausente significa que no se guardó nada de esa compilación (una hecha antes de que se guardara la lista). Registrar el mismo código otra vez da el mismo `strategyId` y una compilación que la tiene |
 | `validatedAt` | cuándo se registró el veredicto; ausente hasta que hay uno |
 | `detail` | por qué falló la validación, o por qué una comprobación encolada no ha respondido. Presente en `failed`, y junto a `validationStalled` |
 | `notices` | lo que reveló la ejecución. Una lista vacía o ausente **no** es un certificado de salud limpio cuando `dryRunIncomplete` es `true` |
@@ -210,6 +215,11 @@ y sobrevivió al primer evento de una ejecución sintética corta — un suelo, 
   "validation": "passed",
   "compiledAt": "2026-08-04T16:23:04Z",
   "requiredSources": ["Ticker"],
+  "declaredProperties": [
+    {"name": "rsi.period", "description": "RSI period", "defaultValue": "14",
+     "reflected": true, "type": "int", "min": 2, "max": 50, "step": 1},
+    {"name": "enabled", "description": "Enabled", "reflected": true, "type": "boolean"}
+  ],
   "validatedAt": "2026-08-04T16:24:11Z",
   "notices": [
     {"level": "WARN", "code": "indicator.bar-data-on-ticker-path",
@@ -229,7 +239,7 @@ el registro y el veredicto se almacenan de forma duradera, no en caché.
 más recientemente primero. **Nunca un `404`** — un array vacío si no tienes ninguna.
 
 Cada entrada (`StrategySummary`) lleva la misma procedencia `compiledAt`/`requiredSources` que
-`StrategyState`, pero **no** el estado de validación, de modo que listar sigue siendo barato sin
+`StrategyState`, pero **no** el estado de validación ni `declaredProperties`, de modo que listar sigue siendo barato sin
 importar cuántas estrategias tengas. Comprueba la validación de una en concreto con
 `GET /strategy/{strategyId}`.
 

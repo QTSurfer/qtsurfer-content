@@ -3,7 +3,7 @@ title: Strategy patterns
 description: Apply reusable filters, exits, state transitions, and market-wide calculations.
 order: 4
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201
+upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-java-strategy/references/patterns.md
 lastUpdated: '2026-11-28T18:24:14Z'
 ---

@@ -3,7 +3,7 @@ title: QTScript patterns
 description: Apply reusable filters, exits, state transitions and gates in a QTScript strategy.
 order: 9
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201
+upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/patterns.md
 lastUpdated: '2026-11-29T21:58:44Z'
 ---

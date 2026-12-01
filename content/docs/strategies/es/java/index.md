@@ -4,7 +4,7 @@ description: Construye estrategias QTSurfer con indicadores, window listeners, e
 order: 2
 lastUpdated: '2026-11-28T21:43:01Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 7c6e6ae7ab538e8e1988a1bfefaa55f0878e6201
+upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
 ---
 
@@ -556,9 +556,102 @@ public class Watcher extends AbstractKlineStrategy {
 sin segmentos); `getVenueType()` (el enum `VenueType`: `CEX`, `DEX`) y `getType()` (el enum `MarketDataSource`: `Ticker`,
 `KLine`, `FundingRate`), con `getVenueTypeName()` (`"cex"` o `"dex"`) y `getTypeName()` (`"ticker"`, `"kline"` o `"funding"`)
 como los mismos valores en texto; `getInstrumentCount()`, `getInstrument(int)` (el símbolo), `hasInstrument(String)` e
-`instrumentList()`; `isWarmingUp()`; y `getReason()`, nunca `null`: `""` en un adjuntado y, en un quitado, uno de
+`instrumentList()`; `isWarmingUp()`; `getData(String)` (el texto que llevaba bajo esa clave el aviso que hizo el adjuntado,
+`""` cuando no llevaba ninguno), `hasData(String)`, `getDataCount()` y `getDataKey(int)` (las claves, en orden alfabético), todos
+vacíos en un adjuntado que no viene de un aviso y en un backtest; y `getReason()`, nunca `null`: `""` en un adjuntado y, en un quitado, uno de
 `REASON_OWNER`, `REASON_REFUSED`, `REASON_POOL_GONE`, `REASON_CAPACITY`, `REASON_FUNDS` o `REASON_STRATEGY` (como texto: `"OWNER"`, ...). Una
 fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee, llegan como `REASON_REFUSED`.
+
+El `data` es lo que el proveedor de un canal de señales puso en el aviso que adjuntó la fuente: valores de texto, tal como se
+enviaron. Una estrategia que lee una puntuación que envía el proveedor, entra solo en las fuentes que pasan su umbral,
+dimensiona la entrada según la puntuación y sale por objetivo o por stop:
+
+```java
+import com.wualabs.qtsurfer.engine.core.Kline;
+import com.wualabs.qtsurfer.engine.core.KlineInterval;
+import com.wualabs.qtsurfer.engine.core.instrument.Instrument;
+import com.wualabs.qtsurfer.engine.strategy.AbstractKlineStrategy;
+import com.wualabs.qtsurfer.engine.strategy.StrategyContext;
+import com.wualabs.qtsurfer.engine.strategy.event.signal.BuySignal;
+import com.wualabs.qtsurfer.engine.strategy.event.signal.SellSignal;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+public class ScoreGate extends AbstractKlineStrategy {
+
+    private final double puntuacionMin = 60;       // signal.score más baja por la que vale la pena entrar
+    private final double tamMinPorc = 2;           // tamaño de la entrada con la puntuación más baja que entra, porcentaje de los fondos
+    private final double tamMaxPorc = 10;          // tamaño de la entrada con una puntuación de 100, porcentaje de los fondos
+    private final double objetivoPorc = 5;         // ganancia sobre la entrada que vende y quita la fuente
+    private final double stopPorc = 3;             // pérdida bajo la entrada que vende y quita la fuente
+
+    private final Map<String, Integer> puntuaciones = new HashMap<>();   // por símbolo del instrumento
+    private final Map<String, Double> entradas = new HashMap<>();        // el precio de cada entrada abierta
+    private final Set<String> hechos = new HashSet<>();
+
+    @Override
+    public KlineInterval getInterval() {
+        return KlineInterval.s1;                   // las velas que lee la estrategia
+    }
+
+    // Los datos del aviso llegan a la estrategia aquí. Un aviso sin una puntuación legible guarda -1, que nunca entra.
+    @Override
+    public void onAttach(StrategyContext context) {
+        if (context.getInstrumentCount() == 0) {
+            return;
+        }
+        int puntuacion = -1;
+        try {
+            puntuacion = (int) Double.parseDouble(context.getData("signal.score"));
+        } catch (NumberFormatException noEsNumero) {
+            // el proveedor envió texto (o nada) ahí: no es una puntuación
+        }
+        puntuaciones.put(context.getInstrument(0), puntuacion);
+    }
+
+    @Override
+    public void onDetach(StrategyContext context) {
+        if (context.getInstrumentCount() > 0) {
+            puntuaciones.remove(context.getInstrument(0));
+        }
+    }
+
+    // Entra una vez, con un tamaño que sigue a la puntuación, y sale por objetivo o por stop.
+    @Override
+    public void update(Kline kline) {
+        super.update(kline);
+        Instrument instrumento = kline.getInstrument();
+        String simbolo = instrumento.symbol();
+        if (hechos.contains(simbolo)) {
+            return;
+        }
+        double precio = kline.getClose().doubleValue();
+        Double entrada = entradas.get(simbolo);
+
+        if (entrada == null) {
+            int puntuacion = puntuaciones.getOrDefault(simbolo, -1);
+            if (puntuacion < puntuacionMin) {
+                return;
+            }
+            double parte = (Math.min(puntuacion, 100) - puntuacionMin) / Math.max(1.0, 100.0 - puntuacionMin);
+            emitSignal(new BuySignal(this, instrumento, precio)
+                    .setSizePercent(tamMinPorc + (tamMaxPorc - tamMinPorc) * parte));
+            entradas.put(simbolo, precio);
+            return;
+        }
+
+        double gananciaPorc = (precio / entrada - 1.0) * 100.0;
+        if (gananciaPorc >= objetivoPorc || gananciaPorc <= -stopPorc) {
+            emitSignal(new SellSignal(this, instrumento, precio));   // primero cierra lo que tiene la estrategia
+            entradas.remove(simbolo);
+            hechos.add(simbolo);
+            detach(instrumento);                                     // y después deja la fuente
+        }
+    }
+}
+```
 
 Para una fuente `dex` el adjuntado lee un instrumento, el par que llevan las velas de la pool (`Rocco/WETH`): `getInstrument(0)` es
 su símbolo e `instrumentList().get(0)` el `Instrument`, que `createInfoStrategySignal` acepta. `onAttach` corre cuando la pool
@@ -611,6 +704,7 @@ compilar con un error de método inexistente, no en tiempo de ejecución:
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `emitBuy(instrument, price)` / `emitSell(instrument, price)` | En cualquier punto de la propia clase de estrategia — `update()`, `onChange()` antes de delegar, métodos auxiliares       |
 | `emitBuy(price)` / `emitSell(price)`                         | Solo dentro de un window listener (`AbstractWindowListener.onChange`, ver más abajo) — ahí el instrumento es implícito    |
+| `emitBuy(price, sizePercent)` / `emitSell(price, sizePercent)` | Lo mismo, con el tamaño de la entrada, o de la parte de la posición que cierra la venta (consulta [Dimensionado](#sizing)) |
 | `emitSignal(signal)`                                         | Señal personalizada (`BuySignal`, `SellSignal`, `InfoStrategySignal`), en cualquiera de los dos contextos                 |
 
 ### Señales de datos / analítica — `InfoStrategySignal`
@@ -665,10 +759,27 @@ metadatos de reporte.
 
 ## Dimensionado
 
-Una estrategia dice cuándo y en qué sentido, no cuánto. `emitBuy(price)` y `emitSell(price)` llevan un precio y nada
-más, y ninguna llamada pone una cantidad ni un nocional en una señal. El tamaño de cada entrada es un ajuste de la
-ejecución, `percentAmountToLock`: el porcentaje del saldo libre de la cuenta que bloquea una entrada, por encima de
-0 y hasta 100.
+Una estrategia dice cuándo y en qué sentido, y puede decir cuánto de la cuenta toma una entrada. `emitBuy(price)` y
+`emitSell(price)` llevan un precio y nada más, y entonces el tamaño de cada entrada es un ajuste de la ejecución,
+`percentAmountToLock`: la parte de los fondos de la cuenta que bloquea una entrada, en porcentaje, por encima de 0 y hasta
+100, y nunca más que el saldo que está libre. Las entradas abiertas en una cuenta bloquean la misma parte cada una: con `10`
+en una cuenta de 100, dos entradas abiertas bloquean 10 cada una.
+
+Dentro de un listener de ventana, `emitBuy(price, sizePercent)` es la misma llamada con un tamaño propio para esa entrada, en
+porcentaje de los fondos de la cuenta, por encima de 0 y hasta 100 (un valor fuera de ese rango lanza una
+`IllegalArgumentException`). Gana a `percentAmountToLock` para esa entrada, y nunca bloquea más que el saldo que está libre:
+
+```java
+emitBuy(price, 5);   // esta entrada toma el 5 % de los fondos de la cuenta
+```
+
+En el nivel de la clase de la estrategia no hay forma con tamaño: crea la señal con `createBuySignal(instrument, price)`, llama a
+`setSizePercent(percent)` sobre ella y emítela con `emitSignal`.
+
+`emitSell(price, sizePercent)` dice cuánto de la posición abierta cierra esa venta, en porcentaje (es `setSellPercent`). Solo importa en la
+ejecución de varias largas (`ExecutionMode.LONG_MULTI`), donde las entradas se apilan: cada venta cierra esa parte de lo que sigue abierto, así
+que dos ventas de 50 cierran la mitad y luego la mitad del resto, tres cuartos en total. En la ejecución larga por defecto una
+venta cierra la posición sea cual sea el tamaño que lleve.
 
 Dónde se da depende de la ejecución: `baseConfig` en un backtest o un barrido, el bloque `paper` en una ejecución
 en vivo en papel. Si se omite, un backtest pone todo el saldo libre en cada entrada y la cuenta en papel de una

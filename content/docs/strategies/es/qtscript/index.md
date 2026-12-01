@@ -636,6 +636,66 @@ Dentro de cualquiera de los dos cuerpos, `$context` es el adjuntado, con estos a
 | `$context.hasInstrument("BTC/USDT")` | si lee ese instrumento |
 | `$context.isWarmingUp()` | si el adjuntado tiene un calentamiento que reproducir (`warmFrom` por encima de `0`) |
 | `$context.getReason()` | nunca `null`: `""` en `onAttach`; en `onDetach`, uno de `"OWNER"`, `"REFUSED"`, `"POOL_GONE"`, `"CAPACITY"`, `"FUNDS"` o `"STRATEGY"`. Una fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee (`SAME_PAIR` en el adjuntado), llegan como `"REFUSED"` |
+| `$context.getData("signal.score")` | el valor que llevaba bajo esa clave el aviso que hizo este adjuntado, un `String`; `""` cuando no llevaba ninguno, y en un adjuntado que no viene de un aviso |
+| `$context.hasData("signal.score")` | si el aviso llevaba esa clave |
+| `$context.getDataCount()`, `$context.getDataKey(i)` | cuántas entradas llevaba el aviso, y la `i`-ésima clave, en orden alfabético |
+
+El `data` es lo que el proveedor de un [canal de señales](/docs/developers/api/signals) puso en el aviso que adjuntó la fuente: valores de
+texto, tal como se enviaron (consulta [Qué lee la estrategia de un aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)).
+Una estrategia que lee una puntuación que envía el proveedor, entra solo en las fuentes que pasan su umbral, dimensiona la
+entrada según la puntuación y sale por objetivo o por stop:
+
+```
+strategy "Score gate" kline
+
+param puntuacionMin = 60  "signal.score más baja por la que vale la pena entrar"
+param tamMinPorc    = 2   "Tamaño de la entrada con la puntuación más baja que entra, porcentaje de los fondos"
+param tamMaxPorc    = 10  "Tamaño de la entrada con una puntuación de 100, porcentaje de los fondos"
+param objetivoPorc  = 5   "Ganancia sobre la entrada que vende y quita la fuente (porcentaje)"
+param stopPorc      = 3   "Pérdida bajo la entrada que vende y quita la fuente (porcentaje)"
+
+// Los datos del aviso llegan a la estrategia aquí. La puntuación se guarda por instrumento en el almacén global
+// como un entero; un aviso sin una puntuación legible guarda -1, que nunca entra.
+onAttach {
+  if ($context.getInstrumentCount() == 0) return;
+  int puntuacion = -1;
+  try {
+    puntuacion = (int) Double.parseDouble($context.getData("signal.score"));
+  } catch (NumberFormatException noEsNumero) {
+    // el proveedor envió texto (o nada) ahí: no es una puntuación
+  }
+  $globalStore.setState("puntuacion:" + $context.getInstrument(0), puntuacion);
+}
+
+onDetach {
+  if ($context.getInstrumentCount() > 0) {
+    $globalStore.clear("puntuacion:" + $context.getInstrument(0));
+  }
+}
+
+// Ventana de un segundo sobre el precio: entra una vez, con un tamaño que sigue a la puntuación, y sale por objetivo o por stop.
+Main s1 {
+  if (store.is("hecho")) return;
+  int puntuacion = (Integer) $globalStore.getState("puntuacion:" + instrument.symbol(), -1);
+
+  if (!store.is("largo")) {
+    if (puntuacion < puntuacionMin) return;
+    double parte = (Math.min(puntuacion, 100) - puntuacionMin) / Math.max(1.0, 100.0 - puntuacionMin);
+    emitBuy(price, tamMinPorc + (tamMaxPorc - tamMinPorc) * parte);
+    store.set("largo");
+    store.setState("entrada", price);
+    return;
+  }
+
+  double gananciaPorc = (price / (Double) store.getState("entrada", 0.0) - 1.0) * 100.0;
+  if (gananciaPorc >= objetivoPorc || gananciaPorc <= -stopPorc) {
+    emitSell(price);
+    store.unset("largo");
+    store.set("hecho");
+    detach();
+  }
+}
+```
 
 Para una fuente `dex` el adjuntado lee un instrumento, el par que llevan las velas de la pool (`Rocco/WETH`), y `onAttach`
 corre cuando la pool entrega su primera vela, justo antes de ella ([El instrumento de una pool](/docs/developers/api/live#the-instrument-of-a-pool)).
@@ -717,10 +777,24 @@ Java](/docs/strategies/java/strategy_coding#attaching-and-detaching-a-source).
 
 ## Dimensionado
 
-Una estrategia dice cuándo y en qué sentido, no cuánto. `emitBuy(price)` y `emitSell(price)` llevan un precio y nada
-más, y ninguna llamada pone una cantidad ni un nocional en una señal. El tamaño de cada entrada es un ajuste de la
-ejecución, `percentAmountToLock`: el porcentaje del saldo libre de la cuenta que bloquea una entrada, por encima de
-0 y hasta 100.
+Una estrategia dice cuándo y en qué sentido, y puede decir cuánto de la cuenta toma una entrada. `emitBuy(price)` y
+`emitSell(price)` llevan un precio y nada más, y entonces el tamaño de cada entrada es un ajuste de la ejecución,
+`percentAmountToLock`: la parte de los fondos de la cuenta que bloquea una entrada, en porcentaje, por encima de 0 y hasta
+100, y nunca más que el saldo que está libre. Las entradas abiertas en una cuenta bloquean la misma parte cada una: con `10`
+en una cuenta de 100, dos entradas abiertas bloquean 10 cada una.
+
+`emitBuy(price, sizePercent)` es la misma llamada con un tamaño propio para esa entrada, en porcentaje de los fondos de la
+cuenta, por encima de 0 y hasta 100 (un valor fuera de ese rango es un error de la estrategia). Gana a `percentAmountToLock`
+para esa entrada, y nunca bloquea más que el saldo que está libre:
+
+```
+emitBuy(price, 5);   // esta entrada toma el 5 % de los fondos de la cuenta
+```
+
+`emitSell(price, sizePercent)` dice cuánto de la posición abierta cierra esa venta, en porcentaje. Solo importa en la
+ejecución de varias largas (`setExecutionMode(ExecutionMode.LONG_MULTI)`), donde las entradas se apilan: cada venta cierra esa parte de lo que sigue abierto, así
+que dos ventas de 50 cierran la mitad y luego la mitad del resto, tres cuartos en total. En la ejecución larga por defecto una
+venta cierra la posición sea cual sea el tamaño que lleve.
 
 Dónde se da depende de la ejecución: `baseConfig` en un [backtest](/docs/developers/api/backtest_execute) o un
 [barrido](/docs/developers/api/backtest_sweep), el bloque `paper` en una [ejecución en vivo en papel](/docs/developers/api/live_paper). Si se omite, un

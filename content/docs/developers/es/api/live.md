@@ -444,7 +444,8 @@ detrás de la ejecución aplican en la misma posición del mercado, de modo que 
 
 `attachments` es una lista en la ejecución, en `GET /strategy/{strategyId}/live` y `GET /live/{runId}`: de cada uno, su
 `attachmentId`, la `source` tal como la tiene la plataforma, `warmFrom`, `resolveInstrument`, tu `ref`, `state`, `reason` y `message` cuando hay
-algo que decir, `createdAtMs` y `effectiveAtMs`. Las `sources` de la ejecución son las fuentes de sus adjuntados que están
+algo que decir, `data` cuando el adjuntado lo hizo un [aviso de un canal de señales](signals#what-the-strategy-reads-from-a-notice)
+que lo llevaba (el mismo texto que la estrategia lee en `onAttach`), `createdAtMs` y `effectiveAtMs`. Las `sources` de la ejecución son las fuentes de sus adjuntados que están
 `ATTACHING` o `ATTACHED`, y están vacías mientras espera.
 
 | `state` | Qué significa |
@@ -457,14 +458,24 @@ algo que decir, `createdAtMs` y `effectiveAtMs`. Las `sources` de la ejecución 
 
 `reason` es una cadena que puede ganar valores: `OWNER` (lo quitaste tú), `REFUSED` (la plataforma lo rechazó), `POOL_GONE`
 (una pool `dex` dejó de seguirse), `CAPACITY` (la plataforma no tiene sitio para seguirla), `SAME_PAIR` (una pool `dex` de un
-par que la ejecución ya lee a través de otra pool), `STRATEGY` (la estrategia lo pidió) y `NO_DATA` (el instrumento, de un exchange centralizado, no envió nada
-en cinco minutos: puede ser uno que la plataforma no captura). Una ejecución arrancada con una fuente `dex` que la
-plataforma no seguirá falla como siempre (consulta [Por qué una ejecución falló o se
-detuvo](#why-a-run-failed-or-stopped)), y lo mismo una cuya primera fuente, adjuntada mientras esperaba, es una
-pool así. Una pool adjuntada a una ejecución que ya está leyendo se retira en su lugar, sin hacer fallar la ejecución:
-acaba `DETACHED` con el `reason` `REFUSED` (no es una pool de ese protocolo en esa cadena) o `CAPACITY` (la plataforma no
-tiene sitio para seguirla), normalmente en menos de medio minuto desde que el adjuntado surte efecto, y el `onDetach` de la
-estrategia recibe `CAPACITY` cuando la plataforma no tiene sitio y `REFUSED` en cualquier otro caso, `SAME_PAIR` incluido.
+par que la ejecución ya lee a través de otra pool), `STRATEGY` (la estrategia lo pidió) y `NO_DATA` (la plataforma lleva un
+tiempo sin datos de la fuente: un instrumento de un exchange centralizado que no captura, o una pool o un token `dex` cuyos datos no
+llegan). Una ejecución arrancada con una fuente `dex` que la plataforma no seguirá falla como siempre (consulta [Por qué una ejecución falló o se
+detuvo](#why-a-run-failed-or-stopped)). Una pool adjuntada después no es así, tanto si la ejecución ya está leyendo como si está
+esperando: una pool que la plataforma no seguirá nunca hace fallar la ejecución. El adjuntado acaba `DETACHED` con el `reason`
+`REFUSED` (no es una pool de ese protocolo en esa cadena) o `CAPACITY` (la plataforma no tiene sitio para seguirla),
+normalmente en menos de medio minuto desde que el adjuntado surte efecto; la ejecución sigue con las fuentes que lee, o espera
+al siguiente adjuntado si no tenía ninguna, y el `onDetach` de la estrategia recibe `CAPACITY` cuando la plataforma no tiene
+sitio y `REFUSED` en cualquier otro caso, `SAME_PAIR` incluido.
+
+Una pool o un token que deja de entregar se retira del mismo modo. Mientras sigue una pool, la plataforma publica una vela cada
+segundo, una plana cuando no se negoció nada, así que un mercado que solo está tranquilo nunca se ve así; cuando la plataforma
+lleva un tiempo sin ninguna vela de la fuente (su proveedor de datos no entrega, o un token no se ha negociado desde que lo
+adjuntaste), el adjuntado acaba `DETACHED` con el `reason` `NO_DATA`, su plaza en tu plan vuelve a quedar libre y el `onDetach`
+de la estrategia recibe `REFUSED`. Se aplica sin esperar a una vela, que una fuente callada nunca envía, así que una ejecución
+cuyas fuentes están todas calladas las suelta y después espera al siguiente adjuntado. Un quitado no cierra nada: una posición
+que la estrategia tenga en la fuente sigue como está (consulta [Una estrategia que deja una
+fuente](#a-strategy-that-leaves-a-source)). Un aviso posterior sobre el mismo instrumento lo vuelve a adjuntar.
 
 ### Quitar
 

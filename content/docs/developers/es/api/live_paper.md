@@ -55,7 +55,7 @@ defecto y límites, así que un mismo objeto pasa de un backtest a una ejecució
 | `feeRate` | `0.001` | Comisión de ambos lados (0.001 = 0,1 %). |
 | `buyFeeRate` / `sellFeeRate` | `feeRate` | Comisiones por lado; sustituyen a `feeRate`. |
 | `feeLeg` | `RECEIVED` | En qué activo se cobran las comisiones: `RECEIVED`, `QUOTE` o `BASE`. |
-| `percentAmountToLock` | ver abajo | Porcentaje del saldo libre de la cuenta que bloquea cada entrada, en porcentaje (0–100]. |
+| `percentAmountToLock` | ver abajo | Parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje (0–100], nunca más que el saldo que está libre. |
 | `output` | `separate` | `separate`, o `mix` para escribir además los elementos paper en las señales de la ejecución (ver [abajo](#output-separate-or-mix)). |
 | `accounts` | `currency` | `currency`: una cuenta compartida por moneda de cotización. `instrument`: una cuenta aislada por instrumento, cada una con su propio `initialFunding` (ver [Una cuenta por instrumento](#one-account-per-instrument)). |
 
@@ -63,11 +63,12 @@ El `GET /strategy/{strategyId}/live` de la propia ejecución devuelve el bloque 
 `feeRate` resuelto en `buyFeeRate`/`sellFeeRate`, los valores por defecto rellenados y `feeLeg` en
 mayúsculas.
 
-**Dimensionado.** Sin `percentAmountToLock`, cada entrada bloquea el 10 % del saldo libre de la
-cuenta, salvo que la estrategia fije el suyo. Un backtest usa por defecto todo el saldo, pero una
-ejecución en vivo opera varios pares a la vez, y usar todo el saldo dejaría que el primero se quedara
-con toda la cuenta. Con `20`, como arriba, la primera entrada bloquea 200 de los 1000, y una segunda
-entrada abierta mientras la primera sigue abierta bloquea el 20 % de los 800 restantes: 160.
+**Dimensionado.** Sin `percentAmountToLock`, cada entrada bloquea el 10 % de los fondos de la
+cuenta, salvo que la estrategia fije el suyo (`emitBuy(price, sizePercent)`, consulta [Dimensionado](/docs/strategies/qtscript#sizing)).
+Un backtest usa por defecto todo el saldo, pero una ejecución en vivo opera varios pares a la vez, y usar todo el saldo dejaría
+que el primero se quedara con toda la cuenta. Con `20`, como arriba, la primera entrada bloquea 200 de los 1000, y una segunda
+entrada abierta mientras la primera sigue abierta bloquea también 200: cada entrada toma esa parte de los fondos, y nunca más
+que el saldo que está libre.
 
 ### Qué se rechaza
 
@@ -237,7 +238,8 @@ mantiene una posición ahora, en orden de instrumento. Para una ejecución con B
 
 **Qué es el desglose, y qué no.** Es exacto para lo que se realizó. No es cómo le habría ido al instrumento por su
 cuenta: sus entradas dependieron de lo que los demás ya habían bloqueado de la misma cuenta (con
-`percentAmountToLock: 20`, una segunda entrada bloquea el 20 % de lo que dejó libre la primera), así que otra
+`percentAmountToLock: 20`, una entrada bloquea el 20 % de los fondos pero nunca más que lo que las otras dejaron libre, así que
+una cuenta llena la dimensiona más pequeña), así que otra
 combinación de instrumentos lo habría dimensionado de otra manera. Responde qué instrumento suma a la cuenta y
 cuál resta.
 

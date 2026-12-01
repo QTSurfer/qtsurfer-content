@@ -169,7 +169,7 @@ POST /signals/channels/{channelId}/notices
 | `source` | Obligatorio. El instrumento: una fuente como la toma un arranque (consulta [Fuentes](live#sources)), sin `type` y con los instrumentos nombrados uno a uno. Para una fuente `cex`, de 1 a 10 pares, sin `*`. Para una fuente `dex`, exactamente una pool. |
 | `ref` | Opcional, hasta 64 caracteres. Nombra la alerta, no el instrumento: el instrumento ya está en `source`. El mismo `ref` al mismo canal devuelve el aviso que hizo mientras ese aviso no ha caducado (antes de su `expiresAtMs`), así que una petición reintentada o una alerta repetida es segura, y esa repetición no cuenta contra la tasa del canal. Cuando el aviso ha caducado, el mismo `ref` hace un aviso nuevo, que cuenta contra la tasa como cualquier otro: una alerta sobre el mismo instrumento un rato después se entrega. |
 | `expiresIn` | Opcional, de `1` a `3600` segundos, `300` por defecto. Una entrega no hecha para entonces queda `EXPIRED`. Una suscripción cuyo retraso es mayor que esto nunca recibe el aviso. |
-| `data` | Opcional. Texto para que lo lean los compradores junto al aviso: hasta 16 entradas. Las claves van en minúsculas (letras, dígitos, `_`, partes separadas por `.`), de hasta 64 caracteres. Los valores tienen de 1 a 256 caracteres, sin caracteres de control. No llega a la estrategia. |
+| `data` | Opcional. Texto para que lo lean los compradores junto al aviso: hasta 32 entradas. Las claves van en minúsculas (letras, dígitos, `_`, partes separadas por `.`), de hasta 64 caracteres. Los valores tienen de 1 a 256 caracteres, sin caracteres de control. La estrategia de una ejecución a la que alimenta el aviso los lee en `onAttach`: consulta [Qué lee la estrategia de un aviso](#what-the-strategy-reads-from-a-notice). |
 
 `deliveries` es a cuántas ejecuciones va el aviso: las alimentadas, cuando se publica, por una suscripción activa y sin caducar.
 Lo que hizo cada entrega le toca leerlo al comprador; `GET /signals/channels/{channelId}/notices` te muestra los recuentos por
@@ -193,6 +193,36 @@ o en `source`, es `400`. Dos tokens pueden compartir nombre o símbolo; solo el 
 instrumento y el `ref` no lo es.
 
 Lo demás que un comprador deba leer junto a la alerta, como el nombre del token, va en `data`.
+
+### Qué lee la estrategia de un aviso
+
+Un aviso llega a una ejecución como una fuente adjuntada a ella, y a la estrategia de esa ejecución se le avisa del adjuntado en
+`onAttach` ([QTScript](/docs/strategies/qtscript#attaching-and-detaching-a-source), [Java](/docs/strategies/java/strategy_coding#attaching-and-detaching-a-source)).
+El adjuntado lleva el `data` del aviso, así que una estrategia puede decidir con sus propios umbrales sobre lo que dijo el
+proveedor. En QTScript, `$context.getData("signal.score")` es el valor de esa clave como texto, y `""` cuando el aviso no la
+llevaba; `$context.hasData(key)`, `$context.getDataCount()` y `$context.getDataKey(i)` dicen qué se envió. Una estrategia Java
+lee los mismos cuatro del `StrategyContext` que recibe.
+
+- **Los valores son texto, tal como se enviaron.** Qué es un número, y qué tiene que alcanzar una puntuación, lo decide la
+  estrategia; un proveedor puede enviar cualquier cosa dentro de los límites de arriba, así que una estrategia interpreta con
+  cuidado.
+- **Qué significa una clave lo dice el proveedor.** La plataforma no interpreta `data`: qué claves envía un canal, qué miden y el
+  sentido de una escala (si un número más alto es mejor o peor) le toca documentarlos al proveedor para sus compradores, y una
+  estrategia que lee una clave sigue esa documentación.
+- **Solo un adjuntado hecho por un aviso lleva datos.** La fuente con la que arranca una ejecución y una adjuntada a mano
+  (`POST /live/{runId}/attachments`) no tienen, y un backtest no tiene: los accesores responden `""` y `0`.
+- **Puedes leer lo que recibió la estrategia.** El adjuntado lo muestra como `data` en los `attachments` de la ejecución
+  ([Leer los adjuntados](live#reading-the-attachments)), con las mismas claves y valores.
+- **`onAttach` se ejecuta cuando se ejecuta para ese adjuntado, con los datos con los que se hizo.** Una suscripción con un
+  retraso hace el adjuntado después del retraso. Para una fuente `dex`, `onAttach` se ejecuta cuando la pool entrega su primera
+  vela ([El instrumento de una pool](live#the-instrument-of-a-pool)), o en el momento si se adjuntó con
+  `resolveInstrument: false`; los datos son los mismos en los dos casos.
+- **Una ejecución que ya lee el instrumento se queda con lo que tiene.** A un aviso posterior sobre un instrumento que la
+  ejecución lee se le responde con el adjuntado que existe, con los datos con los que se hizo: a la estrategia no se le avisa
+  una segunda vez.
+- **Los datos son el texto del proveedor para el comprador, que ya los lee junto al aviso.** La estrategia de la ejecución del
+  comprador los lee y puede pasarlos en lo que emite, como cualquier valor que lee; un proveedor no debería enviar nada que no
+  quiera que vea la estrategia de un comprador.
 
 ### Por la dirección de webhook
 

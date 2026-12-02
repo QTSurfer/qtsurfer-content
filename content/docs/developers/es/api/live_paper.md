@@ -179,7 +179,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 | `totalPnl` | `realisedPnl` más `unrealisedPnl`; ausente cuando lo está `unrealisedPnl`. Cuando `equityKind` es `mark` y está presente, es `equity` menos `initialFunding`. |
 | `trades` | Operaciones cerradas. |
 | `gaps` | Veces que se perdieron posiciones abiertas porque la ejecución se reinició con ellas abiertas (ver [Huecos](#gaps)). |
-| `openPositions` | Lo que se mantiene ahora: `base` en el activo base, `cost` en la moneda de la cuenta. Cuando la última marca valoró la posición tal como está ahora, también dice `markPrice` (el precio al que se valoró), `markedAtMs` (cuándo) y `unrealisedPnl` (`base` por `markPrice`, menos `cost`). Una posición abierta o cambiada desde la última marca, hace como mucho un minuto, aún no tiene ninguno de los tres. |
+| `openPositions` | Lo que se mantiene ahora: `base` en el activo base, `cost` en la moneda de la cuenta. Se valora tal como está al precio de su instrumento en la última marca de la cuenta: `markPrice` (ese precio), `markedAtMs` (cuándo) y `unrealisedPnl` (`base` por `markPrice`, menos `cost`). Solo una posición cuyo instrumento no estaba en esa marca (abierta después) no tiene ninguno de los tres, hasta la siguiente. |
 | `kpi` | Los mismos KPIs que reporta un backtest, sobre las operaciones cerradas hasta ahora; ausente hasta la primera. |
 
 Los KPIs usan las unidades del backtest: `winRate` y `cagr` son ratios (`0.15` = 15 %);
@@ -231,7 +231,7 @@ mantiene una posición ahora, en orden de instrumento. Para una ejecución con B
 | `trades`, `wins`, `losses` | Sus operaciones cerradas. Una operación gana si su PnL es mayor que cero, así que una operación con un PnL exactamente cero cuenta como pérdida. |
 | `realisedPnl` | Suma del PnL de sus operaciones cerradas, en la moneda de la cuenta. Los `realisedPnl` de los instrumentos suman el de la cuenta. |
 | `contributionPct` | `realisedPnl` como porcentaje del `initialFunding` de la cuenta (escala 0–100), de modo que las contribuciones de los instrumentos suman la rentabilidad realizada de la cuenta. |
-| `openPosition` | Lo que mantiene ahora (`base` en el activo base, `cost` en la moneda de la cuenta); ausente cuando no mantiene nada. Con los mismos `markPrice`, `markedAtMs` y `unrealisedPnl` que una entrada de `openPositions` de la cuenta, cuando la última marca es de la posición tal como está. Un instrumento que mantiene una posición pero aún no ha cerrado ninguna operación figura en la lista, sin `kpi`. |
+| `openPosition` | Lo que mantiene ahora (`base` en el activo base, `cost` en la moneda de la cuenta); ausente cuando no mantiene nada. Con los mismos `markPrice`, `markedAtMs` y `unrealisedPnl` que su entrada en `openPositions` de la cuenta. Un instrumento que mantiene una posición pero aún no ha cerrado ninguna operación figura en la lista, sin `kpi`. |
 | `unrealisedPnl` | Lo que vale su posición abierta sobre su coste, en la última marca; `0` cuando no mantiene nada. Ausente mientras su posición no tiene marca vigente. Sumado sobre los instrumentos es el `unrealisedPnl` de la cuenta, la parte de `equity` (en una marca) que no es capital ni realizado. |
 | `totalPnl` | `realisedPnl` más `unrealisedPnl`; ausente cuando lo está `unrealisedPnl`. |
 | `kpi` | Los KPIs de las operaciones cerradas de ese instrumento solas, con el `initialFunding` de la cuenta como capital, de modo que su `pnlTotalPercent` es igual a su `contributionPct`. Mismas unidades que las de la cuenta; ausente hasta su primera operación cerrada. |
@@ -281,6 +281,86 @@ Cada cuenta tiene su propio `initialFunding` y sus propios KPIs, calculados solo
 `unrealisedPnl` y su `totalPnl` son los de cualquier cuenta (arriba): lo que vale su posición, y eso con lo que
 realizó, así que aquí son los del propio instrumento. Lee `GET /live/{runId}/paper/equity?instrument=ETH/USDT` para
 la curva de una de ellas (consulta [La curva de equity](#the-equity-curve)).
+
+## Totales: `GET /live/{runId}/paper/summary`
+
+Un total por moneda de cotización, con la misma forma tanto si la ejecución tiene una cuenta compartida como una cuenta por
+instrumento, de modo que un cliente nunca tiene que saber cuál. Los importes de las cuentas de una moneda se suman; los de monedas
+distintas, nunca.
+
+```
+GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/summary?windows=24h
+
+200
+{
+  "runId": "6TzAPiPpsOWwBLdLBZCxwH",
+  "stage": "SANDBOX",
+  "accountMode": "currency",
+  "totals": [{
+    "currency": "USDT", "accounts": 1, "capitalAllocated": 1000.0,
+    "equity": 1000.44, "realisedPnl": -0.41, "unrealisedPnl": 0.85, "totalPnl": 0.44,
+    "realisedPnlPct": -0.041, "totalPnlPct": 0.044,
+    "trades": 1, "wins": 0, "losses": 1, "winRate": 0.0,
+    "openPositions": 1, "openCost": 160.0, "asOfMs": 1758330120000,
+    "equityKind": "mark", "equityAtMs": 1758330120000, "kpi": {"totalTrades": 1, "winCount": 0, "lossCount": 1},
+    "pnl": {"24h": {"fromMs": 1758243720000, "realisedPnl": -0.41, "trades": 1, "totalPnl": 0.44}}
+  }]
+}
+```
+
+| campo | significado |
+|---|---|
+| `accountMode` | `currency` (una cuenta compartida por moneda de cotización) o `instrument` (una cuenta por instrumento). |
+| `accounts` | Cuántas cuentas suma el total. |
+| `capitalAllocated` | Sus `initialFunding` sumados. |
+| `equity`, `realisedPnl`, `trades`, `wins`, `losses` | Sumados sobre las cuentas. |
+| `unrealisedPnl`, `totalPnl` | Sumados sobre las cuentas; ausentes mientras alguna de ellas no tiene valor, y entonces el total dice `partial: true`. |
+| `realisedPnlPct`, `totalPnlPct` | `realisedPnl` y `totalPnl` como porcentaje de `capitalAllocated` (escala 0–100). |
+| `winRate` | `wins` entre `wins` más `losses`, una proporción. |
+| `openPositions`, `openCost` | Las posiciones que se mantienen ahora y lo que costaron. |
+| `asOfMs` | Hora de mercado de la última operación o marca de las cuentas. |
+| `kpi`, `equityKind`, `equityAtMs` | Solo cuando el total es una cuenta compartida: los de esa cuenta. Proporciones como Sharpe, Sortino, CAGR o la caída no se suman, así que un total de varias cuentas no tiene ninguna. |
+
+**Sobre una ventana.** `windows` (cualquiera de `1h`, `4h`, `24h`, `7d`, `30d`, separados por comas) da a cada total `pnl`, una
+entrada por ventana, contada hacia atrás desde el `asOfMs` de la ejecución (hora de mercado, no la del reloj): `realisedPnl` y
+`trades` de las operaciones cerradas en ella, y `totalPnl`, el PnL total ahora menos el PnL total en `fromMs`. En `fromMs` una
+cuenta cuenta su equity de entonces menos su financiación, o nada ganado si no había empezado, así que una ventana más larga que la
+ejecución da el `totalPnl` de la ejecución. No hay `totalPnl` mientras no hay valor ahora.
+
+## Una lista de instrumentos: `GET /live/{runId}/paper/instruments`
+
+Cada instrumento de la ejecución, un elemento cada uno, con la misma forma para los dos modos de cuenta, ordenado y paginado por el
+servidor.
+
+```
+GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/instruments?sort=totalPnl&limit=1
+
+200
+{
+  "accountMode": "currency",
+  "instruments": [{
+    "instrument": "BTC/USDT", "currency": "USDT", "account": "shared",
+    "trades": 3, "wins": 2, "losses": 1, "winRate": 0.6667,
+    "realisedPnl": 12.0, "unrealisedPnl": 0.0, "totalPnl": 12.0,
+    "returnPct": 1.2, "returnBasis": "account",
+    "kpi": {"totalTrades": 3, "winCount": 2, "lossCount": 1}, "asOfMs": 1758330120000
+  }],
+  "_links": {"next": {"href": "/v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/instruments?limit=1&cursor=1&sort=totalPnl&order=desc"}}
+}
+```
+
+| campo | significado |
+|---|---|
+| `account` | `shared` (un instrumento de una cuenta compartida) o `isolated` (una cuenta propia). |
+| `trades`, `wins`, `losses`, `winRate`, `realisedPnl`, `unrealisedPnl`, `totalPnl`, `openPosition`, `kpi` | Como en [Por instrumento](#per-instrument) y [Una cuenta por instrumento](#an-account-per-instrument). |
+| `returnPct` | Su PnL realizado como porcentaje (escala 0–100) de `returnBasis`: `account`, el `initialFunding` de la cuenta compartida (su `contributionPct`), u `own`, el de su propia cuenta. |
+| `asOfMs` | Hora de mercado de la última operación o marca de su cuenta. |
+
+`sort` es uno de `totalPnl` (por defecto), `realisedPnl`, `returnPct`, `trades` o `winRate`, y los elementos sin esa cifra van al
+final; `order` es `desc` (por defecto) o `asc`. Filtros: `currency`, `instrument=a,b`, `open=true` (solo los que mantienen una
+posición) y `minTrades`. `limit` y `_links.next` lo paginan. `windows` da a cada elemento `pnl` como para un total; para un
+instrumento de una cuenta compartida, su `totalPnl` suma el cambio del valor de su posición abierta en la ventana, tal como se marcó
+entonces.
 
 ## La curva de equity
 
@@ -505,6 +585,74 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/equity?instrument=ETH/USDT&measure=tot
 
 Los dos primeros puntos son operaciones cerradas (−1.0, y luego −2.0 más); la posición abierta a las 01:00:25 vale
 −0.4 en la marca de las 01:01:00 (−3.0 − 0.4) y +0.85 en la de las 01:02:00 (−3.0 + 0.85).
+
+### Varias curvas en una lectura
+
+`instruments=a,b,c` responde las curvas de varios instrumentos en una sola petición, en el orden pedido, cada una como la daría
+`instrument` solo, en `curves`; `measure`, `sinceMs` y las opciones de forma se aplican a todas. Es como una tabla dibuja una curva
+pequeña para cada una de sus filas. No se pagina: `limit` o `cursor`, o `instrument` con `instruments`, es un `400`, y también lo son
+más curvas, o más puntos en total, de los que lee una petición (pide menos, o acota con `sinceMs`).
+
+```
+GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/equity?instruments=BTC/USDT,ETH/USDT&measure=totalPnl&resample=50
+
+200
+{
+  "curves": [
+    {"currency": "USDT", "instrument": "BTC/USDT", "measure": "totalPnl", "points": [...], "gaps": [], "meta": {...}},
+    {"currency": "USDT", "instrument": "ETH/USDT", "measure": "totalPnl", "points": [...], "gaps": [], "meta": {...}}
+  ]
+}
+```
+
+## PnL por intervalo: `GET /live/{runId}/paper/pnl`
+
+Lo realizado en cada hora o día, y el PnL total al final de cada uno, sin restar los puntos de una curva.
+
+```
+GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/pnl?interval=1h&sinceMs=1758326400000
+
+200
+{
+  "interval": "1h", "currency": "USDT", "asOfMs": 1758330120000,
+  "buckets": [
+    {"fromMs": 1758326400000, "realisedPnl": 0.0, "closedTrades": 0, "wins": 0, "losses": 0, "totalPnlAtEnd": 0.0},
+    {"fromMs": 1758330000000, "realisedPnl": -0.41, "closedTrades": 1, "wins": 0, "losses": 1, "totalPnlAtEnd": 0.44}
+  ]
+}
+```
+
+- `interval` es `1h` o `1d`; los intervalos se alinean con UTC y van de `sinceMs` a `untilMs` (por defecto, justo después del último
+  punto de la ejecución). Sin `sinceMs` empieza en un intervalo reciente, nunca antes del primer punto de la ejecución. Una lectura de
+  más intervalos de los que cabe en una petición es un `400`: acótala, o usa `1d`.
+- `currency` elige la cuenta e `instrument` un instrumento de una cuenta compartida. En una ejecución con una cuenta por instrumento,
+  `instrument` elige esa cuenta, y `currency` solo suma las cuentas de esa moneda.
+- `realisedPnl`, `closedTrades`, `wins` y `losses` son los de las operaciones cerradas en el intervalo, así que el `realisedPnl` de los
+  intervalos suma el de la cuenta. `totalPnlAtEnd` es el PnL total al final del intervalo, con las posiciones abiertas tal como se
+  marcaron entonces.
+
+## Entre tus ejecuciones: `GET /live/paper/summary`
+
+Los totales de tus ejecuciones en papel, agrupados como se pida, por moneda de cotización, con las reglas de los
+[totales](#totals-get-liverunidpapersummary) de una ejecución: nunca entre monedas, sin las proporciones que no se suman, y
+`partial: true` cuando falta un valor.
+
+| `groupBy` | respuesta |
+|---|---|
+| `run` (por defecto) | `groups`: `runId`, `strategyId`, `name`, `state`, `accountMode`, `totals`, uno por ejecución. |
+| `strategy` | `groups`: `strategyId`, `runs`, `totals`, las cuentas de las ejecuciones de una estrategia sumadas. |
+| `instrument` | `instruments`: `currency`, `instrument`, `runs`, `trades`, `wins`, `losses`, `winRate`, `realisedPnl`, `unrealisedPnl`, `totalPnl`, un instrumento sumado entre ejecuciones. Lee las operaciones de cada ejecución, así que admite menos ejecuciones por petición: pasarse es un `400` que pide acotarla. |
+
+Filtros: `runId=a,b`, `strategyId`, `state`, `sinceMs` (ejecuciones arrancadas en ese momento o después) y `currency`. `limit` y
+`_links.next` lo paginan. Una ejecución que aún no ha abierto una cuenta en papel no aparece. Cada ejecución de `GET /live` lleva además
+`paper`, los primeros de sus totales.
+
+## Volver a leer solo lo que cambió
+
+Cada lectura de paper (`/paper`, `/paper/equity`, `/paper/summary`, `/paper/instruments`, `/paper/pnl` y `GET /live/paper/summary`)
+lleva un `ETag`. Envíalo de vuelta en `If-None-Match` y la respuesta es `304` sin cuerpo mientras nada cambió, de modo que una página
+puede consultarla con poco coste. El paper de una ejecución parada se conserva mientras exista la ejecución, y todas estas lecturas
+siguen respondiendo por ella.
 
 ## Salida: `separate` o `mix`
 

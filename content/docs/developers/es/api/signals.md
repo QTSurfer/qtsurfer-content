@@ -282,6 +282,7 @@ POST /signals/subscriptions/{subscriptionId}/runs
 | `type` | Opcional, `ticker` o `kline`, `kline` por defecto. Cómo lee la ejecución el instrumento de un exchange centralizado; tiene que ser uno que consuma la estrategia de la ejecución. Una pool se lee siempre como `kline`. |
 | `warmFrom` | Opcional, de `0` a `3600`, `0` por defecto: el calentamiento de cada adjuntado que hace una entrega (consulta [Calentar la ejecución](live#warming-up-warmfrom)). Con `0` la estrategia lee desde el momento de la entrega, que es la forma más rápida de actuar sobre un aviso. Una pool entregada a una ejecución que ya lee otra se lee desde ese momento, diga lo que diga esto. |
 | `resolveInstrument` | Opcional, `true` por defecto. Para una pool: si a la estrategia se le avisa de ella cuando la pool entrega su primera vela (`true`) o enseguida, con un instrumento provisional (`false`), como con [un adjuntado](live#the-instrument-of-a-pool). |
+| `dedupeMinutes` | Opcional, de `0` a `10080` (una semana): una ventana de duplicados, en minutos. Mientras dura, un aviso sobre un instrumento que esta alimentación ya adjuntó no se adjunta otra vez: no se sigue ninguna pool, la ejecución no se vuelve a arrancar, nada cuenta contra tu plan, y la entrega es `SKIPPED` con la razón `DUPLICATE`. Cuenta desde el adjuntado que hizo la alimentación, así que una repetición mientras el instrumento sigue adjuntado no la mueve. Si se omite, la alimentación no tiene ninguna; `0` la desactiva. Enviado para una ejecución que la suscripción ya alimenta, es lo único que cambia. |
 
 Una suscripción alimenta como mucho sus `maxRuns` ejecuciones a la vez (`429` con `reason: SUBSCRIPTION_RUNS_LIMIT` si se pasa),
 y una ejecución la alimenta a la vez una sola suscripción de un canal (`409` con `reason: RUN_FED_BY_ANOTHER`, que solo puede causar una segunda
@@ -309,7 +310,7 @@ suscripción con retraso no se entera del instrumento antes que su nivel.
 | `ATTACHED` | El instrumento se adjuntó a la ejecución; `attachmentId` nombra el adjuntado. Lee los `attachments` de la ejecución para saber cómo está. Un aviso sobre un instrumento que la ejecución ya tiene adjuntado cuenta como entregado, con ese adjuntado. |
 | `REFUSED` | La ejecución no pudo tomarlo; `reason` dice por qué (más abajo). |
 | `EXPIRED` | No se hizo antes de que el aviso caducara. |
-| `SKIPPED` | No se hizo: `NOT_RUNNING` (la ejecución no estaba corriendo), `UNSUBSCRIBED` (la ejecución ya no se alimenta, o la suscripción se canceló), `ACCESS_REVOKED` (el proveedor revocó su código), `SUBSCRIPTION_EXPIRED` o `CHANNEL_DELETED`. |
+| `SKIPPED` | No se hizo: `NOT_RUNNING` (la ejecución no estaba corriendo), `UNSUBSCRIBED` (la ejecución ya no se alimenta, o la suscripción se canceló), `ACCESS_REVOKED` (el proveedor revocó su código), `SUBSCRIPTION_EXPIRED`, `CHANNEL_DELETED` o `DUPLICATE` (la alimentación adjuntó el mismo instrumento dentro de su ventana de duplicados, `dedupeMinutes`). |
 
 El `reason` de una entrega `REFUSED`:
 

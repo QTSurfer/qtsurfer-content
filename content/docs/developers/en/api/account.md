@@ -3,7 +3,7 @@ title: Account
 description: Check your tier's limits and your live storage usage against them.
 order: 5.8
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ac92099f232c881003b2723558c9abe595b1ecaf
+upstreamCommit: 66d8c1678e796c620eef0f31a808e96b6f6150fa
 upstreamPath: docs/account.md
 lastUpdated: '2026-11-28T18:31:38Z'
 ---
@@ -65,6 +65,7 @@ curl https://api.qtsurfer.net/v1/account \
 | `maxDatasets` | maximum number of active [datasets](datasets) your tier allows |
 | `maxCollections` | maximum number of [dataset collections](datasets#collections) your plan lets you keep. A new one past it is refused with `429`, `reason: PLAN_LIMIT`. See [Collections by plan](datasets#collections-by-plan) |
 | `maxDatasetBytes` | maximum size, in bytes, of a single dataset version **as stored** (the `bytes` of its ready version: for a CSV upload, the converted file, not the file you upload). See [Size limits](datasets#size-limits) |
+| `maxLiveInstrumentsPerRun` | maximum number of instruments one live run may read at once on your plan. Starting or attaching past it is refused, with a message that names the number. Absent when your plan sets no cap |
 | `maxTotalStorageBytes` | maximum combined storage, in bytes, across every dataset, strategy-execution signal, and registered strategy on your account — see below |
 
 ## Getting your live usage

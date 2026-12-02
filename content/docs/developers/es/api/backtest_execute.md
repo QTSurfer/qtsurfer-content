@@ -80,7 +80,7 @@ exacto más grueso de ella. Eso incluye un fichero que subiste, si contiene vela
 [Qué es el `type`](datasets#what-type-is). Un conjunto de datos de `type` `ticker` no tiene barras que dar, así
 que su preparación `kline` es `400`, y nombra el tipo del conjunto de datos; ese mismo conjunto de datos
 preparado como `ticker` se ejecuta como siempre. Consulta
-[qué conjuntos de datos se ejecutan con cada `{type}`](datasets#qué-conjuntos-de-datos-se-ejecutan-con-cada-type).
+[qué conjuntos de datos se ejecutan con cada `{type}`](datasets#which-datasets-run-under-which-type).
 
 ## Preparar datos
 

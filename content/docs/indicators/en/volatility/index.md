@@ -2,7 +2,7 @@
 title: "Volatility"
 description: "Indicators of how much the price moves: the average true range, the standard deviation, the variance, the volatility indicators of the engine, and ten pro indicators: the four OHLC estimators and six more."
 order: 4
-lastUpdated: '2026-11-13T23:26:15Z'
+lastUpdated: '2026-12-02T21:11:32Z'
 ---
 
 In the QTSurfer catalogues, the volatility indicators are `atr`, `stdDev`, `variance`, `volatility` and `percentVolatility`, and the ten pro indicators (the four OHLC estimators `parkinson`, `garmanKlass`, `rogersSatchell` and `yangZhang`, and `natr`, `choppinessIndex`, `massIndex`, `ewmaVolatility`, `realizedVolatility` and `relativeVolatilityIndex`): measures of how much the price moves, or of how often. They answer different questions, and the units tell them apart: some are in the units of the price, one in its square, some in percent of the price and some per bar.

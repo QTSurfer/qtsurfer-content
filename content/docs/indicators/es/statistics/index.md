@@ -5,7 +5,7 @@ order: 7
 lastUpdated: '2026-11-22T19:06:11Z'
 ---
 
-En los catálogos de QTSurfer, las estadísticas son `exactVariance`, `exactStdDev`, `zScore`, `skewness`, `kurtosis`, `linearRegressionSlope`, `simpleLinearRegression`, `rollingPercentile`, `valueAtRisk`, `autocorrelation` y `hurstExponent`: describen cómo se reparten y qué forma tienen los últimos precios, o los últimos rendimientos. Todas son indicadores pro: vienen con los planes Pro y Elite, y una estrategia los trae con una línea `uses`. Leen un solo precio, así que sirven en una estrategia `ticker` o `kline`.
+En los catálogos de QTSurfer, las estadísticas son `exactVariance`, `exactStdDev`, `zScore`, `skewness`, `kurtosis`, `linearRegressionSlope`, `simpleLinearRegression`, `rollingPercentile`, `valueAtRisk`, `autocorrelation` y `hurstExponent`: describen cómo se reparten y qué forma tienen los últimos precios, o los últimos rendimientos. Todos son indicadores pro: vienen con los planes Pro y Elite, y una estrategia los trae con una línea `uses`. Leen un solo precio, así que sirven en una estrategia `ticker` o `kline`.
 
 - [Varianza exacta](/docs/indicators/statistics/exactVariance) y [desviación típica exacta](/docs/indicators/statistics/exactStdDev): la dispersión de los últimos precios, dividiendo por `N` donde `variance` y `stdDev` dividen por `N − 1`.
 - [Puntuación z](/docs/indicators/statistics/zScore): a cuántas desviaciones está el último precio de la media de la ventana.

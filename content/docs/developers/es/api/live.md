@@ -460,6 +460,10 @@ respuesta es `304` sin cuerpo. Una página que sigue una ejecución la lee tan a
 cada ejecución lleva `names`: cómo llamaron a sus instrumentos los avisos que los adjuntaron, por instrumento, de modo que una
 lista pueda mostrar el nombre de una pool en vez de su dirección.
 
+Una ejecución en papel lleva además `paper`: su modo de cuenta y los primeros de sus totales (`totalPnl`, `totalPnlPct`,
+`realisedPnlPct`, `asOfMs`, o `partial: true` mientras una posición no tiene valor), de modo que una lista muestra una cifra de
+cada ejecución en papel sin leer cada una. Consulta [Paper trading](live_paper#totals-get-liverunidpapersummary).
+
 `GET /live/{runId}/instruments` lo junta por instrumento: una entrada por cada instrumento que la ejecución lee o ha leído, los
 que lee ahora primero, con su `symbol`, su `name`, su `source`, su último `attachment`, cuándo se produjeron la más antigua y la
 más reciente de sus señales retenidas, y lo que cerró en él una ejecución en papel. Una página de una ejecución lo lee en una sola

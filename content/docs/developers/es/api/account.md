@@ -67,6 +67,7 @@ curl https://api.qtsurfer.net/v1/account \
 | `maxDatasets` | número máximo de [conjuntos de datos](datasets) activos que permite tu plan |
 | `maxCollections` | número máximo de [colecciones de conjuntos de datos](datasets#collections) que tu plan te deja conservar. Una nueva por encima de él se rechaza con `429`, `reason: PLAN_LIMIT`. Consulta [Colecciones por plan](datasets#collections-by-plan) |
 | `maxDatasetBytes` | tamaño máximo, en bytes, de una sola versión de un conjunto de datos **tal como se almacena** (los `bytes` de su versión lista: para una subida CSV, el fichero convertido, no el que subes). Consulta [Límites de tamaño](datasets#size-limits) |
+| `maxLiveInstrumentsPerRun` | número máximo de instrumentos que una ejecución en vivo puede leer a la vez en tu plan. Arrancar o adjuntar por encima se rechaza, con un mensaje que dice el número. Ausente cuando tu plan no fija tope |
 | `maxTotalStorageBytes` | almacenamiento combinado máximo, en bytes, entre todos los conjuntos de datos, señales de ejecución de estrategia y estrategias registradas de tu cuenta — ver abajo |
 
 ## Obtener tu uso en vivo

@@ -651,7 +651,8 @@ sea su `stage`, su estado `desired` o su `visibility` y por mucho tiempo que hag
 estado que da `GET /strategy/{strategyId}/live`, más `updatedAtMs`, cuándo cambió la ejecución por última vez.
 Ese valor solo avanza, así que si mantienes tu propia copia de una ejecución, aplica una lectura solo si su
 `updatedAtMs` es mayor que el que ya tienes. Una ejecución que no es tuya, o que no existe, responde `404`; una
-ejecución que otra persona ha hecho pública se encuentra con `GET /live/public`, no aquí.
+ejecución que otra persona ha hecho pública se encuentra con `GET /live/public`, no aquí. Para saber cuándo volver a leerla,
+sin leerla cada cierto tiempo, consulta [Saber cuándo cambia una ejecución](#knowing-when-a-run-changes-the-runrunid-channel).
 
 ## Visibilidad
 
@@ -937,6 +938,40 @@ Cada señal empujada en un canal `sig:<runId>` (el `pub.data` de la trama `push`
 Quién es el dueño de la ejecución, qué estrategia o compilación produjo una señal, y la posición
 exacta de datos de mercado detrás de ella nunca se incluyen en este canal, sea la ejecución
 pública o privada.
+
+## Saber cuándo cambia una ejecución: el canal `run:<runId>`
+
+Una página o un programa que sigue una ejecución no tiene que leerla cada cierto tiempo para enterarse de que arrancó, se
+promovió, falló, o tomó o soltó una fuente. En la misma [conexión WebSocket](#receiving-signals-and-updating-parameters-live-the-websocket-connection),
+suscríbete a `run:<runId>`:
+```json
+{"id": 7, "subscribe": {"channel": "run:6TzAPiPpsOWwBLdLBZCxwH"}}
+```
+Solo puede el dueño de la ejecución, sea cual sea su `visibility`; cualquier otro recibe `{"id": 7, "error": {"code": 103,
+"message": "permission denied"}}`. No depende de `relay`, y funciona en todas las etapas, también para una ejecución que
+espera una fuente.
+
+Cuando algo de la ejecución cambia, llega un aviso:
+```json
+{"push": {"channel": "run:6TzAPiPpsOWwBLdLBZCxwH", "pub": {"data": {"v": 1, "runId": "6TzAPiPpsOWwBLdLBZCxwH", "changed": ["attachments"], "atMs": 1790000000000}}}}
+```
+Un aviso dice que algo cambió, no cómo está ahora. Vuelve a leerlo:
+
+| En `changed` | Vuelve a leer |
+|---|---|
+| `run` | `GET /live/{runId}`: su estado, `stage`, `desired`, `reason`, parámetros, nombre y visibilidad |
+| `attachments` | `GET /live/{runId}`: los `attachments`, con su `state`, `reason` y `transitions` |
+| `deliveries` | `GET /live/{runId}/deliveries` |
+
+- `changed` puede ganar valores: ignora los que no conozcas.
+- Varios cambios pueden llegar en un solo aviso, y el mismo cambio puede anunciarse dos veces. Volver a leer siempre es
+  seguro; con el `ETag` de tu último `GET /live/{runId}` en `If-None-Match` cuesta un `304` cuando lo que leerías es lo
+  que ya tienes.
+- La entrega es la mejor posible y el canal no guarda nada. Lee la ejecución una vez después de suscribirte y después de
+  cada reconexión, y si no puedes permitirte perder un cambio, mantén también una lectura lenta de la ejecución.
+- Las señales no se anuncian aquí: llegan por [`sig:<runId>`](#receiving-signals-and-updating-parameters-live-the-websocket-connection).
+  Tampoco las cifras de `stats` ni los resultados de una ejecución en papel, que cambian todo el rato mientras una
+  ejecución lee un mercado.
 
 ## Un flujo WebSocket plano de una ejecución
 

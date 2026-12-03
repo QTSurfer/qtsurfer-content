@@ -131,8 +131,9 @@ sobre ella y arranca de nuevo.
 
 La excepción es una ejecución que no puede correr, y no podrá por mucho que esperes: cuando su estrategia
 no puede consumir su tipo de fuente, cuando su estrategia ya no funciona con la versión actual de la plataforma, o
-cuando la pool de una ejecución `dex` no es una pool o no tiene sitio para seguirla, la plataforma la detiene ella misma (`desired` pasa a `STOPPED`, `state` se queda en `FAILED`,
-`reason` dice por qué), así que no ocupa plaza.
+cuando la pool de una ejecución `dex` no es una pool, no tiene sitio para seguirla o no tiene datos, la plataforma la detiene ella misma (`desired` pasa a `STOPPED`, `state` se queda en `FAILED`,
+`reason` dice por qué), así que no ocupa plaza. Una pool `dex` que la plataforma no seguirá normalmente no hace fallar la
+ejecución en absoluto: la ejecución espera (consulta [Pools DEX](#dex-pools)).
 
 ### Por qué una ejecución falló o se detuvo
 
@@ -151,7 +152,11 @@ frase de un conjunto fijo, así que un cliente puede compararla.
 | `The run stopped because it lost its data feed.` | El flujo de datos de mercado de la ejecución se cortó y la ejecución se quedó parada. |
 | `The run could not start: its pool address is not a pool of that protocol on that chain.` | Una ejecución `dex` (consulta [Pools DEX](#dex-pools)) nombra una dirección que no es una pool de su protocolo en su cadena, o cuyos tokens la plataforma no puede leer. |
 | `The run could not start: the platform is following as many pools as it can right now. Try again later.` | Una ejecución `dex` nombra una pool para la que la plataforma no tiene sitio. |
+| `The run could not start: the platform has no data of its pool or token. Try again later.` | Una ejecución `dex` nombra una pool o un token de los que la plataforma no tiene datos: su proveedor de datos no entrega, o el token no se negocia. |
 | `The run failed.` | Cualquier otra cosa. |
+
+Las tres frases sobre una pool o un token `dex` son raras: uno que la plataforma no seguirá normalmente no hace fallar la
+ejecución, que espera en su lugar (consulta [Pools DEX](#dex-pools)).
 
 El conjunto puede crecer. Lee una frase que no reconozcas como «la ejecución falló», y no la analices
 en busca de detalle: el texto es para personas.
@@ -342,30 +347,28 @@ sigue valiendo, con estas diferencias:
   seguirlo, que es cuando la primera ejecución lo pide.
 - **Un hueco es un hueco.** Mientras la plataforma no puede seguir un token, no se publican velas para él: un segundo sin
   vela no se observó, mientras que una vela con volumen cero y cero operaciones es un mercado que no operó.
-- **Un token que no opera se rechaza.** Un mint que no es un token de pump.fun ni de PumpSwap, o un token que no opera
-  durante un tiempo después de que la ejecución lo pida, se rechaza como cualquier pool que la plataforma no puede
-  servir: la ejecución falla con el `reason` habitual (más abajo) y no ocupa plaza. Tarda más que con una pool, porque la
-  plataforma espera a que el token opere antes de rechazarlo.
+- **Un token que no opera no se sigue.** Un mint que no es un token de pump.fun ni de PumpSwap, o un token que no opera
+  durante un tiempo después de que la ejecución lo pida, acaba como cualquier pool que la plataforma no seguirá: su
+  adjuntado acaba `DETACHED` y la ejecución espera (más abajo). Tarda más que con una pool, porque la plataforma espera a
+  que el token opere antes de darse por vencida.
 
-Una ejecución `dex` cuya pool no se puede servir falla en cuestión de segundos en lugar de esperar velas que
-no van a llegar, y la plataforma la detiene, así que no ocupa plaza (consulta
-[Por qué una ejecución falló o se detuvo](#why-a-run-failed-or-stopped)):
+Una pool `dex` que la plataforma no seguirá no hace fallar la ejecución, tanto si la ejecución arrancó con ella como si se
+adjuntó después. Su adjuntado acaba `DETACHED` con un `reason` que dice por qué, y una ejecución que se queda sin fuentes
+espera (`state: WAITING`, `desired` sigue en `RUNNING`) hasta que [adjuntes](#attaching-and-detaching-a-source) otra fuente o
+la detengas:
 
-- La dirección no es una pool de ese protocolo en esa cadena, o la plataforma no puede leer sus tokens: el
-  `reason` es `The run could not start: its pool address is not a pool of that protocol on that chain.` Tarda
-  unos segundos. Si arrancas la misma dirección de nuevo enseguida, puede tardar un poco más.
-- La plataforma sigue ya tantas pools como puede: el `reason` es `The run could not start: the platform is
-  following as many pools as it can right now. Try again later.` Tarda unos segundos. Arrancar de nuevo
-  funciona cuando hay sitio: una pool se libera unos minutos después de que se detenga la última ejecución
-  que la lee.
+- `REFUSED`: la dirección no es una pool de ese protocolo en esa cadena, o la plataforma no puede leer sus tokens. Tarda
+  unos segundos. Si pides la misma dirección de nuevo enseguida, puede tardar un poco más.
+- `CAPACITY`: la plataforma sigue ya tantas pools como puede. Tarda unos segundos. Adjuntar de nuevo funciona cuando hay
+  sitio: una pool se libera unos minutos después de que se detenga la última ejecución que la lee.
+- `NO_DATA`: la plataforma no tiene datos de la pool o del token. La dirección puede estar bien: vuelve a adjuntarla más tarde.
 
-Una cadena o un protocolo que `GET /exchanges` no lista para un exchange `dex` se rechaza con `400` al
-arrancar la ejecución. Una fuente que supera eso y aun así no se puede ejecutar se acepta y falla también en
-cuestión de segundos, con `The run could not start: its definition was refused.` como `reason`: un
-instrumento que no es una dirección, más de uno, o un tipo `ticker`. Se exige una estrategia kline, como en
-cualquier fuente `kline`: arrancar una estrategia ticker sobre una fuente `dex` se rechaza con `400`. Un
-arranque que omite `instruments`, o envía `["*"]`, se rechaza con `402` en un plan sin el comodín; en
-cualquier otro la ejecución falla como se ha descrito.
+`GET /live/{runId}/instruments` muestra el último adjuntado de cada instrumento, con su `reason`.
+
+Una cadena o un protocolo que `GET /exchanges` no lista para un exchange `dex` se rechaza con `400` al arrancar la
+ejecución, y también un instrumento que no es una dirección (`["*"]` incluido, en cualquier plan), más de un instrumento, un
+arranque que no nombra ninguna pool y un tipo `ticker`. Se exige una estrategia kline, como en cualquier fuente `kline`:
+arrancar una estrategia ticker sobre una fuente `dex` se rechaza con `400`.
 
 #### Varias pools en una ejecución
 
@@ -481,11 +484,10 @@ petición.
 (una pool `dex` dejó de seguirse), `CAPACITY` (la plataforma no tiene sitio para seguirla), `SAME_PAIR` (una pool `dex` de un
 par que la ejecución ya lee a través de otra pool), `STRATEGY` (la estrategia lo pidió) y `NO_DATA` (la plataforma lleva un
 tiempo sin datos de la fuente: un instrumento de un exchange centralizado que no captura, o una pool o un token `dex` cuyos datos no
-llegan). Una ejecución arrancada con una fuente `dex` que la plataforma no seguirá falla como siempre (consulta [Por qué una ejecución falló o se
-detuvo](#why-a-run-failed-or-stopped)). Una pool adjuntada después no es así, tanto si la ejecución ya está leyendo como si está
-esperando: una pool que la plataforma no seguirá nunca hace fallar la ejecución. El adjuntado acaba `DETACHED` con el `reason`
+llegan). Una pool `dex` que la plataforma no seguirá no hace fallar la ejecución, tanto si la ejecución arrancó con ella como si
+se adjuntó mientras la ejecución leía o esperaba. El adjuntado acaba `DETACHED` con el `reason`
 `REFUSED` (no es una pool de ese protocolo en esa cadena) o `CAPACITY` (la plataforma no tiene sitio para seguirla),
-normalmente en menos de medio minuto desde que el adjuntado surte efecto; la ejecución sigue con las fuentes que lee, o espera
+normalmente en menos de medio minuto desde que surte efecto; la ejecución sigue con las fuentes que lee, o espera
 al siguiente adjuntado si no tenía ninguna, y el `onDetach` de la estrategia recibe `CAPACITY` cuando la plataforma no tiene
 sitio y `REFUSED` en cualquier otro caso, `SAME_PAIR` incluido.
 

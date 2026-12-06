@@ -555,6 +555,86 @@ enviado a una ejecución sin fuente adjuntada se rechaza con `409`: no hay nada 
 La estrategia recibe aviso de cada adjuntado y quitado, consulta [QTScript](/docs/strategies/qtscript#attaching-and-detaching-a-source) y
 [Programar estrategias en Java](/docs/strategies/java/strategy_coding#attaching-and-detaching-a-source).
 
+### Grabar las señales de un adjuntado
+
+Las señales de una ejecución se guardan durante un margen limitado (consulta [La ventana se mueve](#the-window-moves-and-cursors-expire)).
+Una ejecución que espera puede además grabarlas en ficheros, para que mires después qué hizo con cada fuente. Arráncala sin
+`sources` y con `storeSignals: true`:
+
+```json
+{"sources": [], "storeSignals": true}
+```
+
+`storeSignals` se fija al arrancar y vale para todos los adjuntados de la ejecución. Con una fuente en `sources` es `400`.
+
+- **Qué se graba.** Cada adjuntado graba las señales que la ejecución publica sobre los instrumentos de la fuente desde que la
+  fuente surte efecto hasta que la ejecución la suelta, por hora de mercado (`eventTsMs`), en la etapa `sandbox` y en la `live`:
+  `hint`, `info`, `marker`, `command` y `system`. Lo que pertenece al tiempo que se reproduce para calentar (`warmFrom`) no
+  forma parte de ella.
+- **Paper trading.** En una ejecución con `paper.output: mix`, se graban también los elementos `paper` que nombran uno de los
+  instrumentos de la fuente; los de una cuenta entera, sin instrumento, no. Con `separate`, el valor por defecto, el paper trading
+  queda fuera de las señales de la ejecución, y de la grabación: léelo con las [rutas de paper](live_paper).
+- **Una grabación por adjuntado.** Adjuntar de nuevo el mismo instrumento hace un adjuntado nuevo, con su propia grabación.
+- **Solo el dueño**, también en una ejecución `public`.
+- **Se guarda hasta que la borres.** Detener la ejecución no la elimina.
+- **Usa tu almacenamiento.** Los ficheros cuentan contra tu `maxTotalStorageBytes` (consulta [Cuenta](account)). Cuando tu
+  almacenamiento está lleno la grabación se corta y lo dice; la ejecución sigue.
+
+**Cómo termina.** El adjuntado, en los `attachments` de la ejecución y en `GET /live/{runId}/instruments`, recibe
+`signalsUpload` cuando su grabación ha terminado: después de que se suelte la fuente o de que la ejecución se detenga o falle,
+o antes si se corta. Hasta entonces está ausente. Con `Done` o `Skipped`, `signalCount` dice cuántas señales contienen los
+ficheros. La ejecución se lee distinta cuando eso ocurre, así que un cliente que la sigue por su `ETag` o por el
+[canal `run:<runId>`](#knowing-when-a-run-changes-the-runrunid-channel) se entera.
+
+| `signalsUpload` | Qué significa |
+|---|---|
+| `Done` | Los ficheros contienen la grabación. |
+| `Skipped` | No había nada que grabar, o tu almacenamiento estaba lleno: los ficheros, si los hay, contienen lo que se había grabado. `signalsUploadReason` dice cuál. |
+| `Failed` | No se pudo guardar; `signalsUploadReason` dice más. |
+| `Deleted` | Borraste los ficheros. |
+
+**Descargar.** `GET /live/{runId}/attachments/{attachmentId}/signals`:
+
+```json
+{
+  "attachmentId": "3p5YyWkq0vH2nJb7LrT9Zc",
+  "signalsUpload": "Done",
+  "signalCount": 214,
+  "signalsEventsUrl": "https://storage.qtsurfer.com/…/events.lastra",
+  "signalsSeriesUrl": "https://storage.qtsurfer.com/…/series.lastra"
+}
+```
+
+Las direcciones no duran: vuelve a leer la ruta para obtener otras nuevas. `DELETE` sobre la misma ruta elimina los ficheros de
+una grabación terminada y libera su espacio.
+
+**Los ficheros.** Dos ficheros [Lastra](https://github.com/QTSurfer/lastra-java), que se leen por ejemplo con
+[lastra-java](https://github.com/QTSurfer/lastra-java) o [lastra-ts](https://github.com/QTSurfer/lastra-ts). El
+**fichero de eventos** contiene, en su sección de eventos, una fila por cada señal `hint`, `marker`, `command`, `system` y
+`paper`. El **fichero de series** contiene, en su sección de series, una fila por cada señal `info`. Las filas van en orden de
+hora de mercado. Un fichero que no tendría filas no existe, y tampoco su dirección.
+
+| Columna | Fichero | Tipo | Qué contiene |
+|---|---|---|---|
+| `eventTsMs` | los dos | long | Hora de mercado de la señal, en milisegundos desde la época. |
+| `stage` | los dos | texto | `sandbox` o `live`. |
+| `symbol` | los dos | texto | `instrument.symbol` de la señal. |
+| `instrumentId` | los dos | texto | `instrument.id`, para una fuente `dex`; vacío en otro caso. |
+| `paramsVersion` | los dos | long | El conjunto de parámetros en vigor. |
+| `type` | eventos | texto | `hint`, `marker`, `command`, `system` o `paper`. |
+| `kind` | eventos | texto | Como en la [señal](#signal-shape); vacío cuando no tiene. |
+| `signalId` | eventos | texto | El id de la señal. |
+| `order` | eventos | texto (JSON) | El `order` de un `hint`; vacío en otro caso. |
+| `data` | eventos | texto (JSON) | El `data` de la señal. |
+| `data.<key>` | series | double | Una columna por cada clave de `data` que contiene números; `NaN` en una fila sin número bajo esa clave. |
+| `data` | series | texto (JSON) | Lo del `data` de una fila que no está en una columna `data.<key>`: otros tipos de valores, una clave demasiado larga para nombrar una columna, claves más allá de las que un fichero admite como columnas. |
+
+Lee tanto las columnas `data.<key>` como `data`: un valor de una fila está en una o en otra. Cada fichero dice de qué es
+grabación en los metadatos de su columna `eventTsMs`: `runId`, `attachmentId`, `venueType`, `exchange`, `segment` y `type`.
+
+La serie contiene las señales `info` que publica la ejecución. En la etapa `live` no hay más que las que emite la estrategia:
+emite lo que quieras mirar después, por ejemplo con `emitInfo`.
+
 ## Calentar la ejecución: `warmFrom`
 
 Una estrategia que lee una media, una ventana o cualquier otro indicador necesita algo de historia antes
@@ -1146,7 +1226,7 @@ USDT. Ambos filtros se arrastran en `_links.next`, así que seguirlo mantiene la
 ### La ventana se mueve, y los cursores caducan
 
 Las señales se guardan durante un margen limitado, y las más antiguas se descartan continuamente a
-medida que llegan otras nuevas. Cuánto puedes leer hacia atrás no es por tanto un número fijo de
+medida que llegan otras nuevas. (Una ejecución que espera puede [grabarlas en ficheros](#recording-the-signals-of-an-attachment).) Cuánto puedes leer hacia atrás no es por tanto un número fijo de
 horas: una ejecución que produce muchas señales consume ese margen más rápido, y también lo hacen
 otras ejecuciones que lo comparten. Dos consecuencias a tener en cuenta:
 

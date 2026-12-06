@@ -3,7 +3,7 @@ title: Account
 description: Check your tier's limits and your live storage usage against them.
 order: 5.8
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 66d8c1678e796c620eef0f31a808e96b6f6150fa
+upstreamCommit: 854315eb14a4b95ebc44c0171f79feeeb2f87dfb
 upstreamPath: docs/account.md
 lastUpdated: '2026-12-02T20:55:34Z'
 ---
@@ -100,7 +100,7 @@ curl https://api.qtsurfer.net/v1/account/usage \
 | Field | Notes |
 |---|---|
 | `datasetsUsed` / `datasetBytesUsed` | active datasets and their combined current-version bytes — the same set `maxDatasets` limits |
-| `signalsUsed` / `signalBytesUsed` | recorded strategy-execution signal uploads and their combined bytes |
+| `signalsUsed` / `signalBytesUsed` | recorded signal uploads, of strategy executions and of [attachments of live runs](live#recording-the-signals-of-an-attachment), and their combined bytes |
 | `strategiesUsed` / `strategyBytesUsed` | registered strategies and the combined bytes of each one's source plus its latest compiled bytecode (superseded compilations aren't counted) |
 | `storageBytesUsed` | `datasetBytesUsed + signalBytesUsed + strategyBytesUsed` — the number checked against `GET /account`'s `maxTotalStorageBytes` |
 
@@ -111,6 +111,9 @@ and `POST /datasets/imports` both return `429` if your account is already at or 
 [Datasets](datasets) for the exact wording). Strategy-execution signals and registered
 strategies are reported in `storageBytesUsed` but do not themselves trigger a `429` — delete
 a dataset to free space if you're at your limit.
+
+A live run that [records signals](live#recording-the-signals-of-an-attachment) is not refused for it either: when your
+account is at the limit the recording is cut short and the run goes on. Deleting a recording frees its space.
 
 ## Related guides
 

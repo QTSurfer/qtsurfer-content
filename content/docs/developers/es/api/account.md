@@ -102,7 +102,7 @@ curl https://api.qtsurfer.net/v1/account/usage \
 | Campo | Notas |
 |---|---|
 | `datasetsUsed` / `datasetBytesUsed` | conjuntos de datos activos y sus bytes combinados de la versión actual — el mismo conjunto que limita `maxDatasets` |
-| `signalsUsed` / `signalBytesUsed` | subidas de señales de ejecución de estrategia registradas y sus bytes combinados |
+| `signalsUsed` / `signalBytesUsed` | subidas de señales grabadas, de ejecuciones de estrategia y de [adjuntados de ejecuciones en vivo](live#recording-the-signals-of-an-attachment), y sus bytes combinados |
 | `strategiesUsed` / `strategyBytesUsed` | estrategias registradas y los bytes combinados de la fuente de cada una más su bytecode compilado más reciente (las compilaciones sustituidas no cuentan) |
 | `storageBytesUsed` | `datasetBytesUsed + signalBytesUsed + strategyBytesUsed` — el número que se compara con `maxTotalStorageBytes` de `GET /account` |
 
@@ -114,6 +114,9 @@ ambos `429` si tu cuenta ya está en el límite o por encima (consulta [Conjunto
 para el texto exacto). Las señales de ejecución de estrategia y las estrategias registradas se
 reflejan en `storageBytesUsed` pero no disparan un `429` por sí mismas — elimina un conjunto de
 datos para liberar espacio si estás en tu límite.
+
+A una ejecución en vivo que [graba señales](live#recording-the-signals-of-an-attachment) tampoco se la rechaza por ello: cuando tu
+cuenta está en el límite la grabación se corta y la ejecución sigue. Borrar una grabación libera su espacio.
 
 ## Guías relacionadas
 

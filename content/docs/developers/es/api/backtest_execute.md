@@ -226,7 +226,9 @@ veces con distintos `params`, y cada respuesta incluye la curva en las mismas co
 cualquier otro backtest simple. Es una ejecución independiente, no una repetición del ensayo del
 barrido, pero las dos vías están fijadas para coincidir en todas las métricas de la clasificación
 para un mismo vector. Trata una diferencia como un fallo que merece reportarse, no como
-comportamiento esperado.
+comportamiento esperado. Un barrido enviado con un [`emulator`](backtest_sweep#execution-emulator) es la excepción: este
+endpoint no lo acepta, así que sus filas no se pueden reproducir aquí. Toma sus curvas del propio barrido
+([retención](equity_curves#sweeps-select-retain-and-fetch-curves)).
 
 Acepta opcionalmente `baseConfig`: ajustes de capital, comisión y tamaño de posición, con la misma
 forma [`SweepBaseConfig`](backtest_sweep#baseconfig--sweepbaseconfig) que acepta `executeSweep` —
@@ -234,7 +236,8 @@ envía el mismo objeto a cualquiera de los dos endpoints. Este endpoint tiene un
 comisión efectiva, no las dos patas independientes de compra/venta de un barrido: un `baseConfig`
 que resuelva en tasas de compra/venta distintas, o que fije un `feeLeg` distinto del predeterminado,
 se rechaza con `400` en vez de colapsarse silenciosamente a un lado. Omítelo para ejecutar con los
-valores por defecto de la plataforma (`initialFunding: 100`, `feeRate: 0.001`).
+valores por defecto de la plataforma (`initialFunding: 100`, `feeRate: 0.001`). Un
+[`emulator`](backtest_sweep#execution-emulator) en `baseConfig` no se acepta aquí: `400`.
 
 ### Una estrategia puede terminar su backtest antes
 

@@ -3,7 +3,7 @@ title: Backtests
 description: Prepare historical data, execute a strategy, poll its result, and inspect its equity curve.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 93b8076c98cfbb780a45e013df14725d5584d283
+upstreamCommit: 3c212f83efb580b5d2e63d441cb87233a6ce2586
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-11-26T14:09:49Z'
 ---
@@ -219,14 +219,18 @@ example, when you need the plain-backtest result alongside a sweep curve (see
 times with different `params`, and each response includes the curve under the same conditions as
 any other plain backtest. This is an independent execution rather than a replay of the sweep trial,
 but the two paths are pinned to agree on every leaderboard metric for the same vector. Treat a
-difference as a bug worth reporting, not as expected behaviour.
+difference as a bug worth reporting, not as expected behaviour. A sweep submitted with an
+[`emulator`](backtest_sweep#execution-emulator) is the exception: this endpoint does not take
+one, so its rows cannot be reproduced here. Take their curves from the sweep itself
+([retention](equity_curves#sweeps-select-retain-and-fetch-curves)).
 
 Optionally takes `baseConfig`: capital/fee/position-size overrides, the same
 [`SweepBaseConfig`](backtest_sweep#baseconfig--sweepbaseconfig) shape `executeSweep` accepts —
 send the same object to either endpoint. This endpoint has one effective fee rate rather than a
 sweep's independent buy/sell legs: a `baseConfig` that resolves to different buy/sell rates, or
 sets a non-default `feeLeg`, is rejected with `400` instead of silently collapsed to one side. Omit
-it to run at the platform defaults (`initialFunding: 100`, `feeRate: 0.001`).
+it to run at the platform defaults (`initialFunding: 100`, `feeRate: 0.001`). An
+[`emulator`](backtest_sweep#execution-emulator) in `baseConfig` is not accepted here: `400`.
 
 ### A strategy can end its backtest early
 

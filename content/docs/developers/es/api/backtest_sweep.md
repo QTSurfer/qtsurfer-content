@@ -94,6 +94,59 @@ Se aplica de forma idéntica a todos los ensayos del barrido.
 | `buyFeeRate` / `sellFeeRate` | número ≥ 0 | — | sobrescribe `feeRate` por lado |
 | `feeLeg` | `RECEIVED` \| `QUOTE` \| `BASE` | `RECEIVED` | |
 | `percentAmountToLock` | número, 0 &lt; n ≤ 100 | — | |
+| `emulator` | objeto `{kind, params}` | — | cómo se ejecutan las órdenes, consulta [Emulador de ejecución](#execution-emulator) |
+
+#### Emulador de ejecución
+
+Sin `emulator`, una orden se ejecuta al precio de la señal y paga las comisiones de arriba, sea cual sea su tamaño. Con él eliges
+cómo se ejecutan las órdenes. Un emulador se aplica a todos los ensayos del barrido, walk-forward incluido. `execute` y el paper
+trading en vivo no lo aceptan, así que una fila de un barrido así no se puede reproducir con `execute`: pide al barrido las curvas
+que necesites ([`equityCurve`](equity_curves#sweeps-select-retain-and-fetch-curves)).
+
+| `kind` | Para | Ejecuta |
+|---|---|---|
+| `classic` | cualquier mercado | al precio de la señal, con modelo de comisión y deslizamiento a elegir |
+| `amm` | pools de DEX | contra la pool: cuanto mayor la orden, peor su precio; las comisiones de la pool, en el activo de cotización |
+| `auto` | cuando conoces el mercado, no los detalles | `{venue: "cex"}` es `classic`; `{venue: "dex", protocol: "pumpCurve" \| "pumpSwap"}` es `amm` |
+
+Con `amm`, o `auto` en un DEX, deja fuera `feeRate`, `buyFeeRate`, `sellFeeRate` y `feeLeg`: las comisiones las fija la pool. Una
+tasa distinta de la predeterminada, o `feeLeg: BASE`, es `400`; los valores predeterminados se aceptan y no tienen efecto.
+`initialFunding` va en el activo de cotización y aquí importa, porque el tamaño de una orden mueve su precio.
+
+```json
+"baseConfig": {"initialFunding": 1, "emulator": {"kind": "amm", "params": {"pool": "pumpCurve"}}}
+```
+
+El resultado trae `emulator` con todos los valores predeterminados rellenados; enviarlo de nuevo repite la ejecución.
+
+**Parámetros de `classic`**
+
+| Parámetro | Por defecto | Significado |
+|---|---|---|
+| `feeModel` | `fixed` | `fixed` (una tasa por lado) o `makerTaker` |
+| `buyFeeRate` / `sellFeeRate` | las tasas de la ejecución | con `fixed` |
+| `makerRate` / `takerRate` | — | obligatorios con `makerTaker` |
+| `slippageBps` | `0` | puntos básicos que una ejecución se mueve en tu contra |
+
+**Parámetros de `amm`**
+
+| Parámetro | Por defecto | Significado |
+|---|---|---|
+| `pool` | — (obligatorio) | `pumpCurve` (la curva de bonding de pump.fun), `pumpSwap` o `constantProduct` |
+| `landing` | `worstOfNext` | dónde se ejecuta una orden: el máximo de la barra siguiente para una compra y el mínimo para una venta; `nextOpen`, `nextClose`; o `immediate`, al precio de la señal |
+| `maxSlippagePct` | sin límite | una orden cuyo precio medio sea peor que el de la señal en más de esto se rechaza y solo paga la comisión de red |
+| `networkFee` | `0.000005` | comisión fija por orden, en SOL |
+| `barPrice` | `average` | qué es el cierre de una barra: el precio medio de su último intercambio, o `spot` |
+| `barVolume` | `quoteVolume` | qué columna contiene los SOL negociados en la barra: `quoteVolume`; `volume`, para velas cuyo `volume` es la cantidad en SOL; o `none`. Solo con `barPrice: average` |
+| `graduation` | `refuse` | solo `pumpCurve`: cuando la curva se completa, rechazar sus órdenes (`refuse`) o seguir con ellas como una pool de PumpSwap (`continue`) |
+| `decimals` | `6` | decimales del token |
+| `totalSupply` | el de pump.fun | con el precio, la capitalización que elige el tramo de comisión de `pumpSwap` |
+| `curveFeeBps` | `125` | comisión de `pumpCurve` |
+| `feeTiers` | los tramos del programa | comisión de `pumpSwap` por capitalización en SOL, `fromMarketCap:bps,...`, ascendente desde 0 |
+| `poolK` / `virtualQuote` | lo que entrega una curva de pump.fun | constante de la pool y reserva virtual de cotización de `pumpSwap` |
+| `baseReserve` / `quoteReserve` / `feeBps` | reservas obligatorias, comisión `0` | solo `constantProduct` |
+
+El precio de la pool se reconstruye a partir del precio de cada barra: los datos no necesitan ningún estado de la pool.
 
 #### `equityCurve` — `EquityCurveRequest`
 
@@ -172,6 +225,7 @@ que no sobrevive a un pequeño desplazamiento de los parámetros ya no gana por 
 | `truncated` | `true` solo cuando la vista `ranked` excede su límite de visualización |
 | `leaderboard` | array de [`SweepRunRow`](#leaderboard-rows--sweeprunrow) |
 | `walkForward` | presente solo para un barrido walk-forward — consulta [más abajo](#walk-forward-validation) |
+| `emulator` | el [emulador de ejecución](#execution-emulator) tal como se aplicó, solo en un barrido que pidió uno |
 | `state` | la misma forma [`JobState`](backtest_execute#response--preparejobstate) que lleva el resultado de una ejecución simple — no una imitación, el mismo tipo. Ver más abajo cómo se relaciona con el `status` de arriba |
 
 `state.status` es un **vocabulario distinto** del propio campo `status` del barrido de arriba

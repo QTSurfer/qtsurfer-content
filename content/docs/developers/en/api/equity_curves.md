@@ -5,7 +5,7 @@ order: 5.5
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 3c212f83efb580b5d2e63d441cb87233a6ce2586
 upstreamPath: docs/equity_curves.md
-lastUpdated: '2026-11-23T00:30:55Z'
+lastUpdated: '2026-12-08T23:18:46Z'
 ---
 
 An equity curve describes the account value through a backtest, or through a live paper account.

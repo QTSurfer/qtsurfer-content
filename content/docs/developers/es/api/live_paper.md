@@ -47,7 +47,8 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
 ```
 
 El bloque acepta la misma economía que el `baseConfig` de un backtest, con los mismos valores por
-defecto y límites, así que un mismo objeto pasa de un backtest a una ejecución en vivo sin cambios:
+defecto y límites, así que un mismo objeto pasa de un backtest a una ejecución en vivo sin cambios. La excepción es
+[`emulator`](backtest_sweep#execution-emulator), que el paper trading no acepta:
 
 | campo | por defecto | significado |
 |---|---|---|

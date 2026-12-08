@@ -232,7 +232,8 @@ simple](backtest_execute#executing-a-backtest) — pasa los valores de parámetr
 fila y el mismo `prepareJobId`, sin necesidad de recompilar. Es una ejecución independiente, no
 una repetición del ensayo del barrido, pero las dos vías están fijadas para coincidir en todas las
 métricas de la clasificación para un mismo vector. Trata una diferencia como un fallo que merece
-reportarse.
+reportarse. Esta vía no existe para un barrido enviado con un [emulador de ejecución](backtest_sweep#execution-emulator),
+que `execute` no acepta: pide a ese barrido que retenga las curvas.
 
 ## Cuentas de paper trading en vivo
 

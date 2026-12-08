@@ -3,7 +3,7 @@ title: Paper trading on live runs
 description: Execute a live run's signals in simulation — configure it, read its accounts, equity curve and KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 66d8c1678e796c620eef0f31a808e96b6f6150fa
+upstreamCommit: 3c212f83efb580b5d2e63d441cb87233a6ce2586
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-02T20:55:34Z'
 ---
@@ -46,7 +46,8 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
 ```
 
 The block takes the same economics as a backtest's `baseConfig`, with the same defaults and limits,
-so one object moves between a backtest and a live run unchanged:
+so one object moves between a backtest and a live run unchanged. The exception is
+[`emulator`](backtest_sweep#execution-emulator), which paper trading does not take:
 
 | field | default | meaning |
 |---|---|---|

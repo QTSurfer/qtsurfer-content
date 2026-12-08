@@ -3,7 +3,7 @@ title: Equity curves
 description: Transform, retain, retrieve, and plot backtest and sweep equity curves.
 order: 5.5
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: f7b4fd51bffd08b355aaf0334108c2c47348bb0f
+upstreamCommit: 3c212f83efb580b5d2e63d441cb87233a6ce2586
 upstreamPath: docs/equity_curves.md
 lastUpdated: '2026-11-23T00:30:55Z'
 ---
@@ -226,7 +226,9 @@ Without a retained sweep curve, reproduce the chosen trial with [`params` on a p
 `execute`](backtest_execute#executing-a-backtest) — pass the row's winning parameter values and
 the same `prepareJobId`, no recompile needed. This is an independent execution, not a replay of the
 sweep trial, but the two paths are pinned to agree on every leaderboard metric for the same vector.
-Treat a difference as a bug worth reporting.
+Treat a difference as a bug worth reporting. This path does not exist for a sweep submitted with an
+[execution emulator](backtest_sweep#execution-emulator), which `execute` does not take: ask that
+sweep to retain the curves.
 
 ## Live paper accounts
 

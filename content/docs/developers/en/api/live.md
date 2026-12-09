@@ -3,7 +3,7 @@ title: Live execution
 description: Run a strategy continuously against a live market feed — stream its signals and update parameters over WebSocket.
 order: 5.45
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 854315eb14a4b95ebc44c0171f79feeeb2f87dfb
+upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/live.md
 lastUpdated: '2026-12-06T22:50:12Z'
 ---
@@ -425,6 +425,7 @@ source attached for you.
 | `source` | Required. The same entry `sources` takes at start, checked the same way: exchange, segment and type, and its instruments (a `dex` source is exactly one pool). See [Sources](#sources). |
 | `warmFrom` | Optional. How many seconds of the feed before the attachment the strategy sees first, `0` to `3600`, as [at start](#warming-up-warmfrom) but for this source only. Left out, the same default as at start. A `dex` pool attached to a run that already reads another is read from now on: `0`, or left out, are the only values it takes (see [Several pools in one run](#several-pools-in-one-run)). |
 | `resolveInstrument` | Optional, `true` by default; only a `dex` pool reads it. `true`: the strategy is told of the source, with the pair the pool's candles carry, when the pool delivers its first candle, and before that candle. `false`: it is told at once, with a stand-in instrument made of the pool's address and `<exchange>:<segment>`. See [The instrument of a pool](#the-instrument-of-a-pool). A `cex` source accepts the field and ignores it. |
+| `emulator` | Optional. How the paper account of this source's instruments fills its orders: `{kind, params}`, the same object as [`paper.emulator`](live_paper#execution-emulator). Only for a run started with `paper.accounts: instrument` (an account has one emulator, so with the accounts of a quote shared it is the one of `paper`), otherwise `400`. It wins over the run's for these instruments; left out, the account takes the run's. Returned with the `source`. |
 | `ref` | Optional. A string of yours, up to 64 characters. Sending the same `ref` to the same run answers the attachment it already made instead of making another one, so a retried request, or an alert that arrives twice, is safe. Sending a source the run already has attached, or is attaching, answers that attachment too, whatever its `ref`. |
 
 **Every source attached to a run at the same time is on the same market feed**: the same exchange for a `cex`, the same
@@ -520,7 +521,7 @@ strategies](/docs/strategies/java/strategy_coding#a-strategy-that-leaves-a-sourc
 
 | Status | When |
 |---|---|
-| `400` | The body: no `source`, a `warmFrom` outside `0` to `3600`, a `ref` longer than 64 characters, a `resolveInstrument` that is not `true` or `false`; or a source a start would refuse, with the same messages (a malformed one, a pool that is not one address, a type the strategy cannot consume, a segment with no live data); or a `warmFrom` above `0` for a `dex` pool attached to a run that already reads another; or a wildcard instrument (`*`, or a pair with a `*` on one side) on a run started with `paper.accounts: instrument`, on every plan (that run opens one account for each instrument it reads, so they have to be named: attach one at a time, or a list). |
+| `400` | The body: no `source`, a `warmFrom` outside `0` to `3600`, a `ref` longer than 64 characters, a `resolveInstrument` that is not `true` or `false`, an `emulator` the run cannot take (no `paper`, accounts shared by quote, an unknown kind or parameter); or a source a start would refuse, with the same messages (a malformed one, a pool that is not one address, a type the strategy cannot consume, a segment with no live data); or a `warmFrom` above `0` for a `dex` pool attached to a run that already reads another; or a wildcard instrument (`*`, or a pair with a `*` on one side) on a run started with `paper.accounts: instrument`, on every plan (that run opens one account for each instrument it reads, so they have to be named: attach one at a time, or a list). |
 | `402` | A wildcard instrument on a plan that does not include it. |
 | `404` | No such run, or it is not yours; on a detach, no such attachment. |
 | `409` | The run is not running, or the source is on another market feed than the ones already attached. |

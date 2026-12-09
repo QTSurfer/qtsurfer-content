@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: f7b4fd51bffd08b355aaf0334108c2c47348bb0f
+upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-08T23:18:46Z'
 ---
@@ -47,8 +47,8 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
 ```
 
 El bloque acepta la misma economía que el `baseConfig` de un backtest, con los mismos valores por
-defecto y límites, así que un mismo objeto pasa de un backtest a una ejecución en vivo sin cambios. La excepción es
-[`emulator`](backtest_sweep#execution-emulator), que el paper trading no acepta:
+defecto y límites, así que un mismo objeto pasa de un backtest a una ejecución en vivo sin cambios, `emulator` incluido
+([abajo](#execution-emulator)):
 
 | campo | por defecto | significado |
 |---|---|---|
@@ -59,10 +59,65 @@ defecto y límites, así que un mismo objeto pasa de un backtest a una ejecució
 | `percentAmountToLock` | ver abajo | Parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje (0–100], nunca más que el saldo que está libre. |
 | `output` | `separate` | `separate`, o `mix` para escribir además los elementos paper en las señales de la ejecución (ver [abajo](#output-separate-or-mix)). |
 | `accounts` | `currency` | `currency`: una cuenta compartida por moneda de cotización. `instrument`: una cuenta aislada por instrumento, cada una con su propio `initialFunding` (ver [Una cuenta por instrumento](#one-account-per-instrument)). |
+| `emulator` | ninguno | Cómo ejecutan sus órdenes las cuentas: `{kind, params}`, el mismo objeto que el [`baseConfig.emulator`](backtest_sweep#execution-emulator) de un barrido. Omitido: la curva de una pool para una ejecución sobre pools de Solana, la ejecución por defecto en otro caso (ver [abajo](#execution-emulator)). |
 
 El `GET /strategy/{strategyId}/live` de la propia ejecución devuelve el bloque tal como se aceptó:
 `feeRate` resuelto en `buyFeeRate`/`sellFeeRate`, los valores por defecto rellenados y `feeLeg` en
 mayúsculas.
+
+### Emulador de ejecución
+
+La ejecución por defecto llena una orden de una cuenta paper al precio de la señal y cobra las
+comisiones de arriba, sea cual sea su tamaño: correcto para un par líquido de un exchange, demasiado
+amable para una pool DEX, donde el tamaño de una orden mueve el precio que obtiene. Por eso:
+
+- El emulador es opcional. Sin él decide la plataforma, **al abrirse cada cuenta**, según lo que
+  lee la ejecución en ese momento. Una ejecución que lee **tokens de Solana** por el feed de pump.fun
+  opera sobre la bonding curve de pump.fun, y sigue como pool de PumpSwap si la curva se completa, con
+  cada orden ejecutada al momento: lo mismo que `{"kind": "amm", "params": {"pool": "pumpCurve",
+  "graduation": "continue", "landing": "immediate"}}`. Allí un viaje de ida y vuelta cuesta varios
+  puntos porcentuales, y una fracción de punto con la ejecución por defecto: la comisión de la pool es
+  del 1,25 % por lado, y el tamaño de la orden mueve el precio.
+- Todo lo demás mantiene la ejecución por defecto: una ejecución en un exchange, y un bloque que fija
+  comisiones propias (`feeRate` distinto del predeterminado, `buyFeeRate`, `sellFeeRate`,
+  `feeLeg: BASE`). Una ejecución arrancada sin fuente decide cuando se le engancha la primera.
+- `{"kind": "auto"}` equivale a omitirlo, y sus `params` son los de la pool:
+  `{"kind": "auto", "params": {"maxSlippagePct": 2}}` es la curva con ese límite en una ejecución
+  sobre pools y la ejecución por defecto en un exchange. `protocol` nombra la pool (`pumpCurve`, el
+  predeterminado, o `pumpSwap`).
+- `{"kind": "classic"}` pide la ejecución por defecto en una pool.
+- Un adjuntado puede nombrar el emulador de sus propios instrumentos, en una ejecución arrancada con
+  `paper.accounts: instrument`: `POST /live/{runId}/attachments` acepta `emulator`, que prevalece
+  sobre el de la ejecución para los instrumentos de esa fuente. Consulta
+  [Adjuntar y quitar una fuente](live#attaching-and-detaching-a-source).
+- Cualquier otro que nombres es el que se ejecuta, lea lo que lea la ejecución. Nombra el emulador y
+  su configuración cuando necesites tener la certeza: la elección que se hace sin él puede cambiar.
+- Con `emulator` las cuentas ejecutan sus órdenes como él indica, el mismo que puede aceptar un
+  barrido, así que una estrategia se puede medir en un backtest y ejecutar en paper en las mismas
+  condiciones:
+
+```json
+"paper": {"initialFunding": 1, "emulator": {"kind": "amm", "params": {"pool": "pumpCurve", "graduation": "continue"}}}
+```
+
+- Cada cuenta de la ejecución opera sobre su propia instancia del emulador, fijada al arrancar la
+  ejecución.
+- Un emulador que pone precio a una pool (`amm`, o `auto` con `venue: dex`) cobra sus comisiones en el
+  activo de cotización y trae las suyas. Deja fuera `feeRate`, `buyFeeRate`, `sellFeeRate` y `feeLeg`:
+  los valores por defecto se aceptan y no tienen efecto, y cualquier otra tasa, o `feeLeg: BASE`, es
+  `400`. Los importes están en el activo de cotización de la pool, así que `initialFunding` es una
+  cantidad de él.
+- `GET /strategy/{strategyId}/live` devuelve el bloque tal como lo enviaste, salvo que un emulador que
+  nombraste se devuelve con todos los valores por defecto rellenados (`auto` con un `venue`, como el
+  tipo que eligió) y `feeLeg` como `QUOTE` para una pool.
+- El parámetro `landing` de `amm` dice cuándo se ejecuta una orden: `immediate`, el predeterminado de
+  la elección hecha sin emulador, al momento; `worstOfNext`, el predeterminado de `amm`, en el siguiente
+  dato, así que una ejecución aparece una barra después de la señal. Una orden que espera se pierde si
+  la estrategia hace `detach` antes de que se ejecute, o si los datos se acaban antes. Una orden que la
+  pool rechaza (su precio supera `maxSlippagePct`, o la curva se ha graduado) no se notifica: no hay
+  ejecución ni operación para ella.
+- Un tipo o parámetro desconocido, o un valor fuera de rango, es `400` nombrándolo, antes de que
+  arranque la ejecución.
 
 **Dimensionado.** Sin `percentAmountToLock`, cada entrada bloquea el 10 % de los fondos de la
 cuenta, salvo que la estrategia fije el suyo (`emitBuy(price, sizePercent)`, consulta [Dimensionado](/docs/strategies/qtscript#sizing)).
@@ -76,7 +131,7 @@ que el saldo que está libre.
 Todo lo inválido es un `400`, nunca se ajusta en silencio:
 
 ```json
-{"code": 400, "message": "paper.slippage is not a known field (known: [initialFunding, feeRate, buyFeeRate, sellFeeRate, feeLeg, percentAmountToLock, output, accounts])"}
+{"code": 400, "message": "paper.slippage is not a known field (known: [initialFunding, feeRate, buyFeeRate, sellFeeRate, feeLeg, percentAmountToLock, output, accounts, emulator])"}
 {"code": 400, "message": "paper.initialFunding must be > 0"}
 {"code": 400, "message": "paper.output must be one of [separate, mix]"}
 {"code": 400, "message": "paper.accounts must be one of [currency, instrument]"}

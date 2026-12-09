@@ -3,7 +3,7 @@ title: Curvas de equity
 description: Transforma, retén, recupera y traza curvas de equity de backtests y barridos.
 order: 5.5
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: f7b4fd51bffd08b355aaf0334108c2c47348bb0f
+upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/equity_curves.md
 lastUpdated: '2026-12-08T23:18:46Z'
 ---
@@ -232,8 +232,8 @@ simple](backtest_execute#executing-a-backtest) — pasa los valores de parámetr
 fila y el mismo `prepareJobId`, sin necesidad de recompilar. Es una ejecución independiente, no
 una repetición del ensayo del barrido, pero las dos vías están fijadas para coincidir en todas las
 métricas de la clasificación para un mismo vector. Trata una diferencia como un fallo que merece
-reportarse. Esta vía no existe para un barrido enviado con un [emulador de ejecución](backtest_sweep#execution-emulator),
-que `execute` no acepta: pide a ese barrido que retenga las curvas.
+reportarse. Para un barrido enviado con un [emulador de ejecución](backtest_sweep#execution-emulator), envía el
+mismo `baseConfig.emulator` a `execute`.
 
 ## Cuentas de paper trading en vivo
 

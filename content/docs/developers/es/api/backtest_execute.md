@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 93b8076c98cfbb780a45e013df14725d5584d283
+upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-08T23:18:46Z'
 ---
@@ -226,9 +226,8 @@ veces con distintos `params`, y cada respuesta incluye la curva en las mismas co
 cualquier otro backtest simple. Es una ejecución independiente, no una repetición del ensayo del
 barrido, pero las dos vías están fijadas para coincidir en todas las métricas de la clasificación
 para un mismo vector. Trata una diferencia como un fallo que merece reportarse, no como
-comportamiento esperado. Un barrido enviado con un [`emulator`](backtest_sweep#execution-emulator) es la excepción: este
-endpoint no lo acepta, así que sus filas no se pueden reproducir aquí. Toma sus curvas del propio barrido
-([retención](equity_curves#sweeps-select-retain-and-fetch-curves)).
+comportamiento esperado. Lo mismo vale para un barrido enviado con un [`emulator`](backtest_sweep#execution-emulator):
+envía el mismo `baseConfig.emulator` y la fila se reproduce.
 
 Acepta opcionalmente `baseConfig`: ajustes de capital, comisión y tamaño de posición, con la misma
 forma [`SweepBaseConfig`](backtest_sweep#baseconfig--sweepbaseconfig) que acepta `executeSweep` —
@@ -237,7 +236,17 @@ comisión efectiva, no las dos patas independientes de compra/venta de un barrid
 que resuelva en tasas de compra/venta distintas, o que fije un `feeLeg` distinto del predeterminado,
 se rechaza con `400` en vez de colapsarse silenciosamente a un lado. Omítelo para ejecutar con los
 valores por defecto de la plataforma (`initialFunding: 100`, `feeRate: 0.001`). Un
-[`emulator`](backtest_sweep#execution-emulator) en `baseConfig` no se acepta aquí: `400`.
+[`emulator`](backtest_sweep#execution-emulator) en `baseConfig` elige cómo se ejecutan las órdenes de la
+ejecución, el mismo objeto que acepta un barrido, y el resultado lo devuelve con todos los valores por defecto
+rellenados. Con `amm`, o `auto` en un DEX, las comisiones las fija la pool: deja fuera `feeRate`, `buyFeeRate` y
+`sellFeeRate` (si no, `400`).
+
+```json
+"baseConfig": {"initialFunding": 1, "emulator": {"kind": "amm", "params": {"pool": "pumpCurve"}}}
+```
+
+Las órdenes que quedan en reposo en el mercado (una orden límite, un stop, una orden a mercado que un emulador
+hace aterrizar en un dato posterior) se ejecutan contra los datos que siguen, como en un barrido.
 
 ### Una estrategia puede terminar su backtest antes
 
@@ -246,6 +255,13 @@ detiene ahí el backtest: no se lee el dato posterior a ese punto, a `onDetach` 
 lo que la estrategia leyó. Su `state.completed` es el número de puntos de datos que recibió la estrategia, por debajo de `state.size`: una ejecución que
 acaba así no es parcial ni fallida. Un backtest lee un solo instrumento, así que quitarlo termina la ejecución. Una estrategia que nunca hace `detach`
 lee todo el rango, como antes. Una estrategia para un pump y su dump puede tomar su beneficio, hacer `detach` y costarle a un backtest solo lo que leyó.
+
+Un `detach` no retira una orden que la estrategia dejó en el mercado: una venta colocada en el mismo
+dato que el `detach`, o una orden que un emulador hace aterrizar en un punto posterior, se sigue ejecutando, y la
+ejecución sigue leyendo, solo para el mercado, hasta que no quede nada pendiente. A la estrategia no se le dan esos
+puntos y no cuentan en `state.completed`. Lo que una ejecución deja abierto al final de sus datos (una posición, una
+orden aún en reposo) se notifica con el aviso `strategy.left-open-at-end`; no se ejecuta nada que los datos no
+ejecutaran.
 
 ### Cuerpo de la petición
 
@@ -313,6 +329,7 @@ un bucle de sondeo debe fijarse en `200` más `state.status`, no en "ya no es 20
 | `hostName`, `iops`, `strategyId`, `instrument` | siempre presentes. `strategyId` aquí es el **id de contexto de ejecución** (`strategy:<user>:<strategyId>`) — toma el segmento tras los últimos dos puntos para recuperar el id con el que compilaste |
 | `pnlTotal`, `pnlTotalPercent`, `totalTrades`, `winRate`, `sharpeRatio`, `sortinoRatio`, `cagr`, `maxDrawdown`, `maxDrawdownPercent` | métricas de rendimiento — presentes en cuanto la estrategia emite al menos una operación |
 | `equityCurve` | [`EquityCurveResult`](equity_curves) — presente bajo la misma condición que las métricas de rendimiento |
+| `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que operó la ejecución, con todos los valores por defecto rellenados. Ausente cuando la petición no nombró ninguno |
 | `params` | las propiedades de estrategia con las que se ejecutó esta ejecución, devueltas tal como se enviaron. Ausente cuando la petición no llevaba ninguna — su presencia es lo que distingue una ejecución parametrizada de una con los valores por defecto declarados |
 | `notices` | diagnósticos que emitió el motor, cada uno `{level, code, message, provenance: execute}`. **Su ausencia significa que no se emitió nada** — la única superficie donde el silencio es una respuesta real. También se emiten en ejecuciones fallidas o abortadas, y esas son las que más merece la pena leer: una ejecución sin operaciones a menudo explica aquí por qué |
 | `noticesTruncated` | cuántos avisos se descartaron por encima del límite de 50; ausente cuando no hubo ninguno |

@@ -3,7 +3,7 @@ title: Ejecución en vivo
 description: Ejecuta una estrategia de forma continua contra un flujo de mercado en vivo — recibe sus señales y actualiza parámetros por WebSocket.
 order: 5.45
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 93b8076c98cfbb780a45e013df14725d5584d283
+upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/live.md
 lastUpdated: '2026-12-06T22:50:12Z'
 ---
@@ -435,6 +435,7 @@ fuente ya adjuntada por ti.
 | `source` | Obligatorio. La misma entrada que toma `sources` al arrancar, comprobada igual: exchange, segmento y tipo, y sus instrumentos (una fuente `dex` es exactamente una pool). Consulta [Fuentes](#sources). |
 | `warmFrom` | Opcional. Cuántos segundos del flujo anteriores al adjuntado ve primero la estrategia, de `0` a `3600`, [como al arrancar](#warming-up-warmfrom) pero solo para esta fuente. Si se omite, el mismo valor por defecto que al arrancar. Una pool `dex` adjuntada a una ejecución que ya lee otra se lee desde ahora: `0`, u omitirlo, son los únicos valores que admite (consulta [Varias pools en una ejecución](#several-pools-in-one-run)). |
 | `resolveInstrument` | Opcional, `true` por defecto; solo lo lee una pool `dex`. `true`: a la estrategia se le avisa de la fuente, con el par que llevan las velas de la pool, cuando la pool entrega su primera vela, y antes de esa vela. `false`: se le avisa enseguida, con un instrumento provisional hecho con la dirección de la pool y `<exchange>:<segmento>`. Consulta [El instrumento de una pool](#the-instrument-of-a-pool). Una fuente `cex` acepta el campo y lo ignora. |
+| `emulator` | Opcional. Cómo ejecuta sus órdenes la cuenta paper de los instrumentos de esta fuente: `{kind, params}`, el mismo objeto que [`paper.emulator`](live_paper#execution-emulator). Solo para una ejecución arrancada con `paper.accounts: instrument` (una cuenta tiene un solo emulador, así que con las cuentas compartidas por moneda de cotización es el de `paper`); si no, `400`. Prevalece sobre el de la ejecución para estos instrumentos; omitido, la cuenta toma el de la ejecución. Se devuelve con la `source`. |
 | `ref` | Opcional. Una cadena tuya, de hasta 64 caracteres. Enviar el mismo `ref` a la misma ejecución devuelve el adjuntado que ya hizo en lugar de hacer otro, así que una petición reintentada, o una alerta que llega dos veces, es segura. Enviar una fuente que la ejecución ya tiene adjuntada, o está adjuntando, devuelve también ese adjuntado, sea cual sea su `ref`. |
 
 **Toda fuente adjuntada a la vez a una ejecución está en el mismo mercado**: el mismo exchange para un `cex`, la misma
@@ -536,7 +537,7 @@ Java](/docs/strategies/java/strategy_coding#a-strategy-that-leaves-a-source)).
 
 | Estado | Cuándo |
 |---|---|
-| `400` | El cuerpo: sin `source`, un `warmFrom` fuera de `0` a `3600`, un `ref` de más de 64 caracteres, un `resolveInstrument` que no es `true` ni `false`; o una fuente que un arranque rechazaría, con los mismos mensajes (una mal formada, una pool que no es una sola dirección, un tipo que la estrategia no puede consumir, un segmento sin datos en vivo); o un `warmFrom` por encima de `0` para una pool `dex` adjuntada a una ejecución que ya lee otra. o un instrumento comodín (`*`, o un par con `*` en un lado) en una ejecución arrancada con `paper.accounts: instrument`, en todos los planes (esa ejecución abre una cuenta por cada instrumento que lee, así que hay que nombrarlos: adjunta uno a uno, o una lista). |
+| `400` | El cuerpo: sin `source`, un `warmFrom` fuera de `0` a `3600`, un `ref` de más de 64 caracteres, un `resolveInstrument` que no es `true` ni `false`, un `emulator` que la ejecución no puede aceptar (sin `paper`, cuentas compartidas por moneda de cotización, un tipo o parámetro desconocido); o una fuente que un arranque rechazaría, con los mismos mensajes (una mal formada, una pool que no es una sola dirección, un tipo que la estrategia no puede consumir, un segmento sin datos en vivo); o un `warmFrom` por encima de `0` para una pool `dex` adjuntada a una ejecución que ya lee otra. o un instrumento comodín (`*`, o un par con `*` en un lado) en una ejecución arrancada con `paper.accounts: instrument`, en todos los planes (esa ejecución abre una cuenta por cada instrumento que lee, así que hay que nombrarlos: adjunta uno a uno, o una lista). |
 | `402` | Un instrumento comodín en un plan que no lo incluye. |
 | `404` | No existe esa ejecución, o no es tuya; en un quitado, no existe ese adjuntado. |
 | `409` | La ejecución no está corriendo, o la fuente está en otro mercado distinto de los ya adjuntados. |

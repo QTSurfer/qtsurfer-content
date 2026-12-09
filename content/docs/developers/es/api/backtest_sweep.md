@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 93b8076c98cfbb780a45e013df14725d5584d283
+upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-08T23:18:46Z'
 ---
@@ -99,9 +99,9 @@ Se aplica de forma idéntica a todos los ensayos del barrido.
 #### Emulador de ejecución
 
 Sin `emulator`, una orden se ejecuta al precio de la señal y paga las comisiones de arriba, sea cual sea su tamaño. Con él eliges
-cómo se ejecutan las órdenes. Un emulador se aplica a todos los ensayos del barrido, walk-forward incluido. `execute` y el paper
-trading en vivo no lo aceptan, así que una fila de un barrido así no se puede reproducir con `execute`: pide al barrido las curvas
-que necesites ([`equityCurve`](equity_curves#sweeps-select-retain-and-fetch-curves)).
+cómo se ejecutan las órdenes. Un emulador se aplica a todos los ensayos del barrido, walk-forward incluido. [`execute`](backtest_execute#executing-a-backtest)
+acepta el mismo objeto en su `baseConfig`, así que una fila de un barrido así se reproduce enviándolo de nuevo. Una ejecución en vivo
+lo acepta en su bloque [`paper`](live_paper#execution-emulator).
 
 | `kind` | Para | Ejecuta |
 |---|---|---|

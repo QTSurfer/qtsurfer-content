@@ -5,7 +5,7 @@ order: 5.45
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/live.md
-lastUpdated: '2026-12-06T22:50:12Z'
+lastUpdated: '2026-12-09T17:08:28Z'
 ---
 
 Run a strategy continuously against a live market feed, watch its signals as they happen, and

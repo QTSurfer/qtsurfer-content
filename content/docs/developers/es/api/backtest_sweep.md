@@ -5,7 +5,7 @@ order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
 upstreamPath: docs/backtest_sweep.md
-lastUpdated: '2026-12-08T23:18:46Z'
+lastUpdated: '2026-12-09T17:08:28Z'
 ---
 
 Ejecuta una estrategia sobre una cuadrícula de parámetros en lugar de un único conjunto fijo de

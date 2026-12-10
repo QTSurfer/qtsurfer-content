@@ -5,7 +5,7 @@ order: 4
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
 upstreamPath: skills/qtsurfer-java-strategy/references/patterns.md
-lastUpdated: '2026-12-01T15:46:52Z'
+lastUpdated: '2026-12-10T18:34:35Z'
 ---
 
 Proven patterns extracted from production and backtested legacy strategies.

@@ -5,7 +5,7 @@ order: 11
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/laboratory.md
-lastUpdated: '2026-12-01T15:46:52Z'
+lastUpdated: '2026-12-10T18:34:35Z'
 ---
 
 El Laboratorio de QTSurfer ejecuta un fichero `.qtscript` en el navegador, sobre los datos de mercado que la persona ha cargado, y muestra

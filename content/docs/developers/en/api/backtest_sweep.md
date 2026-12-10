@@ -3,7 +3,7 @@ title: Parameter sweeps
 description: Run parameter grids, rank trials, and validate results with walk-forward folds.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 525b9a0742d554cecfd4e5f481826cc618bebc38
+upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-09T17:08:28Z'
 ---
@@ -134,7 +134,7 @@ The result carries `emulator` with every default filled in; sending it back repe
 | Parameter | Default | Meaning |
 |---|---|---|
 | `pool` | — (required) | `pumpCurve` (pump.fun's bonding curve), `pumpSwap`, or `constantProduct` |
-| `landing` | `worstOfNext` | where an order fills: the next bar's high for a buy and low for a sell; `nextOpen`, `nextClose`; or `immediate`, at the signal price |
+| `landing` | `nextClose` in a sweep and in `/execute`; `worstOfNext` in a paper run | where an order fills: the close of the next bar; `worstOfNext`, the next bar's high for a buy and low for a sell, the worst price the next bar offered; `nextOpen`; or `immediate`, at the signal price. Name it to choose another; the emulator returned with the result carries the value that ran |
 | `maxSlippagePct` | no limit | an order whose average price is worse than the signal's by more than this is refused and pays only the network fee |
 | `networkFee` | `0.000005` | fixed fee per order, in SOL |
 | `barPrice` | `average` | what a bar's close is: the average price of its last swap, or `spot` |

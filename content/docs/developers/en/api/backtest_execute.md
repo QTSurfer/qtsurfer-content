@@ -3,7 +3,7 @@ title: Backtests
 description: Prepare historical data, execute a strategy, poll its result, and inspect its equity curve.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
+upstreamCommit: 525b9a0742d554cecfd4e5f481826cc618bebc38
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-09T17:08:28Z'
 ---
@@ -255,6 +255,10 @@ goes on reading, for the venue only, until nothing is pending. The strategy is n
 and they do not count in `state.completed`. Whatever a run leaves open at the end of its data (a
 position, an order still resting) is reported as the notice `strategy.left-open-at-end`; nothing is
 filled that the data did not fill.
+
+The orders the simulated venue refused (an `amm` buy at a price the pool does not admit, for one) are reported as the notice
+`strategy.orders-refused`, with how many and why. A run whose only entry was refused would otherwise read like one that chose not to
+trade.
 
 ### Request body
 

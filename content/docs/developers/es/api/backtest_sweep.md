@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
+upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-09T17:08:28Z'
 ---
@@ -133,7 +133,7 @@ El resultado trae `emulator` con todos los valores predeterminados rellenados; e
 | Parámetro | Por defecto | Significado |
 |---|---|---|
 | `pool` | — (obligatorio) | `pumpCurve` (la curva de bonding de pump.fun), `pumpSwap` o `constantProduct` |
-| `landing` | `worstOfNext` | dónde se ejecuta una orden: el máximo de la barra siguiente para una compra y el mínimo para una venta; `nextOpen`, `nextClose`; o `immediate`, al precio de la señal |
+| `landing` | `nextClose` en un barrido y en `/execute`; `worstOfNext` en una ejecución paper | dónde se ejecuta una orden: el cierre de la barra siguiente; `worstOfNext`, el máximo de la barra siguiente para una compra y el mínimo para una venta, el peor precio que ofreció la barra siguiente; `nextOpen`; o `immediate`, al precio de la señal. Nómbralo para elegir otro; el emulador devuelto con el resultado lleva el valor con el que se ejecutó |
 | `maxSlippagePct` | sin límite | una orden cuyo precio medio sea peor que el de la señal en más de esto se rechaza y solo paga la comisión de red |
 | `networkFee` | `0.000005` | comisión fija por orden, en SOL |
 | `barPrice` | `average` | qué es el cierre de una barra: el precio medio de su último intercambio, o `spot` |
@@ -271,6 +271,7 @@ fallida, reintentándose, o aún sin empezar.
 | `deflatedSharpe` | probabilidad de que el Sharpe de esta ejecución refleje una ventaja real y no la mejor tirada entre todos los vectores probados. `> ~0,95` sobrevive a la corrección por pruebas múltiples; `≤ 0,5` es indistinguible del mejor de un montón de lanzamientos de moneda. **Ausente, no cero**, cuando el estadístico no es calculable de forma significativa: una ejecución abortada, un barrido con demasiado pocos ensayos para establecer dispersión alguna, menos de 3 retornos por periodo, o una serie de retornos degenerada (casi constante) |
 | `params`, `sharpe`, `sortino`, `pnl`, `pnlPct`, `cagr`, `maxDdPct`, `trades`, `winRate` | los resultados propios del ensayo |
 | `belowTradeFloor`, `aborted`, `runtimeMs` | |
+| `refusedOrders` | solo cuando el mercado simulado rechazó órdenes en esta ejecución: un `{reason, count, firstDetail}` por motivo. Un ensayo sin operaciones y sin `refusedOrders` decidió no operar; con él, sus órdenes se rechazaron (una compra [`amm`](#execution-emulator) a un precio que la pool no admite, por ejemplo) |
 | `equityCurve` | presente cuando este ensayo completado tiene una curva retenida. Puede llevar solo una URL, o una URL más los puntos en línea; para distinguirlo mira `points`/`equities`, no la presencia del objeto o de la URL. Consulta [Curvas de equity](equity_curves#sweeps-select-retain-and-fetch-curves) |
 
 ### Ejemplo

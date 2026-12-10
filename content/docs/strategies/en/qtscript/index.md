@@ -3,7 +3,7 @@ title: QTScript (beta)
 description: A compact language for writing strategies — every section, windows, what's in scope, and how it compiles the same as Java.
 order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: c8f08ad73777b05e0a48960f9336115071f7741e
+upstreamCommit: 525b9a0742d554cecfd4e5f481826cc618bebc38
 upstreamPath: docs/qtscript.md
 lastUpdated: '2026-12-01T11:47:31Z'
 ---
@@ -453,7 +453,25 @@ Your Java, plus what is already in scope — nothing needs importing:
 | `store` | the per-instrument state shared by every window of that instrument |
 | `$globalStore` | the strategy's own state, for what belongs to no single instrument — [see below](#the-global-store-globalstore) |
 | `emitBuy(price)`, `emitSell(price)`, `emitInfo(key, values…)`, `emitSignal(signal)` | signal emission |
+| `createBuySignal(price)`, `createSellSignal(price)` | a signal to configure before you emit it — [see below](#configuring-an-order-before-emitting-it) |
+| `BuySignal`, `SellSignal`, `MarketHintSignal`, `OrderKind` | the types of those signals and of their order kind (`OrderKind.limit`, `OrderKind.market`), in scope without an import |
 | every `param` | readable by its name |
+
+### Configuring an order before emitting it
+
+`emitBuy(price)` and `emitSell(price)` send a market order. To send a limit order, or to arm a protective stop with the
+entry, create the signal, set its options and pass it to `emitSignal` exactly once:
+
+```
+BuySignal buy = createBuySignal(close * 0.995);
+buy.setOrderKind(OrderKind.limit);
+buy.setStopPrice(close * 0.97);
+emitSignal(buy);
+```
+
+The options are the ones of the Java strategy API, listed in
+[Customizing buy and sell signals](/docs/strategies/java/strategy_coding#customizing-buy-and-sell-signals), and the signal types and
+`OrderKind` need no import.
 
 A position flag in the store, emitting on the crossing only once:
 

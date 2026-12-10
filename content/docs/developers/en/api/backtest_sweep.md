@@ -3,7 +3,7 @@ title: Parameter sweeps
 description: Run parameter grids, rank trials, and validate results with walk-forward folds.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
+upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-09T17:08:28Z'
 ---
@@ -134,7 +134,7 @@ The result carries `emulator` with every default filled in; sending it back repe
 | Parameter | Default | Meaning |
 |---|---|---|
 | `pool` | — (required) | `pumpCurve` (pump.fun's bonding curve), `pumpSwap`, or `constantProduct` |
-| `landing` | `worstOfNext` | where an order fills: the next bar's high for a buy and low for a sell; `nextOpen`, `nextClose`; or `immediate`, at the signal price |
+| `landing` | `nextClose` in a sweep and in `/execute`; `worstOfNext` in a paper run | where an order fills: the close of the next bar; `worstOfNext`, the next bar's high for a buy and low for a sell, the worst price the next bar offered; `nextOpen`; or `immediate`, at the signal price. Name it to choose another; the emulator returned with the result carries the value that ran |
 | `maxSlippagePct` | no limit | an order whose average price is worse than the signal's by more than this is refused and pays only the network fee |
 | `networkFee` | `0.000005` | fixed fee per order, in SOL |
 | `barPrice` | `average` | what a bar's close is: the average price of its last swap, or `spot` |
@@ -268,6 +268,7 @@ retrying, or not yet started.
 | `deflatedSharpe` | probability this run's Sharpe reflects real edge rather than the best draw among however many vectors were tried. `> ~0.95` survives the multiple-testing correction; `≤ 0.5` is indistinguishable from the best of a pile of coin flips. **Absent, not zero**, where the statistic isn't meaningfully computable: an aborted run, a sweep with too few trials to establish any dispersion, fewer than 3 period returns, or a degenerate (near-constant) return series |
 | `params`, `sharpe`, `sortino`, `pnl`, `pnlPct`, `cagr`, `maxDdPct`, `trades`, `winRate` | the trial's own results |
 | `belowTradeFloor`, `aborted`, `runtimeMs` | |
+| `refusedOrders` | only when the simulated venue refused orders in this run: one `{reason, count, firstDetail}` per reason. A trial with no trades and no `refusedOrders` chose not to trade; with it, its orders were refused (an [`amm`](#execution-emulator) buy at a price the pool does not admit, for one) |
 | `equityCurve` | present when this completed trial has a retained curve. It may contain a URL alone or a URL plus inline points; inspect `points`/`equities`, not object or URL presence, to tell. See [Equity curves](equity_curves#sweeps-select-retain-and-fetch-curves) |
 
 ### Example

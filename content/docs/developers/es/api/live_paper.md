@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
+upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-09T17:08:28Z'
 ---
@@ -111,7 +111,7 @@ amable para una pool DEX, donde el tamaño de una orden mueve el precio que obti
   nombraste se devuelve con todos los valores por defecto rellenados (`auto` con un `venue`, como el
   tipo que eligió) y `feeLeg` como `QUOTE` para una pool.
 - El parámetro `landing` de `amm` dice cuándo se ejecuta una orden: `immediate`, el predeterminado de
-  la elección hecha sin emulador, al momento; `worstOfNext`, el predeterminado de `amm`, en el siguiente
+  la elección hecha sin emulador, al momento; `worstOfNext`, el predeterminado de `amm` en una ejecución paper (un barrido y `/execute` usan por defecto `nextClose`), en el siguiente
   dato, así que una ejecución aparece una barra después de la señal. Una orden que espera se pierde si
   la estrategia hace `detach` antes de que se ejecute, o si los datos se acaban antes. Una orden que la
   pool rechaza (su precio supera `maxSlippagePct`, o la curva se ha graduado) no se notifica: no hay

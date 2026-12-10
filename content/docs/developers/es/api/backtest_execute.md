@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
+upstreamCommit: 525b9a0742d554cecfd4e5f481826cc618bebc38
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-09T17:08:28Z'
 ---
@@ -262,6 +262,10 @@ ejecución sigue leyendo, solo para el mercado, hasta que no quede nada pendient
 puntos y no cuentan en `state.completed`. Lo que una ejecución deja abierto al final de sus datos (una posición, una
 orden aún en reposo) se notifica con el aviso `strategy.left-open-at-end`; no se ejecuta nada que los datos no
 ejecutaran.
+
+Las órdenes que rechazó el mercado simulado (una compra `amm` a un precio que la pool no admite, por ejemplo) se notifican con el aviso
+`strategy.orders-refused`, con cuántas y por qué. Una ejecución cuya única entrada se rechazó parecería, si no, una que decidió no
+operar.
 
 ### Cuerpo de la petición
 

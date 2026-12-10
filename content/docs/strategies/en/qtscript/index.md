@@ -5,7 +5,7 @@ order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 525b9a0742d554cecfd4e5f481826cc618bebc38
 upstreamPath: docs/qtscript.md
-lastUpdated: '2026-12-01T11:47:31Z'
+lastUpdated: '2026-12-10T18:20:53Z'
 ---
 
 QTScript is a compact way to write a strategy: you keep the part that is yours — indicators, windows,

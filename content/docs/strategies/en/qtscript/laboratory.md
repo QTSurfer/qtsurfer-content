@@ -3,7 +3,7 @@ title: QTScript in the Laboratory
 description: What a QTScript file can use when it runs in the browser, and what does not apply there.
 order: 11
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
+upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/laboratory.md
 lastUpdated: '2026-12-01T15:46:52Z'
 ---

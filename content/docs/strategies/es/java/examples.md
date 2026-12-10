@@ -4,7 +4,7 @@ description: Usa estrategias Java completas que muestran el ciclo de vida admiti
 order: 5
 lastUpdated: '2026-12-01T15:46:52Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
+upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
 upstreamPath: skills/qtsurfer-java-strategy/references/examples.md
 ---
 

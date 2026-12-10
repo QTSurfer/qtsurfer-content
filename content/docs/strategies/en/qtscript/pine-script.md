@@ -90,7 +90,7 @@ where Pine Script tracks it for you.
 | `ta.crossover(a, b)` | `prev < b && actual >= b` in a window on `a` |
 | `strategy.entry("long", strategy.long)` | `emitBuy(close)` |
 | `strategy.close("long")` | `emitSell(close)` |
-| `strategy.entry(..., limit = price)` | a built signal with `MarketHintSignal.OrderKind.limit`, see [below](#orders-beyond-market) |
+| `strategy.entry(..., limit = price)` | a built signal with `OrderKind.limit`, see [below](#orders-beyond-market) |
 | `strategy.exit(..., stop = price)` | `setStopPrice(price)` on the entry signal |
 | `strategy.exit(..., trail_points = ..., trail_offset = ...)` | `setTrailPercent(percent)` on the entry signal |
 | `default_qty_type = strategy.percent_of_equity` | `percentAmountToLock` of the run, or `emitBuy(price, sizePercent)`, see [Sizing](/docs/strategies/qtscript#sizing) |
@@ -112,7 +112,7 @@ setup:
     if (close > actual && !store.is("long")) {
       store.set("long");
       BuySignal buy = createBuySignal(close * 0.995);
-      buy.setOrderKind(MarketHintSignal.OrderKind.limit);
+      buy.setOrderKind(OrderKind.limit);
       buy.setStopPrice(close * 0.97);
       emitSignal(buy);
     }

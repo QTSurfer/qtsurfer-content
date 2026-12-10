@@ -119,7 +119,7 @@ setup:
   }
 ```
 
-The options a signal takes (limit orders, fixed, stop-limit and trailing stops, flags such as `GTC` or `IOC`, partial
+The guide covers this in [Configuring an order before emitting it](/docs/strategies/qtscript#configuring-an-order-before-emitting-it). The options a signal takes (limit orders, fixed, stop-limit and trailing stops, flags such as `GTC` or `IOC`, partial
 sells) are listed in [Customizing buy and sell signals](/docs/strategies/java/strategy_coding#customizing-buy-and-sell-signals).
 An order that rests, such as a limit or a stop, is filled against the data that follows it, in a backtest as in a sweep.
 

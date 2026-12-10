@@ -4,7 +4,7 @@ description: Construye estrategias QTSurfer con indicadores, window listeners, e
 order: 2
 lastUpdated: '2026-12-01T15:46:52Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
+upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
 ---
 
@@ -706,6 +706,40 @@ compilar con un error de método inexistente, no en tiempo de ejecución:
 | `emitBuy(price)` / `emitSell(price)`                         | Solo dentro de un window listener (`AbstractWindowListener.onChange`, ver más abajo) — ahí el instrumento es implícito    |
 | `emitBuy(price, sizePercent)` / `emitSell(price, sizePercent)` | Lo mismo, con el tamaño de la entrada, o de la parte de la posición que cierra la venta (consulta [Dimensionado](#sizing)) |
 | `emitSignal(signal)`                                         | Señal personalizada (`BuySignal`, `SellSignal`, `InfoStrategySignal`), en cualquiera de los dos contextos                 |
+
+### Configurar una orden antes de emitirla
+
+Los atajos `emitBuy(price)` y `emitSell(price)` envían una orden a mercado y solo aceptan un precio. Para configurar una
+orden, crea su señal, fija las opciones y emítela una sola vez. Dentro de un listener de ventana la señal se crea con
+`createBuySignal(price)` / `createSellSignal(price)`; a nivel de la clase de estrategia, con `createBuySignal(instrument,
+price)`:
+
+```java
+import com.wualabs.qtsurfer.engine.exchange.trade.OrderFlag;
+import com.wualabs.qtsurfer.engine.strategy.event.signal.BuySignal;
+import com.wualabs.qtsurfer.engine.strategy.event.signal.MarketHintSignal.OrderKind;
+
+BuySignal compra = createBuySignal(price);
+compra.setOrderKind(OrderKind.limit);
+compra.setMaxTries(3);
+compra.setFlags(OrderFlag.GTC);
+compra.setStopPrice(price * 0.97);
+emitSignal(compra);
+```
+
+| Método | Significado |
+|--------|---------|
+| `setOrderKind(OrderKind.market)` / `setOrderKind(OrderKind.limit)` | a mercado (el predeterminado) o límite al `price` de la señal |
+| `setMaxTries(n)` | intentos de una compra límite; `n` debe ser positivo |
+| `setFlags(flags...)` | flags de orden como `FOK`, `IOC`, `GTC`; el soporte depende del mercado |
+| `setSellPercent(percent)` | porcentaje de la posición que se cierra; para la ejecución con varios largos, `100` por defecto |
+| `setStopPrice(price)`, `setStopLimitPrice(price)` | stop de protección fijo que se arma cuando se ejecuta la entrada, y su precio límite opcional |
+| `setTrailPercent(percent)` | stop de protección dinámico, como porcentaje desde el extremo favorable alcanzado |
+| `setStopCondition(condition)` | predicado en vivo que habilita un stop gestionado por el motor |
+
+Expresa el riesgo de protección en la señal de entrada con `setStopPrice` o `setTrailPercent`; no emitas una orden stop
+suelta. Un cuerpo QTScript escribe el mismo código con `BuySignal`, `SellSignal`, `MarketHintSignal` y `OrderKind` ya
+disponibles, así que allí no hace falta import (consulta la skill `qtsurfer-qtscript-strategy`).
 
 ### Señales de datos / analítica — `InfoStrategySignal`
 

@@ -3,7 +3,7 @@ title: QTScript en el Laboratorio
 description: Qué puede usar un fichero QTScript cuando corre en el navegador, y qué no se aplica allí.
 order: 11
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 8fedb0c17c01477d5c0813757d8b527ee199084d
+upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/laboratory.md
 lastUpdated: '2026-12-01T15:46:52Z'
 ---

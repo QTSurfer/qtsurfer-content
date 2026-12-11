@@ -7,7 +7,7 @@ lastUpdated: '2026-11-12T18:10:40Z'
 
 In the QTSurfer catalogues, the averages are `sma`, `ema`, `wma`, `tema`, `hma`, `mma`, `kama`, `dema`, `alma`, `frama`, `leastSquaresMovingAverage` and `mcGinleyDynamic`: averages of the last prices that smooth the price and follow it with a delay. They differ in how they weight the prices, and in how much delay they accept.
 
-- [SMA](/docs/indicators/averages/sma): the mean of the last `N` prices, in the engine's discrete mode by default.
+- [SMA](/docs/indicators/averages/sma): the mean of the last `N` prices, moving with every price or, on request, renewed once per block.
 - [EMA](/docs/indicators/averages/ema): the exponential average, with weights that fall geometrically.
 - [WMA](/docs/indicators/averages/wma): the weights of the last `N` prices fall in a straight line.
 - [TEMA](/docs/indicators/averages/tema): three exponential averages combined to cut the lag.

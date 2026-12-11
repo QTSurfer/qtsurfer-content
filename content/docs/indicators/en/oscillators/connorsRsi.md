@@ -37,7 +37,7 @@ setup:
   connorsRsi(3, 2, 100)
 ```
 
-`connorsRsi(3, 2, 100)` registers `crsi3_2_100`. `connorsRsi("crsi", 3, 2, 100, true)` takes the simple averages of the default RSI instead of Wilder's: on the real series of the chart its values are about 11 points away on average, and up to about 50. In Java the class is `ConnorsRsiRTIndicator`, in `com.wualabs.qtsurfer.engine.indicators.momentum.pro`, and a group takes it with `indicators.add("crsi3_2_100", new ConnorsRsiRTIndicator(3, 2, 100))`.
+`connorsRsi(3, 2, 100)` registers `crsi3_2_100`. `connorsRsi("crsi", 3, 2, 100, true)` takes Cutler's simple averages instead of Wilder's: on the real series of the chart its values are about 11 points away on average, and up to about 50. In Java the class is `ConnorsRsiRTIndicator`, in `com.wualabs.qtsurfer.engine.indicators.momentum.pro`, and a group takes it with `indicators.add("crsi3_2_100", new ConnorsRsiRTIndicator(3, 2, 100))`.
 
 The three periods are parameters, so a [parameter sweep](/learn/articles/parameter-sweep) can explore them, and [walk-forward analysis](/learn/articles/walk-forward-analysis) tells you whether what it found holds outside the sample, which is the defence against [overfitting](/learn/articles/overfitting).
 

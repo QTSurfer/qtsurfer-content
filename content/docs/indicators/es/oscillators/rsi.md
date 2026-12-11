@@ -10,7 +10,7 @@ al alza y cuánto a la baja, y lo expresa como un número entre 0 y 100. J. Well
 convención, por encima de 70 se lee como sobrecompra y por debajo de 30 como sobreventa: el precio ha subido, o bajado,
 más de lo habitual para ese periodo.
 
-Pruébalo en una serie. Cambia el periodo, los dos niveles y el suavizado, y mira cómo siguen la línea, las flechas y el
+Pruébalo en una serie. Cambia el periodo y los dos niveles, y mira cómo siguen la línea, las flechas y el
 recuento. Las flechas marcan dónde el RSI vuelve a situarse por encima del nivel de sobreventa (al alza) y por debajo
 del de sobrecompra (a la baja).
 
@@ -39,15 +39,15 @@ La forma de llevar las dos medias es la única elección que cambia la línea.
 
 - **El suavizado de Wilder** actualiza las dos medias con cada precio nuevo: conserva `(N − 1) / N` de la media anterior
   y suma `1 / N` del cambio nuevo. Es el RSI de los programas de gráficos y de TA-Lib: una línea continua que reacciona
-  un poco en cada barra.
-- **Las medias simples** son el valor por defecto del motor, la variante que suele llamarse RSI de Cutler. El motor las
-  renueva una vez por periodo de `N` actualizaciones, así que la línea mantiene su valor durante `N` actualizaciones y
-  luego da un salto: una escalera. Por eso el gráfico ofrece las dos.
+  un poco en cada barra. Es el valor por defecto del motor, y la línea del gráfico.
+- **Las medias simples** de los últimos `N` cambios dan la variante que suele llamarse RSI de Cutler. También se mueve
+  con cada precio, y olvida un cambio en cuanto sale de la ventana, donde el suavizado de Wilder conserva una parte que
+  se va apagando.
 
-Elige «Suavizado de Wilder» y «Media de Cutler (por defecto del motor)» en el gráfico para ver la diferencia sobre la
-misma serie. En una estrategia se elige con el segundo argumento de la llamada: `rsi(14)` es el valor por defecto del
-motor y `rsi(14, false)` es el suavizado de Wilder, tanto en QTScript como en Java (`.rsi(14)` y `.rsi(14, false)` en el
-builder).
+En una estrategia se elige con el segundo argumento de la llamada: `rsi(14)` es el suavizado de Wilder y
+`rsi(14, true)` el de Cutler, tanto en QTScript como en Java (`.rsi(14)` y `.rsi(14, true)` en el builder). Los motores
+anteriores a `1.0.0-alpha.44` usan por defecto las medias de Cutler renovadas una vez por periodo, una línea que avanza
+a saltos, así que una estrategia que quiere el de Wilder en cualquier motor escribe `rsi(14, false)`.
 
 ## Cómo leerlo
 
@@ -58,8 +58,7 @@ builder).
   70 mucho tiempo mientras el precio sigue subiendo, y lo mismo por debajo de 30 en una caída. Por eso suele usarse como
   señal de vuelta a la media en mercados laterales, o junto con un filtro de tendencia.
 - **Las flechas marcan la vuelta, no el extremo.** Muestran el momento en que el RSI sale de la zona, que es lo que suele
-  leer quien opera reversiones. Con las medias por defecto del motor suele haber menos flechas que con el suavizado de
-  Wilder, porque la línea se mueve con menos frecuencia.
+  leer quien opera reversiones.
 - **La divergencia.** Un máximo nuevo del precio que el RSI no confirma lo leen algunos como una pérdida de impulso. Es
   una lectura discrecional, y el gráfico no la marca.
 
@@ -98,8 +97,8 @@ fuera de la muestra, que es la defensa frente al [sobreajuste](/learn/articles/o
 
 ## Relacionado
 
-- [SMA](/docs/indicators/averages/sma) y [MMA](/docs/indicators/averages/mma): las medias que hay bajo el RSI por defecto del motor y
-  bajo el suavizado de Wilder.
+- [SMA](/docs/indicators/averages/sma) y [MMA](/docs/indicators/averages/mma): las medias que hay bajo el RSI de Cutler y bajo el
+  suavizado de Wilder.
 - [RSI estocástico](/docs/indicators/oscillators/stochRsi): dónde está el RSI dentro de su propio rango reciente.
 - [Cruce de EMA](/learn/articles/ema-crossover): la contrapartida de seguimiento de tendencia, con su propio gráfico.
 - [Indicadores de QTScript](/docs/strategies/qtscript/indicators) e [indicadores de Java](/docs/strategies/java/indicators):

@@ -20,7 +20,7 @@ Las series son muestras, sintéticas y reales de criptomonedas. Sirven para ver 
 EMA = EMA anterior + α × (precio − EMA anterior)
 ```
 
-El motor arranca la media en el primer precio y la actualiza con cada precio, así que es una línea continua, a diferencia de la media simple discreta. El último precio pesa `α`: cerca de un 9,5 % con `N = 20`. El motor la da por lista tras `N` actualizaciones, y el gráfico dibuja desde ahí.
+El motor arranca la media en el primer precio y la actualiza con cada precio, así que es una línea continua, como la media simple móvil y a diferencia de su modo discreto. El último precio pesa `α`: cerca de un 9,5 % con `N = 20`. El motor la da por lista tras `N` actualizaciones, y el gráfico dibuja desde ahí.
 
 ## Cómo leerla
 

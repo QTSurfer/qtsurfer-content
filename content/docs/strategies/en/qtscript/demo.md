@@ -79,8 +79,9 @@ It buys when the RSI comes back above `rsiLow` after being under it, and sells w
 being over it. A window gives `prev` and `actual`, so the crossing is a comparison of the two; the `"long"` mark keeps it
 from buying twice.
 
-`rsi(14, false)` is the RSI with Wilder's smoothing, which moves on every bar. A plain `rsi(14)` is built on simple
-averages over blocks of 14 updates, the builder's default, so its value holds for a block and moves in steps.
+`rsi(14, false)` is the RSI with Wilder's smoothing, which moves on every bar, the same as a plain `rsi(14)` on the
+platform. The flag is written because engines before `1.0.0-alpha.44` default to simple averages over blocks of 14
+updates, whose value holds for a block and moves in steps.
 
 <div data-qts-demo data-sample="btcusdt-1h" data-params="rsiLow:10..45,rsiHigh:55..90" data-levels="rsiLow,rsiHigh">
 

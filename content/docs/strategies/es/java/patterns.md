@@ -4,7 +4,7 @@ description: Aplica filtros, salidas, transiciones de estado y cálculos a nivel
 order: 4
 lastUpdated: '2026-12-10T18:34:35Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
+upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
 upstreamPath: skills/qtsurfer-java-strategy/references/patterns.md
 ---
 

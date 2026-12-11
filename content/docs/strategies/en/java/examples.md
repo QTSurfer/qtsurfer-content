@@ -3,7 +3,7 @@ title: Strategy examples
 description: Use complete Java strategies that demonstrate the supported lifecycle.
 order: 5
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
+upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
 upstreamPath: skills/qtsurfer-java-strategy/references/examples.md
 lastUpdated: '2026-12-10T18:34:35Z'
 ---

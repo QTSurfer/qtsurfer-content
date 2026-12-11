@@ -3,7 +3,7 @@ title: QTScript en el Laboratorio
 description: Qué puede usar un fichero QTScript cuando corre en el navegador, y qué no se aplica allí.
 order: 11
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
+upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/laboratory.md
 lastUpdated: '2026-12-10T18:34:35Z'
 ---
@@ -52,6 +52,13 @@ permisivo que la plataforma con el store. Las conversiones numéricas, como `(in
   `(Double) store.getState("p", 0.0)` es una `ClassCastException`;
 - un contador leído como valor: `(Integer) store.getState("bars", 0)` después de `store.inc("bars")` es una
   `ClassCastException`.
+
+## Valores por defecto que difieren
+
+El Laboratorio ejecuta su propia copia de los indicadores, que conserva los valores por defecto anteriores: `sma(n)` es
+la media discreta (por bloques) y `rsi(n)` es el RSI de Cutler sobre esas medias. La plataforma cambia los dos desde el
+motor `1.0.0-alpha.44`. Para tener la misma línea en los dos, pasa el `boolean`: `rsi(14, false)` es el RSI de Wilder en
+los dos, y `sma("s", 20, false)` es la media deslizante en los dos. `rsi(14, true)` no es lo mismo en los dos.
 
 ## Lo que no se aplica aquí
 

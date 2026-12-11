@@ -9,7 +9,7 @@ The **relative strength index** (RSI) measures how much of the recent price move
 reports it as a number between 0 and 100. J. Welles Wilder Jr. introduced it in 1978. By convention, above 70 is read as
 overbought and below 30 as oversold: the price has risen, or fallen, further than is usual for the period.
 
-Try it on a series below. Change the period, the two levels and the smoothing, and watch the line, the arrows and the
+Try it on a series below. Change the period and the two levels, and watch the line, the arrows and the
 count follow. The arrows mark where the RSI comes back above the oversold level (up) and back below the overbought level
 (down).
 
@@ -37,14 +37,14 @@ How the two averages are kept is the one choice that changes the line.
 
 - **Wilder's smoothing** updates both averages with every new price: it keeps `(N − 1) / N` of the previous average and
   adds `1 / N` of the new change. This is the RSI of charting packages and of TA-Lib: a continuous line that reacts a
-  little at every bar.
-- **Simple averages** are the engine's default, the variant often called Cutler's RSI. The engine renews them once per
-  period of `N` updates, so the line holds its value for `N` updates and then steps: a staircase. That is why the chart
-  offers both.
+  little at every bar. It is the engine's default, and the line of the chart.
+- **Simple averages** of the last `N` changes give the variant often called Cutler's RSI. It also moves with every
+  price, and it forgets a change once it leaves the window, where Wilder's smoothing keeps a fading part of it.
 
-Choose "Wilder's smoothing" and "Cutler's average (engine default)" in the chart to see the difference on the same
-series. In a strategy you choose with the second argument of the call: `rsi(14)` is the engine's default and
-`rsi(14, false)` is Wilder's smoothing, in QTScript and in Java alike (`.rsi(14)` and `.rsi(14, false)` on the builder).
+In a strategy you choose with the second argument of the call: `rsi(14)` is Wilder's smoothing and `rsi(14, true)` is
+Cutler's, in QTScript and in Java alike (`.rsi(14)` and `.rsi(14, true)` on the builder). Engines before
+`1.0.0-alpha.44` default to Cutler's averages renewed once per period, a line that moves in steps, so a strategy that
+wants Wilder's on any engine writes `rsi(14, false)`.
 
 ## Reading it
 
@@ -55,8 +55,7 @@ series. In a strategy you choose with the second argument of the call: `rsi(14)`
   price keeps rising, and the same below 30 in a fall. That is why it is usually used as a signal of return to the mean
   in ranging markets, or together with a trend filter.
 - **The arrows mark the way back, not the extreme.** They show the moment the RSI leaves the zone, which is what a
-  trader who trades reversions usually reads. With the engine's default averages there tend to be fewer arrows than with
-  Wilder's smoothing, because the line moves less often.
+  trader who trades reversions usually reads.
 - **Divergence.** A new price high that the RSI does not confirm is read by some as fading momentum. It is a
   discretionary reading, and the chart does not mark it.
 
@@ -95,8 +94,8 @@ sample, which is the defence against [overfitting](/learn/articles/overfitting).
 
 ## Related
 
-- [SMA](/docs/indicators/averages/sma) and [MMA](/docs/indicators/averages/mma): the averages under the engine's default RSI and
-  under Wilder's smoothing.
+- [SMA](/docs/indicators/averages/sma) and [MMA](/docs/indicators/averages/mma): the averages under Cutler's RSI and under
+  Wilder's smoothing.
 - [Stochastic RSI](/docs/indicators/oscillators/stochRsi): where the RSI sits in its own recent range.
 - [EMA crossover](/learn/articles/ema-crossover): the trend-following counterpart, with its own chart.
 - [QTScript indicators](/docs/strategies/qtscript/indicators) and [Java indicators](/docs/strategies/java/indicators):

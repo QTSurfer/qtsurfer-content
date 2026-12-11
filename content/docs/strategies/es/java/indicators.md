@@ -4,7 +4,7 @@ description: Configura, compón y amplía el pipeline de indicadores en tiempo r
 order: 3
 lastUpdated: '2026-12-10T18:34:35Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
+upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
 upstreamPath: skills/qtsurfer-java-strategy/references/indicators.md
 ---
 
@@ -28,12 +28,16 @@ más los parámetros, por ejemplo `rsi14`.
 ```java
 .sma(20)                               // SMA de 20 periodos → "sma20"
 .sma("s20", 20)                        // nombre personalizado
-.sma("s20", 20, false)                 // modo continuo (por defecto: discreto)
+.sma("s20", 20, true)                  // media discreta (por bloques); false = deslizante
 .sma("s20", "rsi14", 20)              // SMA de otro indicador
 .ema(9)                                // EMA de 9 periodos → "ema9"
 .ema("rapida", 9)
 .ema("rapida", "vol", 9)              // EMA del volumen
 ```
+
+Desde el motor `1.0.0-alpha.44` una SMA es la media deslizante salvo que se pida otra cosa, y también lo es la media de
+`volatility` y `percentVolatility`. Los motores anteriores usan por defecto la discreta, que solo se mueve al final de
+cada bloque de `periods` actualizaciones. Si una estrategia depende de una de ellas, pasa el `boolean`.
 
 ## Medias, estadística y volatilidad
 
@@ -60,9 +64,9 @@ ninguno de los dos tiene llamada en `Pro`.
 ## Osciladores y momento
 
 ```java
-.rsi(14)                               // RSI de Cutler → "rsi14"
-.rsi(14, false)                        // suavizado de Wilder
-.rsi("miRsi", 14, true)
+.rsi(14)                               // RSI de Wilder → "rsi14"
+.rsi(14, true)                         // RSI de Cutler (medias simples)
+.rsi("miRsi", 14, false)
 
 .cci(20)                               // → "cci20"
 .macd()                                // MACD 12/26 de la fuente del grupo → "macd"
@@ -72,6 +76,9 @@ ninguno de los dos tiene llamada en `Pro`.
 .bollinger("bb", 20, 2.0)             // → "bb", "bbUpper", "bbLower"
 .bollingerBandwidth("bb")             // % de anchura de una banda de Bollinger
 ```
+
+Desde el motor `1.0.0-alpha.44` `rsi(14)` es el RSI de Wilder. En motores anteriores es el RSI de Cutler sobre medias
+discretas (por bloques): pasa el `boolean` para decir cuál quiere la estrategia.
 
 ## Tasa de cambio y distancia
 

@@ -7,7 +7,7 @@ lastUpdated: '2026-11-12T18:10:40Z'
 
 En los catálogos de QTSurfer, las medias son `sma`, `ema`, `wma`, `tema`, `hma`, `mma`, `kama`, `dema`, `alma`, `frama`, `leastSquaresMovingAverage` y `mcGinleyDynamic`: medias de los últimos precios que suavizan el precio y lo siguen con retraso. Se diferencian en cómo pesan los precios y en cuánto retraso aceptan.
 
-- [SMA](/docs/indicators/averages/sma): la media de los últimos `N` precios, en el modo discreto del motor por defecto.
+- [SMA](/docs/indicators/averages/sma): la media de los últimos `N` precios, que se mueve con cada precio o, si se pide, se renueva una vez por bloque.
 - [EMA](/docs/indicators/averages/ema): la media exponencial, con pesos que caen de forma geométrica.
 - [WMA](/docs/indicators/averages/wma): los pesos de los últimos `N` precios caen en línea recta.
 - [TEMA](/docs/indicators/averages/tema): tres medias exponenciales combinadas para recortar el retraso.

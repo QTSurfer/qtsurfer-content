@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
+upstreamCommit: ba99b5d4c406fe41173414fd663b233536fff4ed
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-10T18:20:53Z'
 ---
@@ -187,7 +187,9 @@ curl -X POST "https://api.qtsurfer.net/v1/backtest/binance/ticker/executeSweep/$
 ```
 
 `queued: false` significa que ya existía un barrido idéntico y esta llamada no encoló un
-duplicado — las peticiones de preparación y ejecución son idempotentes, indexadas por su cuerpo.
+duplicado — las peticiones de preparación y ejecución son idempotentes, indexadas por su cuerpo. El
+`sweepId` también depende del motor: tras una actualización del motor el mismo cuerpo es un barrido
+nuevo, que se calcula de nuevo.
 
 Errores: `400` especificación inválida, un `type` que aún no se puede barrer (`funding`), o la
 cuadrícula expandida excede el límite del servidor ·

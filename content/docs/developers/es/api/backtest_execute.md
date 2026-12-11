@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 525b9a0742d554cecfd4e5f481826cc618bebc38
+upstreamCommit: ba99b5d4c406fe41173414fd663b233536fff4ed
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-10T18:20:53Z'
 ---
@@ -206,8 +206,8 @@ Ejecuta la estrategia identificada por `strategyId` sobre los datos de `prepareJ
 instrumento y el rango de fechas se recuperan del job de preparación, no se vuelven a enviar.
 Funciona igual para una preparación respaldada por un conjunto de datos. El mismo
 `(prepareJobId, strategyId, storeSignals, equityCurve, baseConfig, params)` → el mismo `jobId`
-(idempotente) — una petición que omite `equityCurve`, `baseConfig` o `params` deduplica exactamente
-igual que antes de que esos campos existieran. Dos vectores de `params` distintos sobre la misma
+(idempotente) mientras la plataforma lo calcula con el mismo motor; tras una actualización del motor
+es un job nuevo, que se calcula de nuevo. Dos vectores de `params` distintos sobre la misma
 preparación son dos jobs distintos, y `9` y `9.0` son el mismo.
 
 **Un backtest corre sobre un instrumento**: el que nombró la preparación, o el propio del conjunto de datos. La

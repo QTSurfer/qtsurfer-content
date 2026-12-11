@@ -3,7 +3,7 @@ title: Parameter sweeps
 description: Run parameter grids, rank trials, and validate results with walk-forward folds.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
+upstreamCommit: ba99b5d4c406fe41173414fd663b233536fff4ed
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-10T18:20:53Z'
 ---
@@ -187,7 +187,8 @@ curl -X POST "https://api.qtsurfer.net/v1/backtest/binance/ticker/executeSweep/$
 ```
 
 `queued: false` means an identical sweep already existed and this call did not enqueue a
-duplicate — prepare and execute requests are idempotent, keyed on their body.
+duplicate — prepare and execute requests are idempotent, keyed on their body. The `sweepId` depends
+on the engine too: after an engine upgrade the same body is a new sweep, computed again.
 
 Errors: `400` invalid spec, a `type` that can't be swept yet (`funding`), or the expanded grid
 exceeds the server limit · `404` `requestId`

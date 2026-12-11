@@ -3,7 +3,7 @@ title: QTScript in the Laboratory
 description: What a QTScript file can use when it runs in the browser, and what does not apply there.
 order: 11
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
+upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/laboratory.md
 lastUpdated: '2026-12-10T18:34:35Z'
 ---
@@ -52,6 +52,13 @@ lenient than the platform with the store. Numeric casts, such as `(int) d`, it r
   `(Double) store.getState("p", 0.0)` is a `ClassCastException`;
 - a counter read as a value: `(Integer) store.getState("bars", 0)` after `store.inc("bars")` is a
   `ClassCastException`.
+
+## Defaults that differ
+
+The Laboratory runs its own copy of the indicators, which still has the earlier defaults: `sma(n)` is the discrete
+(block) average and `rsi(n)` is Cutler's RSI over those averages. The platform changes both from engine
+`1.0.0-alpha.44`. For the same line on both, pass the flag: `rsi(14, false)` is Wilder's RSI on both, and
+`sma("s", 20, false)` is the sliding average on both. `rsi(14, true)` is not the same on both.
 
 ## What does not apply here
 

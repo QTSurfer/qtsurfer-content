@@ -1,6 +1,6 @@
 ---
 title: "Volatilidad porcentual"
-description: "Cómo la volatilidad porcentual da el cambio porcentual absoluto medio entre precios consecutivos sobre un bloque de N cambios, y cómo usarla en una estrategia de QTSurfer."
+description: "Cómo la volatilidad porcentual da el cambio porcentual absoluto medio entre precios consecutivos sobre los últimos N cambios, y cómo usarla en una estrategia de QTSurfer."
 order: 4.5
 lastUpdated: '2026-11-12T00:02:30Z'
 ---
@@ -17,10 +17,10 @@ Las series son muestras, sintéticas y reales de criptomonedas. Sirven para ver 
 
 ```text
 cambio = 100 × |precio − precio anterior| / precio anterior
-volatilidad porcentual = la media de `cambio` sobre un bloque de N cambios
+volatilidad porcentual = la media de `cambio` sobre los últimos N cambios
 ```
 
-El motor pasa cada cambio a una media simple, y la de por defecto es la discreta de la página de la [SMA](/docs/indicators/averages/sma): el valor es la media del último bloque completo de `N` cambios, renovada una vez por bloque, así que la línea es una escalera que da un salto cada `N` actualizaciones. Está lista tras `N` cambios, que es la actualización número `N + 1`.
+El motor pasa cada cambio a una media simple, la móvil de la página de la [SMA](/docs/indicators/averages/sma): el valor es la media de los últimos `N` cambios, y se mueve con cada actualización. Está lista tras `N` cambios, que es la actualización número `N + 1`. Los motores anteriores a `1.0.0-alpha.44` toman en su lugar la media discreta, la del último bloque completo, renovada una vez por bloque.
 
 ## Cómo leerla
 

@@ -3,7 +3,7 @@ title: Indicadores de QTScript
 description: Todos los indicadores que puede llamar una estrategia QTScript, pro incluidos, agrupados por tipo.
 order: 8
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
+upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/indicators.md
 lastUpdated: '2026-12-10T18:34:35Z'
 ---
@@ -38,7 +38,7 @@ Todos los indicadores que puede llamar un fichero `.qtscript`, agrupados por tip
 
 | Nombre | Qué es                                 | Notas                                                                                                      |
 | ------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `sma`  | Media móvil simple                     | Discreta por defecto; `sma(String, int, boolean)` con `false` es el modo continuo                          |
+| `sma` | Media móvil simple | Deslizante por defecto; `sma(String, int, boolean)` con `true` es el modo discreto (por bloques). Los motores anteriores a `1.0.0-alpha.44` y [el Laboratorio](laboratory#defaults-that-differ) usan la discreta por defecto: pasa el `boolean` si importa |
 | `ema`  | Media móvil exponencial                |                                                                                                            |
 | `wma`  | Media móvil ponderada                  |                                                                                                            |
 | `tema` | Media móvil exponencial triple         |                                                                                                            |
@@ -50,7 +50,7 @@ Todos los indicadores que puede llamar un fichero `.qtscript`, agrupados por tip
 
 | Nombre     | Qué es                                       | Notas                                                                                          |
 | ---------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `rsi`      | Índice de fuerza relativa                    | El de Cutler por defecto; `rsi(int, boolean)` con `false` es el suavizado de Wilder            |
+| `rsi` | Índice de fuerza relativa | El de Wilder por defecto; `rsi(int, boolean)` con `true` es el de Cutler (medias simples). Los motores anteriores a `1.0.0-alpha.44` y [el Laboratorio](laboratory#defaults-that-differ) usan por defecto el de Cutler sobre medias discretas (por bloques): pasa el `boolean` si importa |
 | `stochRsi` | RSI estocástico                              | Entre 0 y 100; `stochRsi(14)` registra `stochRsi14`                                            |
 | `macd`     | Convergencia y divergencia de medias móviles | 12 y 26 por defecto; `macd()` registra `macd`; la última forma lo ejecuta sobre otro indicador |
 | `cci`      | Índice de canal de materias primas           | `cci(20)` registra `cci20`                                                                     |
@@ -70,7 +70,7 @@ Todos los indicadores que puede llamar un fichero `.qtscript`, agrupados por tip
 | `atr`               | Rango verdadero medio, con el suavizado de Wilder | **Lee barras completas: úsalo en una estrategia `kline`.** En una estrategia `ticker` sus valores no son los de la barra y no significan nada. `atr()` registra `atr14`. No existe `pro.atr` |
 | `stdDev`            | Desviación típica                                 |                                                                                                                                                                                              |
 | `variance`          | Varianza                                          |                                                                                                                                                                                              |
-| `volatility`        | Media de la frecuencia con que cambia el precio   | `volatility(5)` registra `vol5`                                                                                                                                                              |
+| `volatility` | Media de la frecuencia con que cambia el precio | `volatility(5)` registra `vol5`. La media es deslizante; discreta (por bloques) en motores anteriores a `1.0.0-alpha.44` |
 | `percentVolatility` | Lo mismo, como porcentaje                         | `percentVolatility(5)` registra `pvol5`                                                                                                                                                      |
 
 ## Distancia y cambio

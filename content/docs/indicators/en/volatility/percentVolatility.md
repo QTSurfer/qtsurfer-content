@@ -1,6 +1,6 @@
 ---
 title: "Percent volatility"
-description: "How the percent volatility gives the average absolute percent change between consecutive prices over a block of N changes, and how to use it in a QTSurfer strategy."
+description: "How the percent volatility gives the average absolute percent change between consecutive prices over the last N changes, and how to use it in a QTSurfer strategy."
 order: 4.5
 lastUpdated: '2026-11-12T00:02:30Z'
 ---
@@ -17,10 +17,10 @@ The series are samples, synthetic ones and real crypto ones. They show how the i
 
 ```text
 change = 100 × |price − previous price| / previous price
-percent volatility = the mean of `change` over a block of N changes
+percent volatility = the mean of `change` over the last N changes
 ```
 
-The engine feeds each change into a simple average, and its default one is the discrete one of the [SMA](/docs/indicators/averages/sma) page: the value is the mean of the last complete block of `N` changes, renewed once per block, so the line is a staircase that steps every `N` updates. It is ready after `N` changes, which is the update number `N + 1`.
+The engine feeds each change into a simple average, the moving one of the [SMA](/docs/indicators/averages/sma) page: the value is the mean of the last `N` changes, and it moves with every update. It is ready after `N` changes, which is the update number `N + 1`. Engines before `1.0.0-alpha.44` take the discrete average instead, the mean of the last complete block, renewed once per block.
 
 ## Reading it
 

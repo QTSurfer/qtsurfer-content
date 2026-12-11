@@ -20,7 +20,7 @@ The series are samples, synthetic ones and real crypto ones. They show how the i
 EMA = previous EMA + α × (price − previous EMA)
 ```
 
-The engine starts the average on the first price and updates it with every price, so it is a continuous line, unlike the discrete simple average. The latest price weighs `α`: about 9.5 % at `N = 20`. The engine reports it ready after `N` updates, and the chart draws from there.
+The engine starts the average on the first price and updates it with every price, so it is a continuous line, like the moving simple average and unlike its discrete mode. The latest price weighs `α`: about 9.5 % at `N = 20`. The engine reports it ready after `N` updates, and the chart draws from there.
 
 ## Reading it
 

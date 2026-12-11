@@ -79,9 +79,9 @@ Compra cuando el RSI vuelve por encima de `rsiBajo` después de estar por debajo
 `rsiAlto` después de estar por encima. Una ventana da `prev` y `actual`, así que el cruce es una comparación de los dos; la
 marca `"largo"` evita que compre dos veces.
 
-`rsi(14, false)` es el RSI con el suavizado de Wilder, que se mueve en cada barra. Un `rsi(14)` sin más se construye sobre
-medias simples por bloques de 14 actualizaciones, el valor por defecto del builder, así que su valor se mantiene durante un
-bloque y avanza a saltos.
+`rsi(14, false)` es el RSI con el suavizado de Wilder, que se mueve en cada barra, lo mismo que un `rsi(14)` sin más en la
+plataforma. El `false` se escribe porque los motores anteriores a `1.0.0-alpha.44` usan por defecto medias simples por
+bloques de 14 actualizaciones, cuyo valor se mantiene durante un bloque y avanza a saltos.
 
 <div data-qts-demo data-sample="btcusdt-1h" data-params="rsiBajo:10..45,rsiAlto:55..90" data-levels="rsiBajo,rsiAlto">
 

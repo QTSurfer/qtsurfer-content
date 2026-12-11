@@ -3,7 +3,7 @@ title: Java indicators
 description: Configure, compose, and extend the QTSurfer real-time indicator pipeline.
 order: 3
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2372b154f764f12b51725281b8a0a6f784136ca4
+upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
 upstreamPath: skills/qtsurfer-java-strategy/references/indicators.md
 lastUpdated: '2026-12-10T18:34:35Z'
 ---
@@ -27,12 +27,16 @@ Default indicator name (when `name` is omitted) is the method name + parameters,
 ```java
 .sma(20)                               // 20-period SMA → "sma20"
 .sma("s20", 20)                        // custom name
-.sma("s20", 20, false)                 // continuous mode (default: discrete)
+.sma("s20", 20, true)                  // discrete (block) average; false = sliding
 .sma("s20", "rsi14", 20)              // SMA of another indicator
 .ema(9)                                // 9-period EMA → "ema9"
 .ema("fast", 9)
 .ema("fast", "vol", 9)                // EMA of volume
 ```
+
+Since engine `1.0.0-alpha.44` an SMA is the sliding average unless asked otherwise, and so is the average inside
+`volatility` and `percentVolatility`. Earlier engines default to the discrete one, which only moves at the end of each
+block of `periods` updates. If a strategy depends on one of them, pass the flag.
 
 ## Averages, statistics and volatility
 
@@ -58,9 +62,9 @@ the bar's and mean nothing. `wma` and `atr` are builder methods; there is no `Pr
 ## Oscillators & momentum
 
 ```java
-.rsi(14)                               // Cutler's RSI → "rsi14"
-.rsi(14, false)                        // Wilder's smoothing
-.rsi("myRsi", 14, true)
+.rsi(14)                               // Wilder's RSI → "rsi14"
+.rsi(14, true)                         // Cutler's RSI (simple averages)
+.rsi("myRsi", 14, false)
 
 .cci(20)                               // → "cci20"
 .macd()                                // MACD 12/26 of the group's source → "macd"
@@ -70,6 +74,9 @@ the bar's and mean nothing. `wma` and `atr` are builder methods; there is no `Pr
 .bollinger("bb", 20, 2.0)             // → "bb", "bbUpper", "bbLower"
 .bollingerBandwidth("bb")             // % width of a Bollinger band
 ```
+
+Since engine `1.0.0-alpha.44` `rsi(14)` is Wilder's RSI. On earlier engines it is Cutler's RSI over discrete (block)
+averages: pass the flag to say which one the strategy means.
 
 ## Rate of change & distance
 

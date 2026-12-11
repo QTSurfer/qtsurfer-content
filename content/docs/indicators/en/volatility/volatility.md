@@ -17,15 +17,15 @@ The series are samples, synthetic ones and real crypto ones. They show how the i
 
 ```text
 changed = 1 if the price differs from the previous one, 0 if it is the same
-volatility = 100 × (the mean of `changed` over a block of N updates)
+volatility = 100 × (the mean of `changed` over the last N updates)
 ```
 
-Each update after the first feeds a 1 or a 0 into a simple average, and the engine's default one is the discrete one of the [SMA](/docs/indicators/averages/sma) page: the value is the mean of the last complete block of `N` updates, renewed once per block, so the line is a staircase. It is ready after `N` changes, which is the update number `N + 1`.
+Each update after the first feeds a 1 or a 0 into a simple average, the moving one of the [SMA](/docs/indicators/averages/sma) page: the value is the mean of the last `N` of them, and it moves with every update. It is ready after `N` changes, which is the update number `N + 1`. Engines before `1.0.0-alpha.44` take the discrete average instead, the mean of the last complete block, renewed once per block.
 
 ## Reading it
 
 - **It reads 100 as long as the price changes at every update.** That is almost everywhere on the real series of the chart: a close is rarely the same as the one before.
-- **It falls where a price repeats**, as on the ticker samples, where a repeated price pulls the block it falls in below 100. It tells how often the price changes, not by how much.
+- **It falls where a price repeats**, as on the ticker samples, where a repeated price pulls the `N` updates that include it below 100. It tells how often the price changes, not by how much.
 - **For how much the price moves, use another one:** the [percent volatility](/docs/indicators/volatility/percentVolatility), the [standard deviation](/docs/indicators/volatility/stdDev) or the [ATR](/docs/indicators/volatility/atr).
 
 ## In a strategy
@@ -44,5 +44,5 @@ sample, which is the defence against [overfitting](/learn/articles/overfitting).
 ## Related
 
 - [Percent volatility](/docs/indicators/volatility/percentVolatility): the average size of the changes, in percent.
-- [Simple moving average](/docs/indicators/averages/sma): the discrete average it feeds.
+- [Simple moving average](/docs/indicators/averages/sma): the average it feeds.
 - [QTScript indicators](/docs/strategies/qtscript/indicators) and [Java indicators](/docs/strategies/java/indicators): every indicator a strategy can call, with its forms and the names it registers.

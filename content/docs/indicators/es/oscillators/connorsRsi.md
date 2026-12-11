@@ -37,7 +37,7 @@ setup:
   connorsRsi(3, 2, 100)
 ```
 
-`connorsRsi(3, 2, 100)` registra `crsi3_2_100`. `connorsRsi("crsi", 3, 2, 100, true)` toma las medias simples del RSI por defecto en lugar de las de Wilder: en las series reales del gráfico sus valores se alejan unos 11 puntos de media, y hasta unos 50. En Java la clase es `ConnorsRsiRTIndicator`, en `com.wualabs.qtsurfer.engine.indicators.momentum.pro`, y un grupo la recibe con `indicators.add("crsi3_2_100", new ConnorsRsiRTIndicator(3, 2, 100))`.
+`connorsRsi(3, 2, 100)` registra `crsi3_2_100`. `connorsRsi("crsi", 3, 2, 100, true)` toma las medias simples de Cutler en lugar de las de Wilder. En Java la clase es `ConnorsRsiRTIndicator`, en `com.wualabs.qtsurfer.engine.indicators.momentum.pro`, y un grupo la recibe con `indicators.add("crsi3_2_100", new ConnorsRsiRTIndicator(3, 2, 100))`.
 
 Los tres periodos son parámetros, así que un [barrido de parámetros](/learn/articles/parameter-sweep) puede explorarlos, y el [análisis walk-forward](/learn/articles/walk-forward-analysis) te dice si lo que encontró se sostiene fuera de la muestra, que es la defensa frente al [sobreajuste](/learn/articles/overfitting).
 

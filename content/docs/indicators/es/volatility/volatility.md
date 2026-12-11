@@ -2,7 +2,7 @@
 title: "Volatilidad (frecuencia de cambio)"
 description: "Cómo el indicador de volatilidad da la proporción de actualizaciones recientes en las que cambió el precio, por qué marca 100 casi siempre sobre velas, y cómo usarlo en una estrategia de QTSurfer."
 order: 4.4
-lastUpdated: '2026-11-17T14:36:56Z'
+lastUpdated: '2026-12-11T16:14:22Z'
 ---
 
 La **volatilidad** de los catálogos de QTSurfer no es la estadística. Es el porcentaje de las últimas actualizaciones en las que cambió el precio: dice con qué frecuencia se mueve el precio, no cuánto.

@@ -2,7 +2,7 @@
 title: Prueba QTScript en el navegador
 description: Tres estrategias QTScript que puedes ejecutar aquí, en tu navegador, sobre series de muestra, y cambiar sus parámetros para ver qué hace cada una.
 order: 7.5
-lastUpdated: '2026-11-29T23:06:07Z'
+lastUpdated: '2026-12-11T16:14:22Z'
 ---
 
 Las estrategias de esta página se ejecutan en tu navegador. El código de cada bloque lo compila el compilador de QTScript

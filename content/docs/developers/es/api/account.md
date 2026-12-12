@@ -3,7 +3,7 @@ title: Cuenta
 description: Consulta los límites de tu plan y tu uso de almacenamiento en vivo frente a ellos.
 order: 5.8
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ac92099f232c881003b2723558c9abe595b1ecaf
+upstreamCommit: 30018775dfbedde74b9333f488a05723ef59c7f1
 upstreamPath: docs/account.md
 lastUpdated: '2026-12-06T22:50:12Z'
 ---
@@ -43,6 +43,7 @@ curl https://api.qtsurfer.net/v1/account \
   "maxConcurrentImports": 1,
   "maxDatasets": 3,
   "maxCollections": 2,
+  "listingDelaySeconds": 3600,
   "maxDatasetBytes": 52428800,
   "maxTotalStorageBytes": 104857600,
   "_links": {
@@ -66,6 +67,7 @@ curl https://api.qtsurfer.net/v1/account \
 | `maxConcurrentImports` | número máximo de [importaciones de conjuntos de datos](datasets#importing-a-dataset-instead-of-uploading-one) que tu cuenta puede tener en curso a la vez, en cola o en ejecución, sean del histórico de un exchange o de una pool. Una importación nueva por encima de ese número se rechaza con `429` hasta que termine una |
 | `maxDatasets` | número máximo de [conjuntos de datos](datasets) activos que permite tu plan |
 | `maxCollections` | número máximo de [colecciones de conjuntos de datos](datasets#collections) que tu plan te deja conservar. Una nueva por encima de él se rechaza con `429`, `reason: PLAN_LIMIT`. Consulta [Colecciones por plan](datasets#collections-by-plan) |
+| `listingDelaySeconds` | antigüedad, en segundos, que debe tener un [evento de listados de un exchange](exchange_listings) para que tu plan lo muestre; `0` lo muestra al momento. Consulta [El retraso de tu plan](exchange_listings#the-delay-of-your-plan) |
 | `maxDatasetBytes` | tamaño máximo, en bytes, de una sola versión de un conjunto de datos **tal como se almacena** (los `bytes` de su versión lista: para una subida CSV, el fichero convertido, no el que subes). Consulta [Límites de tamaño](datasets#size-limits) |
 | `maxLiveInstrumentsPerRun` | número máximo de instrumentos que una ejecución en vivo puede leer a la vez en tu plan. Arrancar o adjuntar por encima se rechaza, con un mensaje que dice el número. Ausente cuando tu plan no fija tope |
 | `maxTotalStorageBytes` | almacenamiento combinado máximo, en bytes, entre todos los conjuntos de datos, señales de ejecución de estrategia y estrategias registradas de tu cuenta — ver abajo |

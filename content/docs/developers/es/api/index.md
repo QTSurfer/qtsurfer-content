@@ -2,7 +2,7 @@
 title: API de QTSurfer
 description: Consulta la referencia REST, las guías de implementación y el repositorio fuente.
 order: 5
-lastUpdated: '2026-11-19T23:58:57Z'
+lastUpdated: '2026-12-12T12:57:10Z'
 ---
 
 La referencia interactiva de la API contiene el contrato OpenAPI completo, incluidos los esquemas de

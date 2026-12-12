@@ -5,7 +5,7 @@ order: 5.8
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 30018775dfbedde74b9333f488a05723ef59c7f1
 upstreamPath: docs/account.md
-lastUpdated: '2026-12-06T22:50:12Z'
+lastUpdated: '2026-12-12T12:57:10Z'
 ---
 
 All account routes require a bearer JWT obtained from [authentication](auth).

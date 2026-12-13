@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ba99b5d4c406fe41173414fd663b233536fff4ed
+upstreamCommit: da9d00ab2d2846dac3d2db3f01c51fdccdef9606
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-11T17:16:09Z'
 ---
@@ -261,7 +261,7 @@ fallida, reintentándose, o aún sin empezar.
 | `retrying` | unidades cuyo último intento tuvo un error transitorio y están en cola para reintentar — todavía no es un fallo |
 | `notStarted` | unidades que no han reportado nada; si persiste junto a un `stalledSeconds` en aumento, merece investigarse |
 | `stalledSeconds` | segundos desde que algo avanzó por última vez; omitido en un barrido terminado |
-| `etaSeconds` | segundos restantes aproximados; conservador (2–5× de largo) cuando parte del barrido pasó tiempo esperando para reintentar. Omitido, nunca `0`, cuando no se puede calcular |
+| `etaSeconds` | segundos restantes aproximados. Es una estimación, no una cuenta atrás: puede quedarse corta además de larga, sobre todo en su primera cifra y en los últimos segundos, y larga cuando parte del barrido pasó tiempo esperando para reintentar. Omitido, nunca `0`, cuando no se puede calcular |
 
 #### Filas de la clasificación — `SweepRunRow`
 

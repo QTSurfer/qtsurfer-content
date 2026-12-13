@@ -3,7 +3,7 @@ title: Parameter sweeps
 description: Run parameter grids, rank trials, and validate results with walk-forward folds.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ba99b5d4c406fe41173414fd663b233536fff4ed
+upstreamCommit: da9d00ab2d2846dac3d2db3f01c51fdccdef9606
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-11T17:16:09Z'
 ---
@@ -257,7 +257,7 @@ retrying, or not yet started.
 | `retrying` | units whose last attempt hit a transient error and are queued to retry — not a failure yet |
 | `notStarted` | units that haven't reported anything; persistent alongside a rising `stalledSeconds` is worth investigating |
 | `stalledSeconds` | seconds since anything last advanced; omitted on a finished sweep |
-| `etaSeconds` | rough seconds remaining; runs conservative (2–5× long) when part of the sweep spent time waiting to retry. Omitted, never `0`, when it can't be computed |
+| `etaSeconds` | rough seconds remaining. An estimate, not a countdown: it can be short as well as long, most of all on its first figure and in the last seconds, and long when part of the sweep spent time waiting to retry. Omitted, never `0`, when it can't be computed |
 
 #### Leaderboard rows — `SweepRunRow`
 

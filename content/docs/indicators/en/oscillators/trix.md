@@ -22,12 +22,12 @@ EMA3 = EMA(EMA2)
 TRIX = 100 × (EMA3 − previous EMA3) / previous EMA3        the three over the same period
 ```
 
-The three averages start on their first input. The first value is on update `N`, and it reads 0 there; the chart draws from there.
+The three averages start on their first input. The first value is on update `3 × (N − 1) + 2`, 44 with period 15: once the three averages have their values, and the triple one a previous value to compare with. The chart draws from there.
 
 ## Reading it
 
 - **It is the rate of the triple average, in percent per bar.** A price that rises 1 % every bar reads 1.00 once the averages have caught up.
-- **The zero line is the triple average stopping.** Above it the average rises, below it falls. On the real series of the chart, at period 15, it is positive on 32 % to 52 % of the bars, and it goes from −1.02 to 0.76 on the daily BTC/USDT.
+- **The zero line is the triple average stopping.** Above it the average rises, below it falls. On the real series of the chart, at period 15, it is positive on 35 % to 58 % of the bars, and it goes from −0.80 to 0.76 on the daily BTC/USDT.
 - **It is slow.** Three smoothings in a row make it turn well after the price has turned.
 
 ## In a strategy

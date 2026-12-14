@@ -22,12 +22,12 @@ double = EMA(single, emaPeriod)
 MASS   = Σ (single / double) over the last sumPeriod bars
 ```
 
-The defaults are 25 and 9. A ratio with a double average of 0 counts as 1. The first value is on update `sumPeriod`, and the chart draws from there.
+The defaults are 25 and 9. A ratio with a double average of 0 counts as 1. The first value is on update `2 × (emaPeriod − 1) + sumPeriod`, 41 with the defaults, once the double average has its values and the sum a full window of ratios. The chart draws from there.
 
 ## Reading it
 
 - **With a steady range it reads the sum period.** A constant range gives a ratio of 1 on every bar and a reading of 25 at the defaults; the index moves above 25 when the range widens and below when it narrows.
-- **The usual signal is the bulge.** Dorsey's reversal bulge is a rise above 27 followed by a fall below 26.5. On the real series of the chart the index is above 27 on 9 % to 17 % of the bars, and it goes from 20 to 31.
+- **The usual signal is the bulge.** Dorsey's reversal bulge is a rise above 27 followed by a fall below 26.5. On the real series of the chart the index is above 27 on 5 % to 16 % of the bars, and it goes from 20 to 31.
 - **It does not say which way the reversal goes**, only that the range has been widening.
 
 ## In a strategy

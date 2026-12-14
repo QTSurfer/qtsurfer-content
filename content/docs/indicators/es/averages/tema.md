@@ -22,7 +22,7 @@ EMA3 = EMA(EMA2)
 TEMA = 3 × EMA1 − 3 × EMA2 + EMA3        las tres con el mismo periodo
 ```
 
-Cada media suaviza la anterior y va un poco más por detrás, y la combinación cancela ese retraso. El motor arranca cada una de las tres en su primera entrada, así que las primeras barras de la línea arrastran ese arranque. Da la TEMA por lista tras `N` actualizaciones, y el gráfico dibuja desde ahí.
+Cada media suaviza la anterior y va un poco más por detrás, y la combinación cancela ese retraso. El motor arranca cada una de las tres en su primera entrada, y da la TEMA por lista cuando las tres tienen sus valores: en la actualización `3 × (N − 1) + 1`, la 58 con periodo 20. El gráfico dibuja desde ahí.
 
 ## Cómo leerla
 

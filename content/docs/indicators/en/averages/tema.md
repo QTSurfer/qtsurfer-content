@@ -22,7 +22,7 @@ EMA3 = EMA(EMA2)
 TEMA = 3 × EMA1 − 3 × EMA2 + EMA3        the three over the same period
 ```
 
-Each average smooths the one before it and trails it a little more, and the combination cancels that delay. The engine starts each of the three on its first input, so the first bars of the line carry that start. It reports the TEMA ready after `N` updates, and the chart draws from there.
+Each average smooths the one before it and trails it a little more, and the combination cancels that delay. The engine starts each of the three on its first input, and reports the TEMA ready once the three have their values: on update `3 × (N − 1) + 1`, 58 with period 20. The chart draws from there.
 
 ## Reading it
 

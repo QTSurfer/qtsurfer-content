@@ -1,7 +1,7 @@
 ---
 title: Backtest execution model
 description: The mental model behind the backtest API — the three identities a run depends on, what each lifecycle stage guarantees, how polling and idempotency work, and what a result contains.
-order: 5.8
+order: 5.85
 lastUpdated: '2026-10-24T14:57:08Z'
 ---
 
@@ -36,8 +36,8 @@ compile ──► validate ──┐
 prepare ──► poll ──────┘
 ```
 
-1. **Compile** turns Java source into a registered strategy and returns its declared properties.
-   It answers one question only: is this valid Java.
+1. **Compile** turns Java or QTScript source into a registered strategy and returns its declared
+   properties. It answers one question only: is this valid code.
 2. **Validate** instantiates the compiled class against a bounded synthetic series and records a
    verdict. It is optional but cheap, and it catches wiring faults before they cost a real run.
 3. **Prepare** loads a historical window into a session and reports its **coverage**: the share of

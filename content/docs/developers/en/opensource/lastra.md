@@ -43,7 +43,7 @@ segment on demand. See [Market data](/docs/developers/api/market_data) for the r
 ```bash
 curl --fail --remote-name \
   "https://api.qtsurfer.net/v1/exchange/binance/tickers/BTC/USDT?hour=2026-01-15T10" \
-  -H "Authorization: Bearer $QTSURFER_JWT"
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 Use a recent `hour`: the one above is only an example, and the sections below read a

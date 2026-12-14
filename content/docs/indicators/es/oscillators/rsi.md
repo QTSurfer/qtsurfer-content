@@ -75,20 +75,20 @@ mercado que no se mueve, así que asegúrate de que un flujo plano no pueda alca
 ```
 strategy "RSI reversion"
 
-param rsiLow  = 30  "Oversold"
-param rsiHigh = 70  "Overbought"
+param rsiBajo  = 30  "Sobrevendido"
+param rsiAlto = 70  "Sobrecomprado"
 
 instruments */usdt
 
 setup:
   rsi(14, false) window m1 {
-    if (actual < rsiLow)  emitBuy(price);
-    if (actual > rsiHigh) emitSell(price);
+    if (actual < rsiBajo)  emitBuy(price);
+    if (actual > rsiAlto) emitSell(price);
   }
 ```
 
 Es el ejemplo de QTScript de la [visión general de Estrategias](/docs/strategies), con el suavizado de Wilder. Emite una
-compra cuando el RSI está por debajo de `rsiLow` y una venta cuando está por encima de `rsiHigh`, cada vez que se cierra
+compra cuando el RSI está por debajo de `rsiBajo` y una venta cuando está por encima de `rsiAlto`, cada vez que se cierra
 la ventana. Ilustra la sintaxis; no es una recomendación.
 
 El periodo y los dos niveles son parámetros, así que un [barrido de parámetros](/learn/articles/parameter-sweep) puede

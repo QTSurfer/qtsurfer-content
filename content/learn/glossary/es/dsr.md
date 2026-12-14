@@ -4,12 +4,16 @@ description: Medida de confianza para un ratio de Sharpe ajustada por pruebas m√
 order: 7
 kind: glossary
 termId: dsr
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T18:29:00Z'
 aliases:
   - DSR
   - Sharpe deflactado
   - ratio de Sharpe deflactado
 links:
+  - label: El ratio de Sharpe en profundidad
+    href: /learn/articles/sharpe-ratio
+  - label: Sobreajuste
+    href: /learn/articles/overfitting
   - label: Ratio de Sharpe
     href: /learn/glossary/sharpe-ratio
   - label: Barrido de par√°metros

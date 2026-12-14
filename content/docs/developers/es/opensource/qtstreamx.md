@@ -125,7 +125,7 @@ dos pools del mismo par nunca chocan.
 Una biblioteca de descubrimiento y una herramienta de línea de comandos recorren las fábricas de
 Uniswap y producen descriptores de pool tipados, acotados por una cabecera de bloque segura, listas de
 tokens permitidos y límites de resultados. Nunca clasifican las pools ni te suscriben a los
-resultados. Para una captura pequeña y duradera, la misma herramienta escribe en un archivo CSV las
+resultados. Para una captura pequeña y duradera, la misma herramienta escribe en un fichero CSV las
 operaciones confirmadas de una pool, con puntos de control que sobreviven a un reinicio.
 
 La integración es de solo lectura de datos de mercado: no enruta órdenes, no firma transacciones ni
@@ -135,7 +135,7 @@ gestiona liquidez.
 
 - [Código abierto](/docs/developers/opensource) — todos los proyectos de código abierto de QTSurfer,
   con enlaces.
-- [Lastra](/docs/developers/opensource/lastra) — el formato de archivo en el que la plataforma sirve
+- [Lastra](/docs/developers/opensource/lastra) — el formato de fichero en el que la plataforma sirve
   los datos de mercado.
 - [Ejecución en vivo](/docs/developers/api/live) — ejecutar una estrategia sobre un flujo en vivo,
   incluida una pool de Uniswap.

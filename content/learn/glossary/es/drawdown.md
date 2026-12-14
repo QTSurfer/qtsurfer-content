@@ -4,14 +4,18 @@ description: Descenso del valor de una cartera o estrategia desde un máximo ant
 order: 4
 kind: glossary
 termId: drawdown
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T16:10:49Z'
 aliases:
   - drawdowns
   - drawdown máximo
   - máxima caída
 links:
+  - label: El drawdown en profundidad
+    href: /learn/articles/drawdown
   - label: Curva de equity
     href: /learn/glossary/equity-curve
+  - label: Drawdown en Wikipedia (en inglés)
+    href: https://en.wikipedia.org/wiki/Drawdown_(economics)
 ---
 
 Un drawdown mide la caída desde un máximo anterior del valor de una cuenta o estrategia. Permanece

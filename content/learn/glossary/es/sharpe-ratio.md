@@ -4,12 +4,14 @@ description: Medida de rentabilidad ajustada al riesgo basada en el exceso de re
 order: 6
 kind: glossary
 termId: sharpe-ratio
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T18:29:00Z'
 aliases:
   - Sharpe
   - ratio de Sharpe
   - rentabilidad ajustada al riesgo
 links:
+  - label: El ratio de Sharpe en profundidad
+    href: /learn/articles/sharpe-ratio
   - label: Backtesting
     href: /learn/articles/backtesting
   - label: Ratio de Sharpe en Wikipedia

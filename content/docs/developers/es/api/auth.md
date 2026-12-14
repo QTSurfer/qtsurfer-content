@@ -3,7 +3,7 @@ title: Autenticación y alcances
 description: Cambia tu clave de API por un token y consulta qué permiten los alcances de tu clave.
 order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 8fd7c0742c8940b7643f4e899aef9e51a1cd2ade
+upstreamCommit: bb5ebd8b4401300ee8be60ca65044adc27965904
 upstreamPath: docs/auth.md
 lastUpdated: '2026-12-01T21:33:34Z'
 ---

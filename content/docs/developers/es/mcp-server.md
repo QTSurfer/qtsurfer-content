@@ -147,7 +147,7 @@ docker run -i --rm -e QTSURFER_APIKEY \
 > list_instruments exchangeId=binance
 > submit_backtest exchangeId=binance instrument=BTC/USDT from=2026-05-10 to=2026-05-16 strategyCode=<Java source>
 > get_job_status jobId=<id>
-> submit_sweep exchangeId=binance instrument=BTC/USDT from=2026-01-01 to=2026-03-31 params={"rsiPeriod":{"from":7,"to":28,"step":1}}
+> submit_sweep exchangeId=binance instrument=BTC/USDT from=2026-01-01 to=2026-03-31 strategyCode=<Java source> params={"rsiPeriod":{"from":7,"to":28,"step":1}}
 > get_sweep_status sweepId=<id>
 > get_sweep_sensitivity sweepId=<id>
 ```

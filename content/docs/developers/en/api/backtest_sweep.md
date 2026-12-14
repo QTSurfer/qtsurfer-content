@@ -5,7 +5,7 @@ order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: da9d00ab2d2846dac3d2db3f01c51fdccdef9606
 upstreamPath: docs/backtest_sweep.md
-lastUpdated: '2026-12-11T17:16:09Z'
+lastUpdated: '2026-12-14T00:18:39Z'
 ---
 
 Run a strategy across a parameter grid instead of one fixed set of values, poll a ranked

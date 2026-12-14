@@ -21,7 +21,7 @@ rango = 100 × (el número de los últimos N rendimientos estrictamente menores 
 CRSI  = (RSI(precio, 3) + RSI(racha, 2) + rango) / 3        los dos RSI con el suavizado de Wilder
 ```
 
-`N` es el periodo del rango, 100 por defecto. Un rendimiento igual al último no cuenta como menor, así que cuando todos los rendimientos son iguales el rango es 0. Los dos RSI suavizan con las medias de Wilder, como los define Connors, y no con las medias simples del [RSI](/docs/indicators/oscillators/rsi) por defecto del motor. El primer valor llega en la actualización `N + 1`, la 101 con los valores por defecto, y el gráfico dibuja desde ahí; antes la línea lee 0.
+`N` es el periodo del rango, 100 por defecto. Un rendimiento igual al último no cuenta como menor, así que cuando todos los rendimientos son iguales el rango es 0. Los dos RSI suavizan con las medias de Wilder, como los define Connors, que es también como suaviza por defecto el [RSI](/docs/indicators/oscillators/rsi). El primer valor llega en la actualización `N + 1`, la 101 con los valores por defecto, y el gráfico dibuja desde ahí; antes la línea lee 0.
 
 ## Cómo leerlo
 
@@ -37,7 +37,7 @@ setup:
   connorsRsi(3, 2, 100)
 ```
 
-`connorsRsi(3, 2, 100)` registra `crsi3_2_100`. `connorsRsi("crsi", 3, 2, 100, true)` toma las medias simples de Cutler en lugar de las de Wilder. En Java la clase es `ConnorsRsiRTIndicator`, en `com.wualabs.qtsurfer.engine.indicators.momentum.pro`, y un grupo la recibe con `indicators.add("crsi3_2_100", new ConnorsRsiRTIndicator(3, 2, 100))`.
+`connorsRsi(3, 2, 100)` registra `crsi3_2_100`. `connorsRsi("crsi", 3, 2, 100, true)` toma las medias simples de Cutler en lugar de las de Wilder: en las series reales del gráfico sus valores quedan a unos 6 puntos de media, y hasta unos 20. En Java la clase es `ConnorsRsiRTIndicator`, en `com.wualabs.qtsurfer.engine.indicators.momentum.pro`, y un grupo la recibe con `indicators.add("crsi3_2_100", new ConnorsRsiRTIndicator(3, 2, 100))`.
 
 Los tres periodos son parámetros, así que un [barrido de parámetros](/learn/articles/parameter-sweep) puede explorarlos, y el [análisis walk-forward](/learn/articles/walk-forward-analysis) te dice si lo que encontró se sostiene fuera de la muestra, que es la defensa frente al [sobreajuste](/learn/articles/overfitting).
 

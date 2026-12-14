@@ -20,13 +20,13 @@ cambio = precio − precio anterior
 TSI    = 100 × EMA(EMA(cambio, largo), corto) / EMA(EMA(|cambio|, largo), corto)
 ```
 
-El periodo largo es 25 por defecto y el corto 13. Las medias exponenciales arrancan en su primera entrada, y una ventana sin cambios da 0. El primer valor llega en la actualización 14 con los valores por defecto, y la línea lee 0 antes.
+El periodo largo es 25 por defecto y el corto 13. Las medias exponenciales arrancan en su primera entrada, y una ventana sin cambios da 0. El primer valor llega en la actualización 38 con los valores por defecto, cuando las cuatro medias tienen sus valores: el primer cambio llega con el segundo precio, y cada suavizado suma su periodo menos uno. El gráfico dibuja desde ahí.
 
 ## Cómo leerlo
 
 - **Lee 100 en una subida recta y −100 en una caída recta**, y 0 en un precio que no se mueve.
-- **Es lento y suave.** Los dos suavizados hacen que gire después de que el precio haya girado. En las series reales del gráfico, con los valores por defecto, va de −85,6 a 55,3.
-- **Es positivo en del 27 % al 49 % de las barras** de las series reales del gráfico.
+- **Es lento y suave.** Los dos suavizados hacen que gire después de que el precio haya girado. En las series reales del gráfico, con los valores por defecto, va de −51,1 a 55,3.
+- **Es positivo en del 30 % al 54 % de las barras** de las series reales del gráfico.
 
 ## En una estrategia
 

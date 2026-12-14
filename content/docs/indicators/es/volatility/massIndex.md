@@ -22,12 +22,12 @@ doble   = EMA(simple, periodoEma)
 MASA    = Σ (simple / doble) en las últimas periodoSuma barras
 ```
 
-Los valores por defecto son 25 y 9. Un cociente con una media doble de 0 cuenta como 1. El primer valor llega en la actualización `periodoSuma`, y el gráfico dibuja desde ahí.
+Los valores por defecto son 25 y 9. Un cociente con una media doble de 0 cuenta como 1. El primer valor llega en la actualización `2 × (periodoEma − 1) + periodoSuma`, la 41 con los valores por defecto, cuando la media doble tiene sus valores y la suma una ventana completa de cocientes. El gráfico dibuja desde ahí.
 
 ## Cómo leerla
 
 - **Con un rango constante lee el periodo de la suma.** Un rango constante da un cociente de 1 en cada barra y una lectura de 25 con los valores por defecto; el índice sube de 25 cuando el rango se ensancha y baja cuando se estrecha.
-- **La señal habitual es el abultamiento.** El abultamiento de giro de Dorsey es una subida por encima de 27 seguida de una bajada por debajo de 26,5. En las series reales del gráfico el índice pasa de 27 en del 9 % al 17 % de las barras, y va de 20 a 31.
+- **La señal habitual es el abultamiento.** El abultamiento de giro de Dorsey es una subida por encima de 27 seguida de una bajada por debajo de 26,5. En las series reales del gráfico el índice pasa de 27 en del 5 % al 16 % de las barras, y va de 20 a 31.
 - **No dice en qué sentido va el giro**, solo que el rango se ha ido ensanchando.
 
 ## En una estrategia

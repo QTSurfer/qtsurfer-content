@@ -20,13 +20,13 @@ change = price − previous price
 TSI    = 100 × EMA(EMA(change, long), short) / EMA(EMA(|change|, long), short)
 ```
 
-The long period is 25 by default and the short one 13. The exponential averages start on their first input, and a window with no change gives 0. The first value is on update 14 with the defaults, and the line reads 0 before it.
+The long period is 25 by default and the short one 13. The exponential averages start on their first input, and a window with no change gives 0. The first value is on update 38 with the defaults, once the four averages have their values: the first change comes with the second price, and each smoothing adds its period minus one. The chart draws from there.
 
 ## Reading it
 
 - **It reads 100 on a straight rise and −100 on a straight fall**, and 0 on a price that does not move.
-- **It is slow and smooth.** The two smoothings make it turn after the price has turned. On the real series of the chart, with the defaults, it goes from −85.6 to 55.3.
-- **It is positive on 27 % to 49 % of the bars** of the real series of the chart.
+- **It is slow and smooth.** The two smoothings make it turn after the price has turned. On the real series of the chart, with the defaults, it goes from −51.1 to 55.3.
+- **It is positive on 30 % to 54 % of the bars** of the real series of the chart.
 
 ## In a strategy
 

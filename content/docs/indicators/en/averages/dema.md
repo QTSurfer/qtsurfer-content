@@ -21,13 +21,13 @@ EMA2 = EMA(EMA1)
 DEMA = 2 × EMA1 − EMA2        both over the same period
 ```
 
-`EMA2` trails `EMA1` by about as much as `EMA1` trails the price, so subtracting it once more cancels that delay. The engine starts both averages on their first input, so the first bars of the line carry that start. It reports the DEMA ready after `N` updates, and the chart draws from there.
+`EMA2` trails `EMA1` by about as much as `EMA1` trails the price, so subtracting it once more cancels that delay. The engine starts both averages on their first input, and reports the DEMA ready once both have their values: on update `2 × (N − 1) + 1`, 39 with period 20. The chart draws from there.
 
 ## Reading it
 
 - **On a straight line it does not lag at all.** Once it has started it reads the price exactly, where an EMA of the same period trails it by `(N − 1) / 2` bars.
 - **It pays for that in overshoot.** After a jump of 10 in the price the DEMA of period 20 reaches 111.2 before it settles at 110, 12 % beyond the move; after a fall of 10 it goes to 98.8. An EMA never passes the price.
-- **It is closer to the price than an EMA of the same period, and jumpier.** On the daily BTC/USDT series of the chart, at period 20 its mean distance from the close is 2.5 % of the price against 3.8 % for the EMA, and its mean change from bar to bar is 0.58 % against 0.40 %.
+- **It is closer to the price than an EMA of the same period, and jumpier.** On the daily BTC/USDT series of the chart, at period 20 its mean distance from the close is 2.3 % of the price against 3.8 % for the EMA, and its mean change from bar to bar is 0.54 % against 0.40 %.
 
 ## In a strategy
 

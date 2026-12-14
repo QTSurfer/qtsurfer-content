@@ -37,7 +37,7 @@ How the two averages are kept is the one choice that changes the line.
 
 - **Wilder's smoothing** updates both averages with every new price: it keeps `(N − 1) / N` of the previous average and
   adds `1 / N` of the new change. This is the RSI of charting packages and of TA-Lib: a continuous line that reacts a
-  little at every bar. It is the engine's default, and the line of the chart.
+  little at every bar. It is the engine's default, and the chart's first choice.
 - **Simple averages** of the last `N` changes give the variant often called Cutler's RSI. It also moves with every
   price, and it forgets a change once it leaves the window, where Wilder's smoothing keeps a fading part of it.
 

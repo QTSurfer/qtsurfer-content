@@ -39,7 +39,7 @@ La forma de llevar las dos medias es la única elección que cambia la línea.
 
 - **El suavizado de Wilder** actualiza las dos medias con cada precio nuevo: conserva `(N − 1) / N` de la media anterior
   y suma `1 / N` del cambio nuevo. Es el RSI de los programas de gráficos y de TA-Lib: una línea continua que reacciona
-  un poco en cada barra. Es el valor por defecto del motor, y la línea del gráfico.
+  un poco en cada barra. Es el valor por defecto del motor, y la primera opción del gráfico.
 - **Las medias simples** de los últimos `N` cambios dan la variante que suele llamarse RSI de Cutler. También se mueve
   con cada precio, y olvida un cambio en cuanto sale de la ventana, donde el suavizado de Wilder conserva una parte que
   se va apagando.

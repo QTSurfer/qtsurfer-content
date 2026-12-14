@@ -4,12 +4,16 @@ description: Evaluación de una estrategia mediante una cuadrícula definida de 
 order: 2
 kind: glossary
 termId: parameter-sweep
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T16:10:49Z'
 aliases:
   - barridos de parámetros
   - cuadrícula de parámetros
   - búsqueda en cuadrícula
 links:
+  - label: El barrido de parámetros en profundidad
+    href: /learn/articles/parameter-sweep
+  - label: Análisis walk-forward
+    href: /learn/articles/walk-forward-analysis
   - label: Guía de la API de barridos de parámetros de QTSurfer
     href: /docs/developers/api/backtest_sweep
   - label: Backtesting

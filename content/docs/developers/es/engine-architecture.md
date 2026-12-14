@@ -146,17 +146,19 @@ consulta [Compilar una estrategia](/docs/developers/api/strategy).
 
 ## Compilación y validación
 
-Las estrategias se envían como código fuente Java y se compilan en la plataforma, y los
-diagnósticos del compilador vuelven literalmente cuando falla la compilación. La identidad de una
-estrategia compilada se deriva de lo que significa el código, así que reformatearlo no crea una
-estrategia nueva.
+Las estrategias se envían como código fuente Java o [QTScript](/docs/strategies/qtscript) y se
+compilan en la plataforma, y los diagnósticos del compilador vuelven literalmente cuando falla la
+compilación. La identidad de una estrategia Java compilada se deriva de lo que significa el código,
+así que reformatearlo no crea una estrategia nueva. La de una estrategia QTScript sale de su texto,
+porque la sangría forma parte de su gramática (consulta [Compilar una estrategia](/docs/developers/api/strategy)).
 
 Escribe Java normal para JDK 25. La sintaxis moderna está soportada — `var`, lambdas y referencias
 a método, expresiones `switch`, records, coincidencia de patrones — de modo que una estrategia se
 lee como cualquier otra clase Java que escribirías hoy.
 
-Java es por donde empieza la plataforma, no donde termina: vienen más lenguajes y más formas de
-construir una estrategia. Esta página lo dirá cuando lleguen.
+QTScript es la forma corta de escribir la misma estrategia: indicadores, ventanas y señales sin la
+clase alrededor, compilados al mismo motor. [En paralelo](/docs/strategies/side-by-side) muestra
+una estrategia en los dos lenguajes.
 
 La validación va un paso más allá que la compilación: el motor instancia la clase y la hace pasar
 por una serie sintética acotada, de modo que fallos de cableado como un listener que nunca se

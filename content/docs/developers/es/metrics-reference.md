@@ -60,8 +60,8 @@ cagr  = (finalEquity / initialCapital) ^ (1 / years) − 1
 
 Las ventanas de menos de un año deliberadamente **no se anualizan**: extrapolar unas pocas semanas
 a un año produce magnitudes sin sentido, así que para `years < 1` el campo es igual a la
-rentabilidad de equity simple, `finalEquity / initialCapital − 1`, que es la misma cantidad que
-informa `pnlTotalPercent` en su propia escala. Las dos fórmulas coinciden exactamente en un año.
+rentabilidad de equity simple, `finalEquity / initialCapital − 1`: la misma rentabilidad que
+informa `pnlTotalPercent`, como proporción (`0.15`) en vez de porcentaje (`15`). Las dos fórmulas coinciden exactamente en un año.
 `cagr` vale `0` cuando no hay capital inicial positivo, no ha pasado tiempo entre operaciones, o
 la equity llegó a cero o por debajo.
 

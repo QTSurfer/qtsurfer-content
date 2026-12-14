@@ -1,7 +1,7 @@
 ---
 title: Modelo de ejecución de un backtest
 description: El modelo mental detrás de la API de backtest — las tres identidades de las que depende una ejecución, qué garantiza cada etapa del ciclo de vida, cómo funcionan el sondeo y la idempotencia, y qué contiene un resultado.
-order: 5.8
+order: 5.85
 lastUpdated: '2026-10-24T14:57:08Z'
 ---
 
@@ -40,8 +40,8 @@ compile ──► validate ──┐
 prepare ──► poll ──────┘
 ```
 
-1. **Compilar** convierte el código fuente Java en una estrategia registrada y devuelve sus
-   propiedades declaradas. Responde a una sola pregunta: si esto es Java válido.
+1. **Compilar** convierte el código fuente Java o QTScript en una estrategia registrada y devuelve
+   sus propiedades declaradas. Responde a una sola pregunta: si esto es código válido.
 2. **Validar** instancia la clase compilada contra una serie sintética acotada y registra un
    veredicto. Es opcional pero barato, y atrapa fallos de cableado antes de que cuesten una
    ejecución real.
@@ -122,7 +122,7 @@ Dos vías de datos llevan a la misma llamada de ejecución:
   consume capacidad de worker, porque lee un fichero ya ingerido.
 
 Una vez preparada, una sesión de conjunto de datos se comporta exactamente igual que una
-gestionada: los mismos endpoints de execute, sweep y curva de equity, la misma forma de
+gestionada: los mismos endpoints de ejecución, barrido y curva de equity, la misma forma de
 resultado.
 
 ## Límites y errores que conviene planificar

@@ -3,7 +3,7 @@ title: Programar estrategias en Java
 description: Emite señales de operación e información, configura órdenes y adjunta metadatos de gráfico.
 order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 93b8076c98cfbb780a45e013df14725d5584d283
+upstreamCommit: c8f08ad73777b05e0a48960f9336115071f7741e
 upstreamPath: docs/strategy_coding.md
 lastUpdated: '2026-12-01T11:47:31Z'
 ---

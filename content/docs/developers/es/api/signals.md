@@ -3,7 +3,7 @@ title: Canales de señales
 description: Un proveedor vende los avisos de un canal como ofertas y códigos de un solo uso; las ejecuciones en vivo de una suscripción reciben el instrumento adjuntado, al instante o tras un retraso.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 8fd7c0742c8940b7643f4e899aef9e51a1cd2ade
+upstreamCommit: 66d8c1678e796c620eef0f31a808e96b6f6150fa
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-02T20:55:34Z'
 ---

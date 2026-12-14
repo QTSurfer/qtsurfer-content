@@ -33,7 +33,7 @@ curl -X POST https://api.qtsurfer.net/v1/auth/token \
   "access_token": "eyJhbGciOiJIUzI1NiJ9...",
   "token_type": "Bearer",
   "expires_in": 3600,
-  "scopes": { "backtests": ["read", "write", "execute"], "strategies": ["read", "write"] },
+  "scopes": { "backtests": ["read", "write", "execute"], "strategies": ["write"] },
   "tier": "free"
 }
 ```
@@ -100,7 +100,7 @@ curl -X POST https://api.qtsurfer.net/v1/backtest/binance/ticker/prepare \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"instrument":"BTC/USDT","from":"2026-11-25T10:00:00Z","to":"2026-11-25T16:00:00Z"}'
-# → 202 {"jobId": "13sHzYeSKxkkBpV6Ttn0VO", "cadence": "1s"}
+# → 202 {"jobId": "13sHzYeSKxkkBpV6Ttn0VO", "cadence": "3m"}
 ```
 
 `ticker` es el tipo de datos (`ticker`, `kline` o `funding`) y `binance` el exchange. Sin `cadence`, los datos se preparan a la más

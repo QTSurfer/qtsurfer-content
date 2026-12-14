@@ -32,7 +32,7 @@ medida que ocurren, y cambia sus parámetros sin reiniciarla.
 | `GET` | `/live/{runId}/paper/equity` | Leer la curva de equity de una cuenta de paper trading, con la forma de cualquier [curva de equity](equity_curves) — consulta [Paper trading](live_paper) |
 | `POST` | `/live/token` | Generar un token de conexión WebSocket |
 
-## Ciclo de vida: sandbox, luego live
+## Ciclo de vida: sandbox, luego en vivo
 
 Arrancar una ejecución (`POST /strategy/{strategyId}/live`) nunca la pone delante de nadie más que
 de ti. Empieza en la etapa `sandbox`, una prueba cuya duración depende de tu plan: cada plan tiene una más corta, y la más larga que tiene

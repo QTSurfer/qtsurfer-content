@@ -136,16 +136,19 @@ against known keys — see [Compiling a strategy](/docs/developers/api/strategy)
 
 ## Compilation and validation
 
-Strategies are submitted as Java source and compiled on the platform, and the compiler diagnostics
-come back verbatim when compilation fails. A compiled strategy's identity is derived from what the
-code means, so reformatting does not create a new strategy.
+Strategies are submitted as Java or [QTScript](/docs/strategies/qtscript) source and compiled on the
+platform, and the compiler diagnostics come back verbatim when compilation fails. A compiled Java
+strategy's identity is derived from what the code means, so reformatting does not create a new
+strategy. A QTScript strategy's identity comes from its text, because indentation is part of its
+grammar (see [Compiling a strategy](/docs/developers/api/strategy)).
 
 Write ordinary Java for JDK 25. Modern syntax is supported — `var`, lambdas and method references,
 switch expressions, records, pattern matching — so a strategy reads the way any other Java class
 you would write today reads.
 
-Java is where the platform starts, not where it stops: more languages and more ways to build a
-strategy are on the way. This page will say so when they land.
+QTScript is the shorter way to write the same strategy: indicators, windows and signals without the
+class around them, compiled to the same engine. [Side by side](/docs/strategies/side-by-side) shows
+one strategy in both languages.
 
 Validation goes one step further than compilation: the engine instantiates the class and drives it
 through a bounded synthetic series, so wiring faults such as a listener that never fires or an

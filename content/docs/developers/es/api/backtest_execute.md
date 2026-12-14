@@ -40,7 +40,7 @@ Un sondeador que sirva a los tres puede leer `(resp.get("state") or resp)["statu
 
 ## Fuentes de datos
 
-| `{type}` | Prepare | Execute | Sweep |
+| `{type}` | Preparar | Ejecutar | Barrido |
 |---|---|---|---|
 | `ticker` | sí | sí | sí |
 | `kline` | sí | sí | sí |

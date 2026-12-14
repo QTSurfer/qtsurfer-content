@@ -4,12 +4,14 @@ description: Serie temporal que muestra cómo cambia el valor de una estrategia 
 order: 3
 kind: glossary
 termId: equity-curve
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T16:10:49Z'
 aliases:
   - curvas de equity
   - curva de capital
   - curva de valor de la cuenta
 links:
+  - label: La curva de equity en profundidad
+    href: /learn/articles/equity-curve
   - label: Guía de la API de curvas de equity de QTSurfer
     href: /docs/developers/api/equity_curves
   - label: Drawdown

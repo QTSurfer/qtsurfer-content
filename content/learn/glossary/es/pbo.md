@@ -4,12 +4,14 @@ description: Estimación de la probabilidad de que una estrategia elegida dentro
 order: 5
 kind: glossary
 termId: pbo
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T16:10:49Z'
 aliases:
   - PBO
   - probabilidad de sobreajuste del backtest
   - probabilidad de sobreajuste en backtesting
 links:
+  - label: Sobreajuste
+    href: /learn/articles/overfitting
   - label: Backtesting
     href: /learn/glossary/backtesting
   - label: Barrido de parámetros

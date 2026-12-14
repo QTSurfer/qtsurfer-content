@@ -4,12 +4,14 @@ description: Medida de rentabilidad ajustada al riesgo que penaliza los retornos
 order: 8
 kind: glossary
 termId: sortino-ratio
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T18:29:00Z'
 aliases:
   - Sortino
   - ratio de Sortino
   - rentabilidad ajustada al riesgo bajista
 links:
+  - label: El ratio de Sharpe en profundidad
+    href: /learn/articles/sharpe-ratio
   - label: Ratio de Sharpe
     href: /learn/glossary/sharpe-ratio
   - label: Drawdown

@@ -3,7 +3,7 @@ title: API de estrategias
 description: Compila, valida, inspecciona, recupera y elimina estrategias Java o QTScript (beta) a través de la API REST.
 order: 5.2
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: f7b4fd51bffd08b355aaf0334108c2c47348bb0f
+upstreamCommit: 05f73d3fa7332459378d471f86b14621309e5076
 upstreamPath: docs/strategy.md
 lastUpdated: '2026-12-01T15:46:52Z'
 ---
@@ -40,6 +40,8 @@ curl -X POST https://api.qtsurfer.net/v1/strategy \
 ```json
 {
   "strategyId": "2ul144qe9tlwzu5anhwvc6",
+  "name": "RsiCross",
+  "language": "java",
   "declaredProperties": [
     {"name": "rsi.period", "description": "RSI period", "defaultValue": "14",
      "reflected": true, "builtIn": false, "type": "int", "min": 2, "max": 50, "step": 1},
@@ -48,6 +50,11 @@ curl -X POST https://api.qtsurfer.net/v1/strategy \
   "requires": []
 }
 ```
+
+`name` es como se llama la estrategia a sí misma, leído de su código: el nombre de la cabecera `strategy "Nombre"` de una estrategia QTScript,
+la clase pública de una Java. Falta cuando el código no da ninguno. `language` es `qtscript` o `java`. Los dos vuelven en
+`GET /strategy/{strategyId}` y en cada entrada de `GET /strategies`, así que un cliente que lista estrategias no necesita leer cada
+código para ponerle nombre ni para distinguir los dos lenguajes.
 
 `requires` lista lo que la estrategia necesita de tu plan: `["indicators.pro"]` cuando usa los
 [indicadores pro](/docs/strategies/qtscript#the-pro-indicators-uses) y `[]` cuando no necesita nada más. Registrar se acepta en
@@ -199,6 +206,8 @@ y sobrevivió al primer evento de una ejecución sintética corta — un suelo, 
 | Campo | Notas |
 |---|---|
 | `validation` | `not_validated` \| `pending` \| `passed` \| `failed` |
+| `name` | como se llama la estrategia a sí misma: el nombre de la cabecera `strategy "Nombre"` de una estrategia QTScript, la clase pública de una Java. Falta cuando el código no da ninguno |
+| `language` | `qtscript` o `java` |
 | `compiledAt` | cuándo se produjo la compilación en vivo |
 | `requiredSources` | datos de mercado que necesita la estrategia (`Ticker`, `KLine`, `FundingRate`), leídos de la clase compilada. **Ausente no significa "no necesita nada"** — ausente significa que la plataforma no pudo determinar la respuesta sin construir la estrategia (una `MultiSourceStrategy`, una clase que sobrescribe `getMarketDataSource()`, o cualquier cosa registrada antes de que existiera este campo). Volver a registrar la fuente lo rellena |
 | `declaredProperties` | la [lista con la que respondió `POST /strategy`](#declaredproperties--declaredproperty), leída de la última compilación. **Ausente no significa "no declara nada"**: toda estrategia lleva las propiedades base del motor, así que la lista nunca está vacía, y ausente significa que no se guardó nada de esa compilación (una hecha antes de que se guardara la lista). Registrar el mismo código otra vez da el mismo `strategyId` y una compilación que la tiene |
@@ -213,6 +222,8 @@ y sobrevivió al primer evento de una ejecución sintética corta — un suelo, 
 ```json
 {
   "strategyId": "6bsh31ikwkuivhtgcoa6s4",
+  "name": "RsiCross",
+  "language": "java",
   "validation": "passed",
   "compiledAt": "2026-08-04T16:23:04Z",
   "requiredSources": ["Ticker"],
@@ -255,8 +266,8 @@ curl https://api.qtsurfer.net/v1/strategies -H "Authorization: Bearer $TOKEN"
 ```json
 {
   "strategies": [
-    {"strategyId": "6bsh31ikwkuivhtgcoa6s4", "compiledAt": "2026-08-19T10:15:00Z", "requiredSources": ["Ticker"]},
-    {"strategyId": "2ul144qe9tlwzu5anhwvc6", "compiledAt": "2026-08-12T09:02:11Z"}
+    {"strategyId": "6bsh31ikwkuivhtgcoa6s4", "name": "RsiCross", "language": "java", "compiledAt": "2026-08-19T10:15:00Z", "requiredSources": ["Ticker"]},
+    {"strategyId": "2ul144qe9tlwzu5anhwvc6", "name": "Detach one of two", "language": "qtscript", "compiledAt": "2026-08-12T09:02:11Z"}
   ]
 }
 ```

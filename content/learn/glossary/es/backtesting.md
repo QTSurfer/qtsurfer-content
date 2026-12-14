@@ -4,12 +4,14 @@ description: Prueba de una estrategia con datos históricos antes de arriesgar c
 order: 1
 kind: glossary
 termId: backtesting
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T16:10:49Z'
 aliases:
   - backtest
   - backtests
   - simulación histórica
 links:
+  - label: Datos históricos de mercado
+    href: /learn/articles/historical-market-data
   - label: Introducción al backtesting
     href: /learn/articles/backtesting
   - label: Guía de la API de backtests de QTSurfer

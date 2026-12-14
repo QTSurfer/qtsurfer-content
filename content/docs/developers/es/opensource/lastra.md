@@ -46,7 +46,7 @@ sirven (solo las recientes).
 ```bash
 curl --fail --remote-name \
   "https://api.qtsurfer.net/v1/exchange/binance/tickers/BTC/USDT?hour=2026-01-15T10" \
-  -H "Authorization: Bearer $QTSURFER_JWT"
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 Usa en `hour` una hora reciente: la de arriba es solo un ejemplo, y las secciones

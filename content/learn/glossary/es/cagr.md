@@ -4,12 +4,14 @@ description: Tasa anual constante equivalente al cambio total de una inversión 
 order: 9
 kind: glossary
 termId: cagr
-lastUpdated: '2026-09-01T09:41:48Z'
+lastUpdated: '2026-09-03T18:29:00Z'
 aliases:
   - CAGR
   - tasa de crecimiento anual compuesto
   - tasa de crecimiento anualizada
 links:
+  - label: El ratio de Sharpe en profundidad
+    href: /learn/articles/sharpe-ratio
   - label: Backtesting
     href: /learn/articles/backtesting
   - label: Tasa de crecimiento anual compuesto en Wikipedia

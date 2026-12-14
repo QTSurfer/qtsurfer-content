@@ -57,8 +57,8 @@ cagr  = (finalEquity / initialCapital) ^ (1 / years) − 1
 
 Windows shorter than one year are deliberately **not annualised**: extrapolating a few weeks to a
 year produces meaningless magnitudes, so for `years < 1` the field equals the plain equity return,
-`finalEquity / initialCapital − 1`, which is the same quantity `pnlTotalPercent` reports on its own
-scale. The two formulas agree exactly at one year. `cagr` is `0` when there is no positive initial
+`finalEquity / initialCapital − 1`: the same return `pnlTotalPercent` reports, as a ratio
+(`0.15`) instead of a percentage (`15`). The two formulas agree exactly at one year. `cagr` is `0` when there is no positive initial
 capital, no elapsed time between trades, or the equity went to zero or below.
 
 **Drawdown.** Tracked on the equity curve as trades close: the running peak, and the deepest fall

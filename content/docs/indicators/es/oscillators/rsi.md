@@ -2,7 +2,7 @@
 title: Índice de fuerza relativa (RSI)
 description: "Cómo el RSI convierte las ganancias y pérdidas recientes en un número entre 0 y 100, cómo cambian la línea su periodo y su suavizado, y cómo usarlo en una estrategia de QTSurfer."
 order: 2.1
-lastUpdated: '2026-12-14T15:46:34Z'
+lastUpdated: '2026-12-14T21:10:09Z'
 ---
 
 El **índice de fuerza relativa** (RSI, por sus siglas en inglés) mide cuánto del movimiento reciente del precio ha sido

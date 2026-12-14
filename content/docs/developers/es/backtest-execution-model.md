@@ -2,7 +2,7 @@
 title: Modelo de ejecución de un backtest
 description: El modelo mental detrás de la API de backtest — las tres identidades de las que depende una ejecución, qué garantiza cada etapa del ciclo de vida, cómo funcionan el sondeo y la idempotencia, y qué contiene un resultado.
 order: 5.85
-lastUpdated: '2026-10-24T14:57:08Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 ---
 
 Las guías de la API documentan cada endpoint. Esta página describe el modelo que comparten esos

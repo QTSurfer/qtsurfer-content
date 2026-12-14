@@ -4,7 +4,7 @@ description: Evaluación de una estrategia mediante una cuadrícula definida de 
 order: 2
 kind: glossary
 termId: parameter-sweep
-lastUpdated: '2026-09-03T16:10:49Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - barridos de parámetros
   - cuadrícula de parámetros

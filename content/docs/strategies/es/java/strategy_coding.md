@@ -5,7 +5,7 @@ order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: c8f08ad73777b05e0a48960f9336115071f7741e
 upstreamPath: docs/strategy_coding.md
-lastUpdated: '2026-12-01T11:47:31Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 ---
 
 Una estrategia de QTSurfer consume datos de mercado, actualiza indicadores y estado, y emite señales.

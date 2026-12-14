@@ -4,7 +4,7 @@ description: Descenso del valor de una cartera o estrategia desde un máximo ant
 order: 4
 kind: glossary
 termId: drawdown
-lastUpdated: '2026-09-03T16:10:49Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - drawdowns
   - drawdown máximo

@@ -4,7 +4,7 @@ description: Medida de rentabilidad ajustada al riesgo que penaliza los retornos
 order: 8
 kind: glossary
 termId: sortino-ratio
-lastUpdated: '2026-09-03T18:29:00Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - Sortino
   - ratio de Sortino

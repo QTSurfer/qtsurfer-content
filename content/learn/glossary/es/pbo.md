@@ -4,7 +4,7 @@ description: Estimación de la probabilidad de que una estrategia elegida dentro
 order: 5
 kind: glossary
 termId: pbo
-lastUpdated: '2026-09-03T16:10:49Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - PBO
   - probabilidad de sobreajuste del backtest

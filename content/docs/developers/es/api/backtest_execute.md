@@ -5,7 +5,7 @@ order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: ba99b5d4c406fe41173414fd663b233536fff4ed
 upstreamPath: docs/backtest_execute.md
-lastUpdated: '2026-12-11T17:16:09Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 ---
 
 Prepara datos históricos, ejecuta una estrategia compilada contra ellos una vez, sondea el

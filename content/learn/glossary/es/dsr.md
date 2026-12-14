@@ -4,7 +4,7 @@ description: Medida de confianza para un ratio de Sharpe ajustada por pruebas m√
 order: 7
 kind: glossary
 termId: dsr
-lastUpdated: '2026-09-03T18:29:00Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - DSR
   - Sharpe deflactado

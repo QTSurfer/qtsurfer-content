@@ -2,7 +2,7 @@
 title: Lastra
 description: Lee los datos de mercado que sirve QTSurfer fuera de la plataforma — el formato columnar Lastra, sus lectores para Python, DuckDB, TypeScript y Java, y conversores a Parquet y CSV.
 order: 9.1
-lastUpdated: '2026-11-22T13:53:56Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 ---
 
 Los segmentos horarios de datos de mercado que sirve QTSurfer son ficheros que puedes conservar,

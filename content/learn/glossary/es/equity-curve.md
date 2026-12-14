@@ -4,7 +4,7 @@ description: Serie temporal que muestra cómo cambia el valor de una estrategia 
 order: 3
 kind: glossary
 termId: equity-curve
-lastUpdated: '2026-09-03T16:10:49Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - curvas de equity
   - curva de capital

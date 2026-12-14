@@ -4,7 +4,7 @@ description: Prueba de una estrategia con datos históricos antes de arriesgar c
 order: 1
 kind: glossary
 termId: backtesting
-lastUpdated: '2026-09-03T16:10:49Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - backtest
   - backtests

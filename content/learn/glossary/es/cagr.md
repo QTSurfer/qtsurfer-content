@@ -4,7 +4,7 @@ description: Tasa anual constante equivalente al cambio total de una inversión 
 order: 9
 kind: glossary
 termId: cagr
-lastUpdated: '2026-09-03T18:29:00Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 aliases:
   - CAGR
   - tasa de crecimiento anual compuesto

@@ -2,7 +2,7 @@
 title: Quickstart
 description: From an API key to the equity curve of your first backtest, in six requests.
 order: 0.1
-lastUpdated: '2026-11-28T22:29:09Z'
+lastUpdated: '2026-12-14T15:46:34Z'
 ---
 
 A strategy, a stretch of historical data and a result: six requests, in this order. Pick a step in the diagram to see what it

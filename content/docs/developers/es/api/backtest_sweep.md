@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: da9d00ab2d2846dac3d2db3f01c51fdccdef9606
+upstreamCommit: 52b72b30370b9bec7dee106975da35399f20854f
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-14T00:18:39Z'
 ---
@@ -43,6 +43,9 @@ barrer:
 | `storeSignals` | boolean | `false` | almacena señales de cada ensayo; deja `false` para barridos normales |
 | `shards` | entero ≥ 0 | `0` | número de shards horizontales solicitado; `0` lo elige automáticamente |
 | `minTradeFloor` | entero ≥ 0 | `30` | los ensayos por debajo de este número de operaciones se marcan (`belowTradeFloor`) pero permanecen en los resultados |
+| `offset` | string | — | adjunta todos los ensayos tarde: una duración después del primer punto de datos o una fecha y hora ISO-8601, tal como la admite un [backtest](backtest_execute#attaching-late-as-live-does) |
+| `offsets` | array de string, 2–16 | — | ejecuta la cuadrícula en varios adjuntados tardíos en un solo barrido, cada valor tal como lo admite `offset`, y clasifica cada vector de parámetros por el peor de ellos. No con `offset` ni con `walkForward`; consulta [Varios desfases de adjuntado en un barrido](#several-attach-offsets-in-one-sweep) |
+| `attachDelay` | string | `0s` | una duración desde el aviso hasta el primer punto de datos; se suma a `offset`, o a cada uno de `offsets` |
 
 #### `sweep` — `SweepSpecRequest`
 
@@ -76,7 +79,8 @@ los de pago. Una cuadrícula por encima de ese número se rechaza con `400`, y e
 muestreador `random` o `lhs`. Esos dos ejecutan solo `samples` combinaciones, sea cual sea el tamaño del
 espacio del que muestrean, y no están sujetos al límite de cuadrícula del plan. Un techo de toda la
 plataforma sobre el número de combinaciones de un barrido se aplica a todos los planes y a todos los
-muestreadores.
+muestreadores. Con [`offsets`](#several-attach-offsets-in-one-sweep) ambos cuentan las ejecuciones: las combinaciones por el número de
+desfases.
 
 ```json
 "sweep": {"sampler": "random", "samples": 200, "params": {"rsiPeriod": {"from": 2, "to": 40, "step": 1},
@@ -180,19 +184,25 @@ curl -X POST "https://api.qtsurfer.net/v1/backtest/binance/ticker/executeSweep/$
   "sweepId": "swp_95e47a7f0966ce11",
   "requestId": "5ikYAMIO...",
   "totalRuns": 44,
+  "gridSize": 44,
   "shards": 1,
   "seed": 487221,
   "queued": true
 }
 ```
 
+`gridSize` es el número de vectores de parámetros en que se expande la cuadrícula. `totalRuns` es el mismo número, salvo que el envío
+llevara [`offsets`](#several-attach-offsets-in-one-sweep), que ejecutan cada vector una vez en cada desfase: entonces es `gridSize` por el
+número de desfases. En un barrido [walk-forward](#walk-forward-validation) sigue siendo el tamaño de la cuadrícula, y
+`walkForward.totalRuns` es lo que cuesta el barrido.
+
 `queued: false` significa que ya existía un barrido idéntico y esta llamada no encoló un
 duplicado — las peticiones de preparación y ejecución son idempotentes, indexadas por su cuerpo. El
 `sweepId` también depende del motor: tras una actualización del motor el mismo cuerpo es un barrido
 nuevo, que se calcula de nuevo.
 
-Errores: `400` especificación inválida, un `type` que aún no se puede barrer (`funding`), o la
-cuadrícula expandida excede el límite del servidor ·
+Errores: `400` especificación inválida (incluida una lista `offsets` que no se puede admitir), un `type` que aún no se puede barrer
+(`funding`), o la cuadrícula expandida, multiplicada por sus desfases, excede el límite del servidor ·
 `404` `requestId` no encontrado o expirado · `402` la estrategia usa los indicadores pro y tu plan no los incluye,
 consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan) · `409` la estrategia, tal como se
 compiló, ya no funciona con la versión actual de la plataforma (una versión quitó algo a lo que llama): no se encola
@@ -208,6 +218,7 @@ usuario alcanzado.
 | `objective` | `sharpe` \| `sortino` \| `pnl` \| `maxdd` | el objetivo propio del barrido | reordena la clasificación por un objetivo distinto al que se usó al enviarlo |
 | `order` | `ranked` \| `natural` | `ranked` | `natural` devuelve todas las filas, sin truncar, en orden estable por `runIx` — úsalo para materializar filas de ensayo duraderas |
 | `ranking` | `plateau` \| `raw` | `plateau` | cómo se ordena la vista `ranked`; se ignora cuando `order=natural` |
+| `offset` | string | — | solo para un barrido enviado con [`offsets`](#several-attach-offsets-in-one-sweep): lee el barrido en este único desfase. Un valor que no es ninguno de los desfases del barrido es `400`. Sin efecto en un barrido enviado sin `offsets` |
 
 `ranking=plateau` ordena por **puntuación de meseta** — el objetivo de la ejecución *peor* en el
 vecindario inmediato de un punto de parámetros — en lugar del objetivo bruto, de modo que un pico
@@ -220,7 +231,7 @@ que no sobrevive a un pequeño desplazamiento de los parámetros ya no gana por 
 |---|---|
 | `status` | `RUNNING` \| `COMPLETED` \| `PARTIAL` \| `CANCELLED` |
 | `ranking` | qué ordenación se aplicó **realmente** — no siempre la solicitada (un barrido sin cuadrícula almacenada no puede ordenarse por meseta y recae en `raw`) |
-| `pbo`, `pboSplits` | probabilidad de sobreajuste del backtest, validación cruzada combinatoria simétrica sobre todo el barrido. `> ~0,5` → el barrido está seleccionando ruido. Presente solo cuando termina el último shard, y solo para un barrido sin walk-forward |
+| `pbo`, `pboSplits` | probabilidad de sobreajuste del backtest, validación cruzada combinatoria simétrica sobre todo el barrido. `> ~0,5` → el barrido está seleccionando ruido. Presente solo cuando termina el último shard, y solo para un barrido sin walk-forward. Con `offsets` se calcula por desfase: el más alto en la vista `robust`, el propio de ese desfase con `?offset=` |
 | `failReason` | por qué el barrido produjo menos de lo que debería — la causa reportada por el *primer* shard que falló, no una lista exhaustiva. Convierte una clasificación vacía con `done: 0` en una respuesta (por ejemplo, `"Failed to load/configure strategy"`) en lugar de un misterio |
 | `progress` | [`SweepProgress`](#progress--sweepprogress) |
 | `leaderboardSize` | total de filas disponibles actualmente |
@@ -228,6 +239,7 @@ que no sobrevive a un pequeño desplazamiento de los parámetros ya no gana por 
 | `leaderboard` | array de [`SweepRunRow`](#leaderboard-rows--sweeprunrow) |
 | `walkForward` | presente solo para un barrido walk-forward — consulta [más abajo](#walk-forward-validation) |
 | `emulator` | el [emulador de ejecución](#execution-emulator) tal como se aplicó, solo en un barrido que pidió uno |
+| `view`, `offsets`, `gridSize`, `attaches` | solo para un barrido enviado con [`offsets`](#several-attach-offsets-in-one-sweep): `view` es `robust` o, con `?offset=`, `offset`; `offsets` son los del barrido, ordenados, cada uno escrito de una única forma; `gridSize` es el número de vectores de parámetros; `attaches` tiene un `{offset, attachedAt, pbo, pboSplits}` por desfase, en el orden de `offsets`, sin lo que aún no se conoce |
 | `state` | la misma forma [`JobState`](backtest_execute#response--preparejobstate) que lleva el resultado de una ejecución simple — no una imitación, el mismo tipo. Ver más abajo cómo se relaciona con el `status` de arriba |
 
 `state.status` es un **vocabulario distinto** del propio campo `status` del barrido de arriba
@@ -271,8 +283,11 @@ fallida, reintentándose, o aún sin empezar.
 | `rank` | presente solo en la vista `ranked` |
 | `plateauScore`, `neighbourCount` | la puntuación de meseta es el objetivo del peor vecino; `neighbourCount: 0` significa que el punto no tenía vecinos con los que compararse — la puntuación no está respaldada, no confirmada. Léelos siempre juntos |
 | `deflatedSharpe` | probabilidad de que el Sharpe de esta ejecución refleje una ventaja real y no la mejor tirada entre todos los vectores probados. `> ~0,95` sobrevive a la corrección por pruebas múltiples; `≤ 0,5` es indistinguible del mejor de un montón de lanzamientos de moneda. **Ausente, no cero**, cuando el estadístico no es calculable de forma significativa: una ejecución abortada, un barrido con demasiado pocos ensayos para establecer dispersión alguna, menos de 3 retornos por periodo, o una serie de retornos degenerada (casi constante) |
+| `offset`, `attachedAt` | solo en un barrido enviado con [`offsets`](#several-attach-offsets-in-one-sweep): el desfase con el que se ejecutó la fila y el instante al que se resolvió (milisegundos epoch, presente una vez leídos los datos) |
+| `vectorIx`, `offsetsDone`, `complete`, `byOffset` | solo en las entradas de la [vista `robust`](#reading-the-result): la posición del vector en la cuadrícula, los desfases para los que tiene resultado, si son todos, y su fila en cada uno |
 | `params`, `sharpe`, `sortino`, `pnl`, `pnlPct`, `cagr`, `maxDdPct`, `trades`, `winRate` | los resultados propios del ensayo |
-| `belowTradeFloor`, `aborted`, `runtimeMs` | |
+| `grossProfit`, `grossLoss`, `averageWin`, `averageLoss`, `payoffRatio`, `profitFactor`, `expectancy`, `recoveryFactor` | el resultado de las operaciones del ensayo, con las [reglas del backtest](backtest_execute): un ratio que no puede definirse está ausente. Un barrido ejecutado antes de que se calcularan estos campos no tiene ninguno de ellos |
+| `belowTradeFloor`, `aborted`, `runtimeMs` | en una entrada `robust`, `belowTradeFloor` y `aborted` son `true` cuando cualquiera de los desfases del vector los tiene |
 | `refusedOrders` | solo cuando el mercado simulado rechazó órdenes en esta ejecución: un `{reason, count, firstDetail}` por motivo. Un ensayo sin operaciones y sin `refusedOrders` decidió no operar; con él, sus órdenes se rechazaron (una compra [`amm`](#execution-emulator) a un precio que la pool no admite, por ejemplo) |
 | `equityCurve` | presente cuando este ensayo completado tiene una curva retenida. Puede llevar solo una URL, o una URL más los puntos en línea; para distinguirlo mira `points`/`equities`, no la presencia del objeto o de la URL. Consulta [Curvas de equity](equity_curves#sweeps-select-retain-and-fetch-curves) |
 
@@ -314,6 +329,153 @@ curl "https://api.qtsurfer.net/v1/backtest/binance/ticker/executeSweep/$PREPARE_
 ```
 
 Errores: `404` barrido no encontrado o expirado.
+
+### Un barrido que se adjunta tarde
+
+Con `offset` (y `attachDelay`), cada ensayo se adjunta donde lo haría un [backtest](backtest_execute#attaching-late-as-live-does) con los
+mismos campos: en el primer punto de datos situado en el adjuntado o después, sin ver nada de lo anterior. Todos los ensayos de un
+barrido se adjuntan en el mismo punto. Con `walkForward`, los pliegues dividen los datos desde el adjuntado en adelante. El envío
+devuelve `offset` y `attachDelay` escritos de una única forma; el resultado añade `attachedAt` (milisegundos epoch) una vez leídos los
+datos. Un `offset` es un adjuntado tardío: para ejecutar la misma cuadrícula en varios de ellos en un solo barrido, envía
+[`offsets`](#several-attach-offsets-in-one-sweep).
+
+### Varios desfases de adjuntado en un barrido
+
+Una estrategia adjuntada tarde se encuentra con un mercado distinto en cada adjuntado, y una cuadrícula ajustada sobre un solo `offset`
+encuentra los parámetros que van bien a ese momento. Envía `offsets` en lugar de `offset` para ejecutar la misma cuadrícula en varios
+adjuntados en un solo barrido, y lee cada vector de parámetros por cómo le fue en el desfase que menos le convino. Una captura de un
+token desde su primer segundo, con un proveedor que avala los tokens entre 6 y 14 minutos después de su nacimiento, se ejecuta en `6m`,
+`10m` y `14m`.
+
+```bash
+curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$PREPARE_JOB_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "strategyId": "2ul144qe9tlwzu5anhwvc6",
+    "sweep": {"sampler": "grid", "objective": "sharpe",
+              "params": {"rsiPeriod": {"from": 7, "to": 28, "step": 1},
+                         "useTrendFilter": {"values": [true, false]}}},
+    "offsets": ["14m", "6m", "10m"],
+    "attachDelay": "2s"
+  }'
+```
+
+```json
+{
+  "sweepId": "swp_3c1b7e90a4d25f68",
+  "requestId": "5ikYAMIO...",
+  "totalRuns": 132,
+  "gridSize": 44,
+  "shards": 1,
+  "seed": 487221,
+  "queued": true,
+  "offsets": ["6m", "10m", "14m"],
+  "attachDelay": "2s"
+}
+```
+
+Qué se acepta:
+
+- `offsets` son de 2 a 16 valores, cada uno de los que admite `offset`: todos duraciones o todos fechas y horas ISO-8601, y una lista que
+  mezcla las dos cosas es `400`. `0s` es un valor como cualquier otro, el primer punto de datos. `attachDelay` se suma a cada desfase.
+- `offsets` junto con `offset` es `400`, y también lo es `offsets` con `walkForward`.
+- Los desfases se ordenan por lo que resuelven, y dos formas de escribir un mismo valor (`90m`, `1h30m`) cuentan una vez. Los mismos
+  desfases en otro orden o escritos de otra forma son el mismo barrido, y el envío los devuelve ordenados, cada uno de una única forma.
+  Menos de dos valores distintos es `400`.
+- Cada vector de parámetros se ejecuta una vez en cada desfase, sobre los mismos datos, así que el barrido hace tantas ejecuciones como el
+  tamaño de la cuadrícula por el número de desfases: `totalRuns`, donde `gridSize` es la cuadrícula sola. El límite de cuadrícula de tu
+  plan y el techo de la plataforma sobre las ejecuciones de un barrido cuentan ambos `totalRuns`, y un barrido que supere cualquiera de
+  los dos es `400`, y dice cuántos vectores, desfases y ejecuciones pidió.
+- `runIx` es `offsetIx × gridSize + vectorIx`: `offsetIx` es la posición del desfase en `offsets`, desde cero, y `vectorIx` la posición
+  del vector en la cuadrícula, que es la misma en todos los desfases.
+- Una fecha y hora anterior al comienzo de los datos, o un desfase más allá del final del rango, es `400`, como para `offset`. Un desfase
+  que descartan los datos pero no su rango (una captura que termina antes) hace fallar el barrido antes de que empiece ninguna
+  ejecución, y `failReason` nombra el desfase.
+
+#### Leer el resultado
+
+Por defecto el resultado es la vista `robust` (`view: "robust"`), que clasifica vectores de parámetros, no ejecuciones:
+
+- Cada entrada de la clasificación es un vector. Sus campos propios son la fila del **peor desfase** del vector: el desfase donde puntuó
+  peor en el objetivo, que es el Sharpe, Sortino o PnL más bajo y, para `maxdd`, la mayor caída. `runIx`, `offset` y `attachedAt` son los
+  de esa fila, así que un cliente que lee solo los campos de nivel superior de una entrada lee una fila válida, y la peor. Un valor que
+  no es un número cuenta como el peor.
+- `byOffset` guarda la fila del vector en cada desfase que ha terminado, en el orden de `offsets`: `offset`, `attachedAt`, `runIx`,
+  `sharpe`, `sortino`, `pnl`, `pnlPct`, `cagr`, `maxDdPct`, `trades`, `winRate`, `belowTradeFloor` y `aborted`. `vectorIx` es la posición
+  del vector en la cuadrícula, `offsetsDone` los desfases para los que tiene resultado, y `complete` dice si son todos.
+- `aborted` y `belowTradeFloor` son `true` en una entrada cuando cualquiera de sus desfases los tiene.
+- El orden son tres grupos. Primero los vectores que terminaron en todos los desfases, luego los vectores a los que aún les falta alguno
+  (`complete: false`, clasificados con los desfases terminados hasta ahora, así que pueden moverse cuando llegue el resto), y luego los
+  vectores con una ejecución abortada en cualquier desfase. Dentro de un grupo el orden es el de `ranking`, sobre las filas del peor
+  desfase. `rank` recorre los grupos en secuencia.
+- `leaderboardSize` y `truncated` cuentan vectores. `deflatedSharpe` se calcula sobre las filas del peor desfase y se corrige por cada
+  ejecución que hizo el barrido, los vectores por los desfases.
+- `offsets`, `gridSize` y `attaches` están en el nivel superior, y `attaches` lleva el `attachedAt` de cada desfase y su propio `pbo` y
+  `pboSplits`: el PBO se calcula sobre las ejecuciones de un solo desfase cada vez. El `pbo` de nivel superior es el más alto de ellos.
+- `equityCurve` con `topN` o `topPct` elige vectores según esta clasificación, y un vector elegido conserva la curva de cada uno de sus
+  desfases: el `runIx` de una fila de `byOffset` la abre, como [para cualquier ensayo](equity_curves#sweeps-select-retain-and-fetch-curves).
+
+Otras dos vistas:
+
+- `?offset=14m` lee el barrido solo en ese desfase (`view: "offset"`), como se leería un barrido enviado solo con ese `offset`: las filas
+  de ese desfase, clasificadas con puntuaciones de meseta, `deflatedSharpe` sobre la cuadrícula de ese desfase y el `pbo` de ese desfase,
+  con `offset` y `attachedAt` en el nivel superior. El valor se empareja por lo que resuelve (`90m` encuentra `1h30m`); uno que no es
+  ninguno de los desfases del barrido es `400`, y el mensaje lista los desfases que sí lo son. Las filas conservan su `runIx`.
+- `order=natural` sigue plano: una fila por ejecución, de todos los desfases, en `runIx` ascendente, y cada fila lleva su `offset` y su
+  `attachedAt`.
+
+```json
+{
+  "status": "COMPLETED",
+  "view": "robust",
+  "ranking": "plateau",
+  "offsets": ["6m", "10m", "14m"],
+  "attachDelay": "2s",
+  "gridSize": 44,
+  "attaches": [
+    {"offset": "6m",  "attachedAt": 1765966562000, "pbo": 0.31, "pboSplits": 70},
+    {"offset": "10m", "attachedAt": 1765966802000, "pbo": 0.38, "pboSplits": 70},
+    {"offset": "14m", "attachedAt": 1765967042000, "pbo": 0.47, "pboSplits": 70}
+  ],
+  "pbo": 0.47,
+  "pboSplits": 70,
+  "progress": {
+    "done": 132, "total": 132, "aborted": 0,
+    "shardCount": 1, "pendingShards": 0,
+    "failedShards": 0, "retrying": 0, "notStarted": 0
+  },
+  "leaderboardSize": 44,
+  "truncated": false,
+  "leaderboard": [
+    {
+      "runIx": 100, "rank": 1, "vectorIx": 12, "offsetsDone": 3, "complete": true,
+      "offset": "14m", "attachedAt": 1765967042000,
+      "params": {"rsiPeriod": 16, "useTrendFilter": true},
+      "sharpe": 0.92, "plateauScore": 0.74, "neighbourCount": 6,
+      "sortino": 1.18, "pnl": 301.20, "pnlPct": 3.01, "cagr": 0.11,
+      "maxDdPct": 9.8, "trades": 64, "winRate": 0.531,
+      "belowTradeFloor": false, "aborted": false, "runtimeMs": 790,
+      "byOffset": [
+        {"offset": "6m",  "attachedAt": 1765966562000, "runIx": 12,  "sharpe": 1.84, "sortino": 2.10, "pnl": 812.40,
+         "pnlPct": 8.12, "cagr": 0.31, "maxDdPct": 6.4, "trades": 118, "winRate": 0.576,
+         "belowTradeFloor": false, "aborted": false},
+        {"offset": "10m", "attachedAt": 1765966802000, "runIx": 56,  "sharpe": 1.31, "sortino": 1.62, "pnl": 544.70,
+         "pnlPct": 5.45, "cagr": 0.19, "maxDdPct": 7.9, "trades": 91, "winRate": 0.549,
+         "belowTradeFloor": false, "aborted": false},
+        {"offset": "14m", "attachedAt": 1765967042000, "runIx": 100, "sharpe": 0.92, "sortino": 1.18, "pnl": 301.20,
+         "pnlPct": 3.01, "cagr": 0.11, "maxDdPct": 9.8, "trades": 64, "winRate": 0.531,
+         "belowTradeFloor": false, "aborted": false}
+      ]
+    }
+  ],
+  "state": {
+    "contextId": "swp_3c1b7e90a4d25f68",
+    "status": "Completed", "size": 0, "completed": 132,
+    "startTime": "2026-03-18T13:21:28.958Z", "endTime": "2026-03-18T13:21:51.204Z"
+  }
+}
+```
 
 ### Una estrategia que hace `detach`
 
@@ -396,6 +558,7 @@ puntuaciones fuera de muestra ya son el número honesto.
 | Parámetro de consulta | Tipo | Notas |
 |---|---|---|
 | `objective` | `sharpe` \| `sortino` \| `pnl` \| `maxdd` | por defecto, el objetivo propio del barrido |
+| `offset` | string | solo para un barrido enviado con [`offsets`](#several-attach-offsets-in-one-sweep): agrega las ejecuciones de este único desfase, emparejado por valor como en el resultado; un valor que no es ninguno de los desfases del barrido es `400`. Sin él, cada vector de parámetros cuenta una vez, en su peor desfase |
 
 Agregado directamente a partir de las filas almacenadas del barrido — sin reejecución, sin
 llamada al motor — así que funciona sobre un barrido todavía en curso (los agregados describen
@@ -422,7 +585,8 @@ sensibilidad responde a eso con dos vistas:
 
 | Campo | Notas |
 |---|---|
-| `rowsAnalysed` | filas disponibles en el momento del cálculo; crece mientras el barrido sigue en curso |
+| `rowsAnalysed` | filas disponibles en el momento del cálculo; crece mientras el barrido sigue en curso. Para un barrido enviado con `offsets` y sin `offset`, vectores en lugar de ejecuciones |
+| `view`, `offset` | solo para un barrido enviado con `offsets`: `robust` (cada vector en su peor desfase de los terminados hasta ahora, dejando fuera el vector que tenga una ejecución abortada en cualquier desfase) u `offset`, con el `offset` pedido |
 | `marginals` | array de `{param, points: [{value, count, best, mean, worst}]}` |
 | `heatmaps` | array de `{paramA, paramB, cells: [{valueA, valueB, count, best, mean}]}` |
 | `heatmapsTruncated` | `true` cuando se descartó una superficie de dos parámetros para mantenerse dentro del presupuesto |

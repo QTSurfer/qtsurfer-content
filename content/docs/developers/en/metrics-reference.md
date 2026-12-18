@@ -28,6 +28,13 @@ Present in `results` once the strategy has closed at least one trade.
 | `cagr` | Ratio | Compound annual growth rate of the equity, from the first to the last trade. See below. |
 | `maxDrawdown` | Quote currency | Largest peak-to-trough decline of the equity curve. |
 | `maxDrawdownPercent` | Percent, `0`–`100` scale | The same decline relative to the peak it fell from. |
+| `grossProfit` | Quote currency | Sum of the PnL of the winning trades. A win is a trade above zero. |
+| `grossLoss` | Quote currency, positive | Sum of the PnL of the losing trades, as a positive amount. Any trade that is not a win, a trade of zero included, is a loss. |
+| `averageWin`, `averageLoss` | Quote currency | `grossProfit` per win and `grossLoss` per loss. `averageLoss` is positive. |
+| `profitFactor` | Ratio | `grossProfit / grossLoss`. Above `1` the strategy made more than it lost. |
+| `payoffRatio` | Ratio | `averageWin / averageLoss`: how big the average win is next to the average loss. |
+| `expectancy` | Quote currency | Average PnL per closed trade: `pnlTotal / totalTrades`. |
+| `recoveryFactor` | Ratio | `pnlTotal / maxDrawdown`: the net result in units of the deepest fall. |
 | `iops` | Operations per second | Throughput of the run: instrument operations processed per second. A performance figure, not a strategy metric. |
 
 ### How the ratios are computed
@@ -65,6 +72,12 @@ capital, no elapsed time between trades, or the equity went to zero or below.
 from it in currency and as a fraction of that peak. See the [drawdown article](/learn/articles/drawdown)
 for the calculation and its reading.
 
+**Trade outcome.** `grossProfit`, `grossLoss` and their averages come from the same closed trades,
+net of fees. A ratio that cannot be defined is **absent**, never `0`: `profitFactor` without a
+loss, `payoffRatio` without a win or without a loss, `recoveryFactor` on an equity that never fell.
+A result that does not carry `profitFactor` may be a strategy that never lost, so read it with
+`totalTrades` and `winRate`.
+
 ## Equity curve
 
 `results.equityCurve` is present under the same condition as the metrics. Its first point is an
@@ -92,6 +105,7 @@ comparable:
 | `rank` | Position | Present only in the ranked view. |
 | `params` | Map | The parameter vector of this trial. |
 | `sharpe`, `sortino`, `pnl`, `pnlPct`, `cagr`, `maxDdPct`, `trades`, `winRate` | As above | The trial's own results. `pnlPct` and `maxDdPct` are on the `0`–`100` scale; `cagr` and `winRate` are ratios. |
+| `grossProfit`, `grossLoss`, `averageWin`, `averageLoss`, `payoffRatio`, `profitFactor`, `expectancy`, `recoveryFactor` | As above | The trial's trade outcome, under the same rules: a ratio that cannot be defined is absent. |
 | `plateauScore` | Same units as the objective | The objective of the **worst** run in this point's immediate neighbourhood. The default ranking key. |
 | `neighbourCount` | Count | Neighbours that existed for the plateau score. `0` means the score is unevidenced, not confirmed. Read the two together. |
 | `deflatedSharpe` | Probability, `0.0`–`1.0` | Probability that this trial's Sharpe reflects real edge rather than the best draw among the vectors tried, accounting for sample length, skewness, and kurtosis. Above roughly `0.95` survives the correction; at or below `0.5` is indistinguishable from the best of a pile of random trials. **Absent, not zero**, when the statistic isn't meaningfully computable — an aborted run, too few trials to establish any dispersion, fewer than three period returns, or a near-constant return series. |

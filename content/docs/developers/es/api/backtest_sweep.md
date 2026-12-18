@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 52b72b30370b9bec7dee106975da35399f20854f
+upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-18T12:07:55Z'
 ---
@@ -26,6 +26,10 @@ barrer:
 | `DELETE` | `.../executeSweep/{requestId}/{sweepId}` | Cancelar un barrido en curso |
 | `GET` | `.../executeSweep/{requestId}/{sweepId}/sensitivity` | Marginales y mapas de calor |
 | `GET` | `.../executeSweep/{requestId}/{sweepId}/runs/{runIx}/equityCurve` | La curva de un ensayo seleccionado — consulta la [guía compartida de curvas de equity](equity_curves#sweeps-select-retain-and-fetch-curves) |
+
+Para ejecutar una misma cuadrícula sobre varios de tus conjuntos de datos a la vez y clasificar cada vector de parámetros teniendo en cuenta
+todos ellos, consulta [Barrer una colección de conjuntos de datos](#sweeping-a-collection-of-datasets): tiene sus propias tres rutas,
+`executeSweepGroup`, y cada conjunto de datos de un grupo es un barrido corriente, el de las cinco rutas anteriores.
 
 ## Enviar un barrido
 
@@ -660,6 +664,358 @@ tratas toda ejecución que no tienes como «no ejecutada», sigue leyendo hasta 
 sea `0`. La espera está acotada por lo que tarda una sola ejecución, así que dale un límite generoso en
 lugar de esperar indefinidamente. Un barrido que termina `PARTIAL` ya es terminal cuando lo informa; esto
 se aplica a `CANCELLED`.
+
+## Barrer una colección de conjuntos de datos
+
+Un vector de parámetros ajustado sobre un conjunto de datos encuentra lo que le va bien a ese conjunto de datos. Para saber si le va bien a
+un tipo de mercado, ejecuta la misma cuadrícula sobre varios de tus [conjuntos de datos](datasets) y lee cada vector sobre todos ellos a la
+vez: en cuántos operó, en cuántos ganó, y cómo se suman esas ganancias y pérdidas. `executeSweepGroup` lo hace en un solo envío. Ejecuta un
+barrido corriente sobre cada conjunto de datos, con la misma cuadrícula, la misma semilla y la misma `baseConfig`, y responde con una sola
+clasificación que puntúa cada vector de parámetros a lo largo de los conjuntos de datos.
+
+| Método | Ruta | Propósito |
+|---|---|---|
+| `POST` | `/backtest/user/{type}/executeSweepGroup` | Enviar un grupo |
+| `GET` | `/backtest/user/{type}/executeSweepGroup/{groupId}` | Sondear el progreso y la clasificación |
+| `DELETE` | `/backtest/user/{type}/executeSweepGroup/{groupId}` | Cancelar el grupo |
+
+`{type}` es `ticker` o `kline`, como en un backtest de un conjunto de datos: un grupo `kline` necesita que todos los conjuntos de datos
+contengan `klines`, y un grupo `ticker` admite cualquiera de los dos ([qué conjuntos de datos se ejecutan con cada
+`{type}`](datasets#which-datasets-run-under-which-type)). No se prepara nada de antemano y la ruta no lleva `requestId`: el envío prepara
+él mismo cada conjunto de datos, con su propia cadencia, sobre todo el periodo de su versión actual. Los alcances son los de un barrido,
+consulta [Autenticación y alcances](auth#the-scope-each-operation-requires).
+
+### Enviar un grupo
+
+`POST /backtest/user/{type}/executeSweepGroup`
+
+#### Cuerpo de la petición — `ExecuteSweepGroupRequest`
+
+| Campo | Tipo | Por defecto | Notas |
+|---|---|---|---|
+| `strategyId` | string | — | obligatorio |
+| `sweep` | [`SweepSpecRequest`](#sweep--sweepspecrequest) | — | obligatorio — la cuadrícula, la misma para todos los conjuntos de datos, con una sola semilla para todos ellos |
+| `baseConfig` | [`SweepBaseConfig`](#baseconfig--sweepbaseconfig) | — | configuración de backtest compartida por todos los ensayos de todos los conjuntos de datos |
+| `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}` | qué ensayos conservan una curva, en el barrido de cada conjunto de datos. `topN` y `topPct` eligen los ensayos según la clasificación propia de cada conjunto de datos con `sweep.objective`, no según el [`rank`](#ranking) del grupo |
+| `minTradeFloor` | entero ≥ 0 | `30` | como en un barrido, en el barrido de cada conjunto de datos |
+| `shards` | entero ≥ 0 | `0` | número de shards solicitado para el barrido de cada conjunto de datos; `0` lo elige automáticamente |
+| `collectionId` | string | — | ejecuta los conjuntos de datos de esta [colección](datasets#collections) que no hayas eliminado |
+| `excludeDatasetIds` | array de string | — | conjuntos de datos de la colección que se dejan fuera. Solo con `collectionId` |
+| `datasetIds` | array de string, al menos 2 | — | los conjuntos de datos que se ejecutan, nombrados uno a uno |
+| `offset` | string | — | adjunta tarde todos los ensayos de todos los conjuntos de datos, tal como lo admite un [barrido](#a-sweep-that-attaches-late) |
+| `attachDelay` | string | `0s` | una duración desde el aviso hasta el primer punto de datos; se suma a `offset` |
+
+Nombra los conjuntos de datos de **una sola** de estas dos maneras: `collectionId`, con `excludeDatasetIds` si quieres dejar algunos
+fuera, o `datasetIds`. Enviar las dos, o ninguna, es `400`.
+
+```bash
+curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweepGroup" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "strategyId": "2ul144qe9tlwzu5anhwvc6",
+    "sweep": {"sampler": "grid", "objective": "sharpe", "seed": 487221,
+              "params": {"rsiPeriod": {"from": 7, "to": 28, "step": 1},
+                         "useTrendFilter": {"values": [true, false]}}},
+    "collectionId": "dc_3f9a1c2e7b0d4a5f",
+    "excludeDatasetIds": ["ds_c41d07ab9e5f2638"],
+    "offset": "7m"
+  }'
+```
+
+```json
+{
+  "groupId": "grp_5d1e0b7c93a24f68",
+  "queued": true,
+  "datasets": [
+    {"datasetId": "ds_3f9a1c2e7b0d4a5f", "versionId": "dsv_8e2b4f19c6a03d7e", "name": "BTC 1m",
+     "instrument": "BTC/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "5ikYAMIO...", "sweepId": "swp_95e47a7f0966ce11"},
+    {"datasetId": "ds_8e2b4f19c6a03d7e", "versionId": "dsv_1c7a90d2e48b3f56", "name": "ETH 1m",
+     "instrument": "ETH/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "9fQb2LrD...", "sweepId": "swp_3c1b7e90a4d25f68"}
+  ],
+  "gridSize": 44,
+  "totalRuns": 88,
+  "seed": 487221,
+  "offset": "7m",
+  "attachDelay": "0s"
+}
+```
+
+| Campo | Notas |
+|---|---|
+| `groupId` | da nombre al grupo en las rutas que lo leen y lo cancelan |
+| `queued` | `false` cuando ya existía un grupo idéntico y esta llamada no creó nada |
+| `datasets` | la [lista congelada](#the-frozen-list-of-datasets) |
+| `gridSize` | los vectores de parámetros de la cuadrícula, los mismos en todos los conjuntos de datos |
+| `totalRuns` | las ejecuciones de todo el grupo: `gridSize` por el número de conjuntos de datos |
+| `seed` | la semilla efectiva, la misma para todos los conjuntos de datos |
+| `offset`, `attachDelay` | el adjuntado que toma cada conjunto de datos, escrito de una única forma cada uno. Presentes solo cuando el envío los llevaba |
+
+El `groupId` se deduce de lo que ejecuta el grupo: los conjuntos de datos y sus versiones, la estrategia, la cuadrícula y su semilla,
+`baseConfig`, `minTradeFloor`, el adjuntado y el motor. El mismo envío otra vez responde con el mismo `groupId` y `queued: false` y no crea
+nada. Nombrar los mismos conjuntos de datos con un `collectionId` o con `datasetIds`, o listar las exclusiones en otro orden, es el mismo
+grupo; un conjunto de datos más o menos es otro grupo. A un envío sin `seed` se le da una nueva, así que es un grupo nuevo cada vez: reenvía
+la `seed` que traía la respuesta para repetirlo. Tras una actualización del motor el mismo envío es un grupo nuevo, que se calcula de nuevo.
+
+#### Elegir los conjuntos de datos
+
+- `collectionId` selecciona todos los conjuntos de datos de la colección que no hayas eliminado. Un conjunto de datos de la colección que
+  no se puede ejecutar no se omite: el envío es `400` y lo nombra, y lo dejas fuera con `excludeDatasetIds`.
+- Un id de `excludeDatasetIds` que no está en la colección es `400`, para que un error de escritura no se tome por una exclusión.
+- Una colección que no existe, o que no es tuya, es `404`, como en toda ruta que recibe una.
+- Un grupo necesita al menos dos conjuntos de datos una vez quitadas las exclusiones. Para un solo conjunto de datos, envía un
+  [barrido](#submitting-a-sweep).
+- Cada conjunto de datos se ejecuta sobre todo el periodo de su versión actual: un grupo no tiene `from` ni `to`.
+
+Se rechaza un conjunto de datos, con un `400` que nombra **todos** los que se rechazan y por qué, cuando:
+
+- no existe, o no es tuyo;
+- está eliminado;
+- no tiene una versión actual lista;
+- contiene el tipo de datos equivocado para `{type}`: un grupo `kline` sobre un conjunto de datos que no es `klines`;
+- su periodo es más largo que el rango que tu plan permite sobre un conjunto de datos, `maxRangeDays` en
+  [`GET /account`](account). Déjalo fuera, o ejecútalo por separado sobre un rango más corto.
+
+No se crea nada cuando se rechaza cualquier conjunto de datos.
+
+#### La lista congelada de conjuntos de datos
+
+El envío resuelve la selección una sola vez y la congela: cada conjunto de datos como `{datasetId, versionId, name, instrument, from, to}`,
+donde `versionId` es la versión actual del conjunto de datos en ese momento y `from` y `to` son el periodo completo de esa versión. La
+lista va en orden ascendente de `datasetId`, sea cual sea el orden en que nombraste los conjuntos de datos y el orden en que los lista la
+colección, y toda lectura del grupo responde con la misma lista en el mismo orden.
+
+Se devuelve para que sepas qué cubren las cifras. Una colección sigue cambiando después de un envío: se añaden conjuntos de datos, se
+sacan, se vuelven a subir. El grupo no. Ejecuta las versiones que congeló, un conjunto de datos añadido después a la colección no está en
+él, y la misma colección enviada de nuevo es un grupo nuevo si sus conjuntos de datos no son los mismos.
+
+Cada conjunto de datos de la lista lleva `requestId` y `sweepId`: la preparación sobre la que corre el barrido propio del conjunto de datos
+y el barrido mismo, uno corriente sobre toda la cuadrícula. Consulta [Ir al detalle de un conjunto de
+datos](#drilling-down-into-one-dataset).
+
+#### Adjuntarse tarde
+
+`offset` y `attachDelay` se aplican a todos los conjuntos de datos, cada uno tal como los toma un [barrido](#a-sweep-that-attaches-late)
+sobre ese conjunto de datos solo: una duración cuenta desde el primer punto de datos de los datos propios de cada conjunto de datos, y una
+fecha y hora es el mismo instante para todos. Un adjuntado que cae fuera de los datos de cualquier conjunto de datos, una fecha y hora
+anterior al comienzo de los datos de un conjunto de datos, por ejemplo, es `400` y nombra ese conjunto de datos; no se crea nada. Un grupo
+aún no admite `offsets`, consulta [Lo que un grupo aún no combina](#what-a-group-does-not-combine-yet).
+
+Errores: `400` una selección que no es exactamente una de las dos formas, un `excludeDatasetIds` sin `collectionId` o con un id que no está
+en la colección, menos de dos conjuntos de datos, un conjunto de datos rechazado (arriba), `offsets` o `walkForward`, una especificación de
+barrido o un adjuntado inválidos (uno que cae fuera de los datos de alguno de los conjuntos de datos incluidos), un `type` que no se puede
+barrer (`funding`), una cuadrícula por encima de los límites de un barrido, o un grupo por encima de los [límites de un
+grupo](#limits-of-a-group) · `404` la colección no existe o no es tuya · `402` y `409` como en un [barrido](#submitting-a-sweep), para la
+estrategia · `429` capacidad de barridos o tu límite de concurrencia alcanzado.
+
+### Leer un grupo
+
+`GET /backtest/user/{type}/executeSweepGroup/{groupId}`
+
+| Parámetro de consulta | Tipo | Por defecto | Notas |
+|---|---|---|---|
+| `rank` | `winRate` \| `profitRatio` \| `total` | `winRate` | el [orden](#ranking) de la clasificación. Cualquier otro valor es `400`, y el mensaje lista estos |
+
+Es el único parámetro de consulta: la clasificación se ordena por las cifras propias del grupo, no por `sweep.objective`, que sigue
+ordenando el barrido propio de cada conjunto de datos.
+
+#### Respuesta — `ExecuteSweepGroupResult`
+
+| Campo | Notas |
+|---|---|
+| `groupId` | |
+| `status` | `RUNNING` \| `COMPLETED` \| `PARTIAL` \| `CANCELLED`, consulta [Estado de un grupo](#status-of-a-group) |
+| `rank` | el orden en que está la clasificación: el `rank` pedido, o `winRate` |
+| `datasets` | la [lista congelada](#the-frozen-list-of-datasets), y en cada conjunto de datos el `status` de su propio barrido (`RUNNING`, `COMPLETED`, `PARTIAL` o `CANCELLED`) y, cuando ese barrido no se completó, su `failReason` |
+| `progress` | `{datasetsDone, datasets, runsDone, runs}`: los conjuntos de datos cuyo barrido ha terminado, de cualquier manera, sobre el total de ellos, y las ejecuciones terminadas sobre las de todo el grupo |
+| `leaderboardSize` | los vectores de parámetros que tienen resultado en al menos un conjunto de datos, antes de limitar la clasificación |
+| `truncated` | `true` cuando la clasificación muestra menos vectores que `leaderboardSize`. Se limita como la vista clasificada de un barrido; todas las filas de un conjunto de datos están en el barrido propio de ese conjunto de datos, con `order=natural` |
+| `leaderboard` | array de [vectores](#a-vector-across-the-datasets), en el orden de `rank` |
+| `failed` | solo cuando `status` es `PARTIAL`: un `{datasetId, reason}` por cada conjunto de datos cuyo barrido no se completó |
+
+Un grupo desconocido, expirado o de otro usuario es `404`.
+
+#### Un vector a lo largo de los conjuntos de datos
+
+Cada entrada de la clasificación es un vector de parámetros, puntuado sobre los conjuntos de datos que tienen resultado para él:
+
+| Campo | Notas |
+|---|---|
+| `rank` | la posición del vector en el orden de la respuesta, desde 1 |
+| `gridIx` | la posición del vector en la cuadrícula, desde cero. La misma en todos los conjuntos de datos: es el `runIx` de la ejecución del vector en el barrido de cada uno |
+| `params` | los valores de parámetros del vector |
+| `datasets` | cuántos conjuntos de datos tienen resultado para el vector. Menos que los del grupo mientras se ejecuta, o cuando el barrido de un conjunto de datos terminó sin llegar al vector |
+| `entries` | en cuántos de ellos **entró**: el vector cerró al menos una operación y su ejecución no abortó |
+| `wins` | cuántas entradas ganaron: `pnlPct` por encima de cero. Una entrada exactamente en cero no cuenta como ganancia ni como pérdida |
+| `winRate` | `wins` sobre `entries`; `null` cuando no hay ninguna entrada |
+| `profitRatio` | la suma del `pnlPct` de las entradas que ganaron sobre el valor absoluto de la suma del `pnlPct` de las entradas que perdieron; `null` cuando ninguna entrada perdió |
+| `totalPnlPct` | la suma de `pnlPct` sobre las entradas, en porcentaje |
+| `aborted` | `true` cuando la ejecución del vector abortó en cualquier conjunto de datos |
+| `byDataset` | el resultado del vector en cada conjunto de datos que tiene uno, en el orden de `datasets`: `{datasetId, trades, pnlPct, pnl, aborted}` |
+
+- **Entrada.** Un conjunto de datos cuenta para un vector solo si el vector operó en él. Una posición que sigue abierta cuando terminan los
+  datos, sin llegar a cerrarse, no es una operación a estos efectos, y la fila de una ejecución no indica que estuviera: una ejecución
+  cuya única posición sigue abierta al final de los datos no tiene entrada en ese conjunto de datos. Una ejecución que abortó tampoco es
+  una entrada, por mucho que operara antes.
+- **El `winRate` de aquí no es el `winRate` de una fila.** En una [fila de un barrido](#leaderboard-rows--sweeprunrow) es la proporción de
+  las operaciones de una ejecución que ganaron. En un grupo es la proporción de conjuntos de datos en los que el vector ganó.
+- **`profitRatio`** es la suma de las ganancias sobre la suma de las pérdidas, en puntos porcentuales, a lo largo de las entradas. Es `null`
+  cuando ninguna entrada perdió, porque no hay nada por lo que dividir: un vector que nunca perdió en ningún conjunto de datos en el que
+  entró no tiene ratio, y se clasifica como el mejor. Un vector sin ninguna entrada tampoco tiene ratio, y no se clasifica como el mejor:
+  [los vectores con una entrada van primero](#ranking).
+- **`totalPnlPct`** suma `pnlPct` solo sobre las entradas, en puntos porcentuales: no se compone.
+- **Por qué `pnlPct` y no `pnl`.** Una colección mezcla instrumentos, y `pnl` está en la moneda de cotización de cada uno, así que no se
+  puede sumar entre conjuntos de datos. `pnlPct` es un porcentaje de los fondos con los que empezó la ejecución, y todos los conjuntos de
+  datos empiezan con la misma `baseConfig`, así que sí se puede. Toda suma de un grupo es de `pnlPct`. `pnl` está en `byDataset`, para
+  leerlo conjunto por conjunto.
+
+#### Orden de la clasificación
+
+`rank` elige el orden de la clasificación. Cada orden es una lista de claves, todas descendentes:
+
+| `rank` | Orden |
+|---|---|
+| `winRate` (por defecto) | `winRate`, luego `profitRatio`, luego `totalPnlPct` |
+| `profitRatio` | `profitRatio`, luego `winRate`, luego `totalPnlPct` |
+| `total` | `totalPnlPct`, luego `winRate`, luego `profitRatio` |
+
+En los tres:
+
+- Un vector con **al menos una entrada va antes que uno sin ninguna**.
+- Un `profitRatio` de `null` (ninguna entrada perdió) cuenta como el valor más alto: el vector que nunca perdió se clasifica por encima de
+  todo vector con un ratio finito.
+- Un vector que **abortó en cualquier conjunto de datos va el último**, después de todos los demás y sean cuales sean sus cifras. Los del
+  final conservan entre sí el orden de las claves.
+- `gridIx` ascendente resuelve el empate en todas las claves.
+
+#### Estado de un grupo
+
+| `status` | Cuándo |
+|---|---|
+| `RUNNING` | el barrido de algún conjunto de datos no ha terminado |
+| `COMPLETED` | el barrido de todos los conjuntos de datos se completó |
+| `PARTIAL` | el barrido de todos los conjuntos de datos ha terminado y al menos uno no se completó. `failed` nombra cada uno, con su motivo |
+| `CANCELLED` | el grupo se canceló |
+
+**Un grupo en ejecución agrega solo los conjuntos de datos que han terminado.** La clasificación cuenta un conjunto de datos cuando su
+barrido ha terminado, y no antes: mientras el grupo está `RUNNING`, los `datasets` de cada entrada y `progress.datasetsDone` crecen a medida
+que terminan los conjuntos de datos, y el orden puede cambiar cuando llegan los demás. Sondea hasta que `status` deje de ser `RUNNING` para
+leer la clasificación de todo el grupo. Un conjunto de datos cuyo barrido terminó `PARTIAL` cuenta con las ejecuciones que terminó, así que
+un vector al que no llegó tiene un conjunto de datos menos.
+
+```json
+{
+  "groupId": "grp_5d1e0b7c93a24f68",
+  "status": "COMPLETED",
+  "rank": "winRate",
+  "datasets": [
+    {"datasetId": "ds_3f9a1c2e7b0d4a5f", "versionId": "dsv_8e2b4f19c6a03d7e", "name": "BTC 1m",
+     "instrument": "BTC/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "5ikYAMIO...", "sweepId": "swp_95e47a7f0966ce11", "status": "COMPLETED"},
+    {"datasetId": "ds_8e2b4f19c6a03d7e", "versionId": "dsv_1c7a90d2e48b3f56", "name": "ETH 1m",
+     "instrument": "ETH/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "9fQb2LrD...", "sweepId": "swp_3c1b7e90a4d25f68", "status": "COMPLETED"},
+    {"datasetId": "ds_c41d07ab9e5f2638", "versionId": "dsv_5b2e8c71a0d94f36", "name": "SOL 1m",
+     "instrument": "SOL/USDC", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "c3VnT8xE...", "sweepId": "swp_a7d40e1b6c92f385", "status": "COMPLETED"}
+  ],
+  "progress": {"datasetsDone": 3, "datasets": 3, "runsDone": 132, "runs": 132},
+  "leaderboardSize": 44,
+  "truncated": false,
+  "leaderboard": [
+    {
+      "rank": 1, "gridIx": 30, "params": {"rsiPeriod": 22, "useTrendFilter": true},
+      "datasets": 3, "entries": 3, "wins": 3, "winRate": 1, "profitRatio": null,
+      "totalPnlPct": 5.5, "aborted": false,
+      "byDataset": [
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 58, "pnlPct": 1.9, "pnl": 190.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 41, "pnlPct": 1.2, "pnl": 120.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 73, "pnlPct": 2.4, "pnl": 240.0, "aborted": false}
+      ]
+    },
+    {
+      "rank": 2, "gridIx": 12, "params": {"rsiPeriod": 13, "useTrendFilter": true},
+      "datasets": 3, "entries": 3, "wins": 2, "winRate": 0.667, "profitRatio": 3.75,
+      "totalPnlPct": 3.3, "aborted": false,
+      "byDataset": [
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 64, "pnlPct": 3.0, "pnl": 300.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 37, "pnlPct": -1.2, "pnl": -120.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 52, "pnlPct": 1.5, "pnl": 150.0, "aborted": false}
+      ]
+    },
+    {
+      "rank": 3, "gridIx": 7, "params": {"rsiPeriod": 10, "useTrendFilter": false},
+      "datasets": 3, "entries": 2, "wins": 1, "winRate": 0.5, "profitRatio": 2.25,
+      "totalPnlPct": 0.5, "aborted": false,
+      "byDataset": [
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 0, "pnlPct": 0.0, "pnl": 0.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 33, "pnlPct": 0.9, "pnl": 90.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 29, "pnlPct": -0.4, "pnl": -40.0, "aborted": false}
+      ]
+    }
+  ]
+}
+```
+
+El ejemplo muestra tres de las 44 entradas de la clasificación. En la última el vector nunca operó en el primer conjunto de datos, así que
+ese conjunto de datos no es una entrada: cuenta en `datasets` y `byDataset`, pero no en `entries`.
+
+### Ir al detalle de un conjunto de datos
+
+La clasificación del grupo dice qué vectores se mantienen en todos los conjuntos de datos, y nada sobre la curva de una ejecución concreta.
+Para eso, cada conjunto de datos tiene su propio barrido corriente, y `requestId` y `sweepId` en su entrada de `datasets` lo abren con las
+rutas de un [barrido](#polling-progress-and-the-leaderboard):
+
+```bash
+curl "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$REQUEST_ID/$SWEEP_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Es la clasificación completa del conjunto de datos, con sus puntuaciones de meseta, `pbo`, `deflatedSharpe` y todos los demás campos del
+[resultado de un barrido](#response--executesweepresult), `order=natural` para todas las filas, su [sensibilidad](#parameter-sensitivity)
+y, para los ensayos que conservaron una, su [curva de equity](equity_curves#sweeps-select-retain-and-fetch-curves).
+
+La cuadrícula y la semilla son las mismas en todos los conjuntos de datos, así que un vector conserva su sitio: el `gridIx` de una entrada
+del grupo es el `runIx` de la fila de ese vector en el barrido de cada conjunto de datos, y
+`.../executeSweep/{requestId}/{sweepId}/runs/{gridIx}/equityCurve` es su curva en ese conjunto de datos, cuando se conservó una.
+
+### Cancelar un grupo
+
+`DELETE /backtest/user/{type}/executeSweepGroup/{groupId}`
+
+Cancela el grupo y el barrido de cada conjunto de datos que contiene. El grupo informa `status: CANCELLED` al instante.
+
+```json
+{"status": "cancelling", "groupId": "grp_5d1e0b7c93a24f68"}
+```
+
+Como en un [barrido individual](#cancelled-comes-before-the-sweep-has-drained), cancelar es una solicitud, no una parada: las ejecuciones
+que ya estaban en curso siguen hasta terminar. Los conjuntos de datos cuyo barrido ya había terminado siguen en la clasificación, y los que
+se cortaron no le aportan nada. Errores: `404` grupo no encontrado, expirado o que no es tuyo.
+
+### Límites de un grupo
+
+- **La cuadrícula de cada conjunto de datos** está sujeta a los límites de un barrido: el límite de cuadrícula de tu plan
+  ([Qué tamaño puede tener una cuadrícula](#how-large-a-grid-may-be)) y el techo de la plataforma sobre las ejecuciones de un barrido.
+  La cuadrícula es la misma para todos los conjuntos de datos, así que se comprueba una sola vez.
+- **Los conjuntos de datos de un grupo**, y **las ejecuciones de todo el grupo**, los conjuntos de datos por la cuadrícula, tienen cada uno
+  un techo de la plataforma. Un grupo por encima de cualquiera de los dos es `400`, y el mensaje dice cuántos conjuntos de datos, qué
+  tamaño de cuadrícula y qué producto pidió.
+- **El periodo de un conjunto de datos** está sujeto al `maxRangeDays` de tu plan, ya que un grupo ejecuta cada conjunto de datos entero.
+- **Concurrencia.** Un grupo cuenta como una de tus ejecuciones en curso (`maxExecute` en [`GET /account`](account)), por muchos conjuntos
+  de datos que contenga; los barridos de sus conjuntos de datos no se cuentan uno a uno. Deja de contar cuando una lectura del grupo muestra
+  que ha terminado, o cuando lo cancelas, así que lee un grupo hasta el final.
+
+### Lo que un grupo aún no combina
+
+`offsets` y `walkForward` son `400` en un grupo: un grupo es una cuadrícula, con un adjuntado, sobre varios conjuntos de datos. `offset` y
+`attachDelay` se admiten y se aplican a todos los conjuntos de datos. Para leer un conjunto de datos en varios adjuntados, o para validarlo
+fuera de muestra, envía un [barrido](#submitting-a-sweep) de ese conjunto de datos solo.
+
+El grupo calcula las cifras de arriba y nada más. Las puntuaciones de meseta, `pbo` y `deflatedSharpe` se quedan en el barrido propio de
+cada conjunto de datos.
 
 ## Visualizar a un ganador: curva de equity
 

@@ -3,7 +3,7 @@ title: Conjuntos de datos
 description: Sube datos históricos de ticker y úsalos en el flujo estándar de backtesting.
 order: 5.6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ac92099f232c881003b2723558c9abe595b1ecaf
+upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
 upstreamPath: docs/datasets.md
 lastUpdated: '2026-11-28T21:43:01Z'
 ---
@@ -696,6 +696,11 @@ o `{"collectionId": null}`: un cuerpo sin ese campo, o con cualquier otro, es `4
 datos, como hace `GET /datasets/{datasetId}`; mover un conjunto de datos adonde ya está funciona y
 no cambia nada. Un conjunto de datos eliminado conserva su sitio en su colección, y un listado con
 `includeDeleted=true` lo muestra ahí.
+
+**Barrer una colección.** Una colección se puede barrer entera: [`executeSweepGroup`](backtest_sweep#sweeping-a-collection-of-datasets)
+ejecuta una misma cuadrícula de parámetros sobre todos los conjuntos de datos de ella, o sobre los que nombres, y clasifica los
+vectores de parámetros teniendo en cuenta todos ellos a la vez. Los conjuntos de datos se congelan al enviarla, así que lo que muevas a la
+colección o fuera de ella después no cambia un grupo ya enviado.
 
 **Errores.**
 

@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
+upstreamCommit: 52b72b30370b9bec7dee106975da35399f20854f
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-10T18:20:53Z'
 ---
@@ -221,7 +221,9 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
       "totalTrades": 1, "winCount": 0, "lossCount": 1, "winRate": 0.0,
       "pnlTotal": -0.41, "pnlTotalPercent": -0.041,
       "sharpeRatio": null, "sortinoRatio": null, "cagr": -0.00041,
-      "maxDrawdown": 0.41, "maxDrawdownPercent": 0.041
+      "maxDrawdown": 0.41, "maxDrawdownPercent": 0.041,
+      "grossProfit": 0.0, "grossLoss": 0.41, "averageLoss": 0.41, "profitFactor": 0.0,
+      "expectancy": -0.41, "recoveryFactor": -1.0
     }
   }]
 }
@@ -241,7 +243,10 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 Los KPIs usan las unidades del backtest: `winRate` y `cagr` son ratios (`0.15` = 15 %);
 `pnlTotalPercent` y `maxDrawdownPercent` son porcentajes (escala 0–100); `sharpeRatio` y
 `sortinoRatio` son por operación, no anualizados, y `null` hasta que hay operaciones suficientes para
-calcularlos.
+calcularlos. El resultado de las operaciones (`grossProfit`, `grossLoss`, `averageWin`, `averageLoss`,
+`payoffRatio`, `profitFactor`, `expectancy`, `recoveryFactor`) sigue las
+[reglas del backtest](backtest_execute): un ratio que no puede definirse está ausente. En el ejemplo
+ninguna operación ganó, así que no hay `averageWin` ni `payoffRatio`.
 
 ### Por instrumento
 
@@ -357,6 +362,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/summary?windows=24h
     "equity": 1000.44, "realisedPnl": -0.41, "unrealisedPnl": 0.85, "totalPnl": 0.44,
     "realisedPnlPct": -0.041, "totalPnlPct": 0.044,
     "trades": 1, "wins": 0, "losses": 1, "winRate": 0.0,
+    "grossProfit": 0.0, "grossLoss": 0.41, "averageLoss": 0.41, "profitFactor": 0.0, "expectancy": -0.41,
     "openPositions": 1, "openCost": 160.0, "asOfMs": 1758330120000,
     "equityKind": "mark", "equityAtMs": 1758330120000, "kpi": {"totalTrades": 1, "winCount": 0, "lossCount": 1},
     "pnl": {"24h": {"fromMs": 1758243720000, "realisedPnl": -0.41, "trades": 1, "totalPnl": 0.44}}
@@ -375,6 +381,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/summary?windows=24h
 | `winRate` | `wins` entre `wins` más `losses`, una proporción. |
 | `openPositions`, `openCost` | Las posiciones que se mantienen ahora y lo que costaron. |
 | `asOfMs` | Hora de mercado de la última operación o marca de las cuentas. |
+| `grossProfit`, `grossLoss`, `averageWin`, `averageLoss`, `payoffRatio`, `profitFactor`, `expectancy` | El resultado de las operaciones cerradas de todas las cuentas sumadas: las dos sumas brutas se suman, y las proporciones se calculan de nuevo sobre las sumas, nunca se promedian. Una proporción que no puede definirse (sin ninguna operación ganadora, sin ninguna perdedora, sin nada perdido, sin operaciones) está ausente. No hay `recoveryFactor`: necesita una caída, y las caídas no se suman. |
 | `kpi`, `equityKind`, `equityAtMs` | Solo cuando el total es una cuenta compartida: los de esa cuenta. Proporciones como Sharpe, Sortino, CAGR o la caída no se suman, así que un total de varias cuentas no tiene ninguna. |
 
 **Sobre una ventana.** `windows` (cualquiera de `1h`, `4h`, `24h`, `7d`, `30d`, separados por comas) da a cada total `pnl`, una
@@ -687,7 +694,13 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/pnl?interval=1h&sinceMs=1758326400000
   intervalos suma el de la cuenta. `totalPnlAtEnd` es el PnL total al final del intervalo, con las posiciones abiertas tal como se
   marcaron entonces.
 
-## Entre tus ejecuciones: `GET /live/paper/summary`
+## Entre tus ejecuciones
+
+Tres lecturas cubren todas tus ejecuciones en papel con un número fijo de peticiones, tengas las que tengas. Admiten los mismos
+filtros: `runId=a,b`, `strategyId`, `state`, `sinceMs` (ejecuciones arrancadas en ese momento o después) y `currency`, y cuentan y
+listan solo las ejecuciones que tienen una cuenta en papel (en `currency`, cuando se da).
+
+### Totales: `GET /live/paper/summary`
 
 Los totales de tus ejecuciones en papel, agrupados como se pida, por moneda de cotización, con las reglas de los
 [totales](#totals-get-liverunidpapersummary) de una ejecución: nunca entre monedas, sin las proporciones que no se suman, y
@@ -697,16 +710,83 @@ Los totales de tus ejecuciones en papel, agrupados como se pida, por moneda de c
 |---|---|
 | `run` (por defecto) | `groups`: `runId`, `strategyId`, `name`, `state`, `accountMode`, `totals`, uno por ejecución. |
 | `strategy` | `groups`: `strategyId`, `runs`, `totals`, las cuentas de las ejecuciones de una estrategia sumadas. |
-| `instrument` | `instruments`: `currency`, `instrument`, `runs`, `trades`, `wins`, `losses`, `winRate`, `realisedPnl`, `unrealisedPnl`, `totalPnl`, un instrumento sumado entre ejecuciones. Lee las operaciones de cada ejecución, así que admite menos ejecuciones por petición: pasarse es un `400` que pide acotarla. |
+| `instrument` | `instruments`: `currency`, `instrument`, `runs`, `trades`, `wins`, `losses`, `winRate`, el resultado de las operaciones (de `grossProfit` a `expectancy`, como en los totales), `realisedPnl`, `unrealisedPnl`, `totalPnl`, un instrumento sumado entre todas las ejecuciones seleccionadas. |
 
-Filtros: `runId=a,b`, `strategyId`, `state`, `sinceMs` (ejecuciones arrancadas en ese momento o después) y `currency`. `limit` y
-`_links.next` lo paginan. Una ejecución que aún no ha abierto una cuenta en papel no aparece. Cada ejecución de `GET /live` lleva además
-`paper`, los primeros de sus totales.
+`limit` cuenta los grupos (o elementos) que se responden y `_links.next` solo está mientras quede algo, así que ninguna página sale
+vacía. Cada ejecución de `GET /live` lleva además `paper`, el primero de sus totales.
+
+### Cuentas: `GET /live/paper/accounts`
+
+Una entrada por cuenta, la ejecución más reciente primero y las cuentas de cada ejecución en su orden: lo que dice una cuenta de
+[`GET /live/{runId}/paper`](#reading-an-account) (`currency`, `instrument` para una cuenta por instrumento, `initialFunding`,
+`equity`, `realisedPnl`, `unrealisedPnl`, `totalPnl`, `trades`, `gaps` y `kpi`), con `runId`, `strategyId`, `name`, `state` y
+`accountMode`. Sus posiciones abiertas y su desglose por instrumento se quedan en la lectura propia de la ejecución.
+
+```
+GET /v1/live/paper/accounts?limit=50
+
+200
+{
+  "accounts": [
+    {"runId": "6TzAPiPpsOWwBLdLBZCxwH", "strategyId": "0dyfzg599rfwngikrosiw2", "name": "EMA cross",
+     "state": "RUNNING", "accountMode": "currency", "currency": "USDT", "initialFunding": 1000.0,
+     "equity": 1000.44, "equityAtMs": 1758330120000, "equityKind": "mark", "realisedPnl": -0.41,
+     "unrealisedPnl": 0.85, "totalPnl": 0.44, "trades": 1, "gaps": 0, "kpi": {"totalTrades": 1, "...": "..."}}
+  ],
+  "_links": {"next": {"href": "/v1/live/paper/accounts?limit=50&cursor=eyJydW4iOi..."}}
+}
+```
+
+`limit` es como mucho 200. El cursor es una posición, así que una ejecución que arranques mientras paginas no mueve la página
+siguiente. Un cursor cuya ejecución ya no cumple los filtros (cambió su estado mientras filtras por `state`) es un `400`: empieza de
+nuevo sin él.
+
+### Curvas: `GET /live/paper/equity`
+
+`groupBy=currency` (el valor por defecto) da una curva por moneda de cotización: el PnL de todas las cuentas de esa moneda, sumado
+sobre la cuadrícula que fija la plataforma para `interval` (`1h` o `1d`, alineada con UTC). Cada intervalo tiene los campos de
+[PnL por intervalo](#pnl-per-interval-get-liverunidpaperpnl), así que `totalPnlAtEnd` es el PnL total de todas esas cuentas al final
+del intervalo. Las cuentas se suman por su PnL y nunca por su equity, de modo que una ejecución que arranca más tarde no suma nada
+hasta que ha ganado o perdido; `initialFunding` es la financiación de las cuentas sumadas, para una línea de equity. `fromMs` y
+`untilMs` acotan la cuadrícula: por defecto termina justo después del último punto y empieza un poco antes, nunca antes de que
+arrancara la primera ejecución seleccionada. Más intervalos de los que cabe en una petición, o demasiadas cuentas en demasiados
+intervalos, es un `400`: acótalo.
+
+```
+GET /v1/live/paper/equity?interval=1d
+
+200
+{
+  "groupBy": "currency", "interval": "1d", "asOfMs": 1758330120000,
+  "curves": [
+    {"currency": "USDT", "runs": 3, "accounts": 3, "initialFunding": 3000.0,
+     "buckets": [{"fromMs": 1758240000000, "realisedPnl": 2.1, "closedTrades": 4, "wins": 3, "losses": 1, "totalPnlAtEnd": 2.6}]}
+  ]
+}
+```
+
+`groupBy=account` da una curva pequeña por cuenta, para dibujarla junto a cada fila de `GET /live/paper/accounts`: su equity en no
+más de `points` puntos (50 por defecto, 200 como máximo), como pares `[epochMs, equity]`, del más antiguo al más reciente, y el último
+es el más reciente de la cuenta. Se pagina como las cuentas, con el mismo orden y el mismo cursor (`limit` como mucho 50), así que
+una página de cuentas y una página de curvas cubren las mismas cuentas.
+
+```
+GET /v1/live/paper/equity?groupBy=account&points=40&limit=20
+
+200
+{
+  "groupBy": "account",
+  "curves": [
+    {"runId": "6TzAPiPpsOWwBLdLBZCxwH", "currency": "USDT", "initialFunding": 1000.0,
+     "points": [[1758326400000, 1000.0], [1758330120000, 1000.44]]}
+  ]
+}
+```
 
 ## Volver a leer solo lo que cambió
 
-Cada lectura de paper (`/paper`, `/paper/equity`, `/paper/summary`, `/paper/instruments`, `/paper/pnl` y `GET /live/paper/summary`)
-lleva un `ETag`. Envíalo de vuelta en `If-None-Match` y la respuesta es `304` sin cuerpo mientras nada cambió, de modo que una página
+Cada lectura de paper (`/paper`, `/paper/equity`, `/paper/summary`, `/paper/instruments`, `/paper/pnl`,
+`GET /live/paper/summary`, `GET /live/paper/accounts` y `GET /live/paper/equity`) lleva un `ETag`. Envíalo de vuelta en `If-None-Match` y la respuesta es `304` sin cuerpo mientras nada cambió, de modo que una página
 puede consultarla con poco coste. El paper de una ejecución parada se conserva mientras exista la ejecución, y todas estas lecturas
 siguen respondiendo por ella.
 

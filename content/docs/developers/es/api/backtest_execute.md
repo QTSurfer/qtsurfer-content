@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ba99b5d4c406fe41173414fd663b233536fff4ed
+upstreamCommit: 52b72b30370b9bec7dee106975da35399f20854f
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-14T15:46:34Z'
 ---
@@ -267,6 +267,46 @@ Las órdenes que rechazó el mercado simulado (una compra `amm` a un precio que 
 `strategy.orders-refused`, con cuántas y por qué. Una ejecución cuya única entrada se rechazó parecería, si no, una que decidió no
 operar.
 
+### Adjuntarse tarde, como en vivo
+
+En vivo, una estrategia se adjunta cuando llega un aviso (un listado, un token nuevo que avala un proveedor de señales), y el aviso
+llega después de que el instrumento naciera. Reproducida desde su primera fila, una captura que empieza en el nacimiento enseña a la
+estrategia un comienzo que en vivo nunca ve. `offset` y `attachDelay` mueven el adjuntado a donde lo sitúa una ejecución en vivo:
+
+- `offset` es cuándo llega el aviso: una duración después del primer punto de datos del rango preparado (`10m`, `1h30m`), o una
+  fecha y hora ISO-8601 (`2026-12-17T10:42:30Z`, UTC cuando no se da zona) cuando conoces el instante.
+- `attachDelay` es el tiempo desde el aviso hasta el primer punto de datos que ve la estrategia, `0s` por defecto.
+
+Se suman. La estrategia no ve nada antes del primer punto de datos que esté en
+`first data point + offset + attachDelay` o después (`offset + attachDelay` para una fecha y hora): `onAttach` se ejecuta en
+ese punto, con su hora como reloj, y los datos anteriores ni se le dan a la estrategia ni se muestran al mercado simulado. Una barra
+se entrega entera: la primera barra es la primera que abre en ese instante o después, nunca una que ya esté abierta. La curva de
+equity también empieza ahí.
+
+Una duración son números seguidos cada uno de una unidad (`d`, `h`, `m`, `s`, `ms`), con las unidades de mayor a menor, cada una
+como mucho una vez y sin espacios: `500ms`, `1000s`, `90m`, `1h30m`, `2d`, como máximo `30d`. `90m` y `1h30m` son la misma petición.
+Una fecha sin hora no se admite.
+
+Una fecha y hora anterior al comienzo de los datos (el rango preparado, acotado al periodo propio de un conjunto de datos) es `400`,
+y también lo es un adjuntado tardío más allá del final del rango. Uno que el rango no descarta pero los datos sí (una captura que
+termina antes que su rango) hace fallar el job, y dice dónde cayó el adjuntado y dónde acabaron los datos: nunca una ejecución sin
+operaciones que parezca una estrategia que decidió no operar.
+
+El resultado dice dónde se adjuntó la ejecución: `offset` y `attachDelay`, escritos de una única forma, y `attachedAt`, el instante
+al que se resolvió el adjuntado, en milisegundos epoch.
+
+Una captura de un token desde su primer segundo, con un proveedor que avala los tokens entre 6 y 14 minutos después de su
+nacimiento, se ejecuta una vez en cada extremo de esa ventana: la estrategia tiene que sobrevivir al adjuntado tardío.
+
+```bash
+curl -X POST https://api.qtsurfer.net/v1/backtest/user/ticker/execute \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"prepareJobId":"5ikYAMIO...","strategyId":"2ul144qe9tlwzu5anhwvc6","offset":"14m","attachDelay":"2s"}'
+# → 202 {"jobId": "3hTq0Lm2..."}
+# results: {..., "offset": "14m", "attachDelay": "2s", "attachedAt": 1765967042000}
+```
+
 ### Cuerpo de la petición
 
 | Campo | Tipo | Notas |
@@ -277,6 +317,8 @@ operar.
 | `equityCurve` | [`EquityCurveOptions`](equity_curves#plain-backtests-choose-the-transform-on-submit) | opcional — remodela la curva incrustada en `results.equityCurve` |
 | `baseConfig` | [`SweepBaseConfig`](backtest_sweep#baseconfig--sweepbaseconfig) | opcional — ajustes de capital, comisión y tamaño de posición, misma forma que acepta `executeSweep`. Una única tasa de comisión efectiva: un valor que implique comisiones de compra/venta distintas, o un `feeLeg` distinto del predeterminado, es `400` |
 | `params` | object | opcional, como máximo 64 entradas. Mapa plano de nombre de propiedad de estrategia → escalar (número, cadena o booleano). Las claves son el `name` declarado en `@StrategyProperty` (no necesariamente el campo Java que anota) — `GET`/`POST /strategy` devuelve `declaredProperties` con los nombres válidos. Una clave desconocida hace fallar el job en lugar de ejecutarse silenciosamente con los valores por defecto. Omite una clave para dejarla en su valor por defecto; `null` no es un valor. Los arrays se rechazan — una lista es un eje de barrido, este endpoint ejecuta exactamente un vector. `strategyId`, `storeSignals`, `equityCurve`, `backtestEnabled`, `backtestFakeExecution` están reservados (configuran el job, no la estrategia) |
+| `offset` | string | opcional — adjuntarse tarde: una duración después del primer punto de datos (`10m`, `1h30m`) o una fecha y hora ISO-8601. Consulta [adjuntarse tarde](#attaching-late-as-live-does) |
+| `attachDelay` | string | opcional, por defecto `0s` — una duración desde el aviso hasta el primer punto de datos; se suma a `offset` |
 
 ### Ejemplo
 
@@ -332,6 +374,7 @@ un bucle de sondeo debe fijarse en `200` más `state.status`, no en "ya no es 20
 |---|---|
 | `hostName`, `iops`, `strategyId`, `instrument` | siempre presentes. `strategyId` aquí es el **id de contexto de ejecución** (`strategy:<user>:<strategyId>`) — toma el segmento tras los últimos dos puntos para recuperar el id con el que compilaste |
 | `pnlTotal`, `pnlTotalPercent`, `totalTrades`, `winRate`, `sharpeRatio`, `sortinoRatio`, `cagr`, `maxDrawdown`, `maxDrawdownPercent` | métricas de rendimiento — presentes en cuanto la estrategia emite al menos una operación |
+| `grossProfit`, `grossLoss`, `averageWin`, `averageLoss`, `payoffRatio`, `profitFactor`, `expectancy`, `recoveryFactor` | resultado de las operaciones — presentes bajo la misma condición. Una operación por encima de cero es ganadora; cualquier otra, una operación de cero incluida, es perdedora. `grossLoss` es un importe positivo. `profitFactor` = `grossProfit` / `grossLoss`, `payoffRatio` = `averageWin` / `averageLoss`, `expectancy` = PnL medio por operación, `recoveryFactor` = `pnlTotal` / `maxDrawdown`. Un ratio que no puede definirse (sin ninguna operación ganadora, sin ninguna perdedora, sin nada perdido, una equity que nunca bajó) está ausente, nunca es 0 |
 | `equityCurve` | [`EquityCurveResult`](equity_curves) — presente bajo la misma condición que las métricas de rendimiento |
 | `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que operó la ejecución, con todos los valores por defecto rellenados. Ausente cuando la petición no nombró ninguno |
 | `params` | las propiedades de estrategia con las que se ejecutó esta ejecución, devueltas tal como se enviaron. Ausente cuando la petición no llevaba ninguna — su presencia es lo que distingue una ejecución parametrizada de una con los valores por defecto declarados |
@@ -352,7 +395,10 @@ curl https://api.qtsurfer.net/v1/backtest/binance/ticker/execute/$EXECUTE_JOB_ID
   "results": {
     "pnlTotal": 42.75, "pnlTotalPercent": 2.25, "totalTrades": 156, "winRate": 0.5833,
     "sharpeRatio": 1.245, "sortinoRatio": 1.872, "cagr": 0.1534,
-    "maxDrawdown": 12.50, "maxDrawdownPercent": 8.75, "iops": 123956.53,
+    "maxDrawdown": 12.50, "maxDrawdownPercent": 8.75,
+    "grossProfit": 118.25, "grossLoss": 75.50, "averageWin": 1.2995, "averageLoss": 1.1615,
+    "payoffRatio": 1.1188, "profitFactor": 1.5662, "expectancy": 0.2740, "recoveryFactor": 3.42,
+    "iops": 123956.53,
     "equityCurve": {
       "points": [
         {"timestamp": 1700000000000, "equity": 100.0},

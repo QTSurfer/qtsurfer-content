@@ -3,7 +3,7 @@ title: Paper trading on live runs
 description: Execute a live run's signals in simulation — configure it, read its accounts, equity curve and KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 51ed5c3d76475ab0a0ad2f9ae926d46dab1f1bd2
+upstreamCommit: 52b72b30370b9bec7dee106975da35399f20854f
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-10T18:20:53Z'
 ---
@@ -213,7 +213,9 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
       "totalTrades": 1, "winCount": 0, "lossCount": 1, "winRate": 0.0,
       "pnlTotal": -0.41, "pnlTotalPercent": -0.041,
       "sharpeRatio": null, "sortinoRatio": null, "cagr": -0.00041,
-      "maxDrawdown": 0.41, "maxDrawdownPercent": 0.041
+      "maxDrawdown": 0.41, "maxDrawdownPercent": 0.041,
+      "grossProfit": 0.0, "grossLoss": 0.41, "averageLoss": 0.41, "profitFactor": 0.0,
+      "expectancy": -0.41, "recoveryFactor": -1.0
     }
   }]
 }
@@ -233,7 +235,10 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 The KPIs use the backtest's units: `winRate` and `cagr` are ratios (`0.15` = 15%);
 `pnlTotalPercent` and `maxDrawdownPercent` are percentages (0–100 scale); `sharpeRatio` and
 `sortinoRatio` are per trade, not annualised, and `null` until there are enough trades to compute
-them.
+them. The trade outcome (`grossProfit`, `grossLoss`, `averageWin`, `averageLoss`, `payoffRatio`,
+`profitFactor`, `expectancy`, `recoveryFactor`) follows the
+[backtest's rules](backtest_execute): a ratio that cannot be defined is absent. In the example, no
+trade won, so there is no `averageWin` and no `payoffRatio`.
 
 ### Per instrument
 
@@ -349,6 +354,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/summary?windows=24h
     "equity": 1000.44, "realisedPnl": -0.41, "unrealisedPnl": 0.85, "totalPnl": 0.44,
     "realisedPnlPct": -0.041, "totalPnlPct": 0.044,
     "trades": 1, "wins": 0, "losses": 1, "winRate": 0.0,
+    "grossProfit": 0.0, "grossLoss": 0.41, "averageLoss": 0.41, "profitFactor": 0.0, "expectancy": -0.41,
     "openPositions": 1, "openCost": 160.0, "asOfMs": 1758330120000,
     "equityKind": "mark", "equityAtMs": 1758330120000, "kpi": {"totalTrades": 1, "winCount": 0, "lossCount": 1},
     "pnl": {"24h": {"fromMs": 1758243720000, "realisedPnl": -0.41, "trades": 1, "totalPnl": 0.44}}
@@ -367,6 +373,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/summary?windows=24h
 | `winRate` | `wins` over `wins` plus `losses`, a ratio. |
 | `openPositions`, `openCost` | The positions held now and what they cost. |
 | `asOfMs` | Market time of the latest trade or mark of the accounts. |
+| `grossProfit`, `grossLoss`, `averageWin`, `averageLoss`, `payoffRatio`, `profitFactor`, `expectancy` | The trade outcome of the closed trades of every account added: the two gross sums add, and the ratios are computed again on the sums, never averaged. A ratio that cannot be defined (no win, no loss, nothing lost, no trade) is absent. There is no `recoveryFactor`: it needs a drawdown, and drawdowns do not add. |
 | `kpi`, `equityKind`, `equityAtMs` | Only when the total is one shared account: that account's own. Ratios such as Sharpe, Sortino, CAGR or drawdown do not add up, so a total of several accounts has none. |
 
 **Over a window.** `windows` (any of `1h`, `4h`, `24h`, `7d`, `30d`, comma separated) gives each total
@@ -685,7 +692,13 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/pnl?interval=1h&sinceMs=1758326400000
   the `realisedPnl` of the intervals adds up to the account's. `totalPnlAtEnd` is the total PnL at the
   interval's end, with open positions as they were marked then.
 
-## Across your runs: `GET /live/paper/summary`
+## Across your runs
+
+Three reads cover all your paper runs with a fixed number of requests, however many runs you have. They
+take the same filters: `runId=a,b`, `strategyId`, `state`, `sinceMs` (runs started at or after it) and
+`currency`, and they count and list only runs that have a paper account (in `currency`, when it is given).
+
+### Totals: `GET /live/paper/summary`
 
 The totals of your paper runs, grouped as asked, per quote currency, with the rules of a run's
 [totals](#totals-get-liverunidpapersummary): never across currencies, ratios that do not add left out,
@@ -695,16 +708,85 @@ and `partial: true` when a value is missing.
 |---|---|
 | `run` (default) | `groups`: `runId`, `strategyId`, `name`, `state`, `accountMode`, `totals`, one per run. |
 | `strategy` | `groups`: `strategyId`, `runs`, `totals`, the accounts of a strategy's runs added. |
-| `instrument` | `instruments`: `currency`, `instrument`, `runs`, `trades`, `wins`, `losses`, `winRate`, `realisedPnl`, `unrealisedPnl`, `totalPnl`, an instrument added across runs. It reads the trades of every run, so it takes fewer runs per request: more is a `400` asking to narrow it. |
+| `instrument` | `instruments`: `currency`, `instrument`, `runs`, `trades`, `wins`, `losses`, `winRate`, the trade outcome (`grossProfit` to `expectancy`, as in the totals), `realisedPnl`, `unrealisedPnl`, `totalPnl`, an instrument added across every run selected. |
 
-Filters: `runId=a,b`, `strategyId`, `state`, `sinceMs` (runs started at or after it) and `currency`.
-`limit` and `_links.next` page it. A run that has not opened a paper account yet is not listed. Each run
-of `GET /live` also carries `paper`, the first of its totals.
+`limit` counts the groups (or items) answered and `_links.next` is there only while something is left, so
+no page is empty. Each run of `GET /live` also carries `paper`, the first of its totals.
+
+### Accounts: `GET /live/paper/accounts`
+
+One entry per account, newest run first and each run's accounts in their order: what an account of
+[`GET /live/{runId}/paper`](#reading-an-account) says (`currency`, `instrument` for an account per
+instrument, `initialFunding`, `equity`, `realisedPnl`, `unrealisedPnl`, `totalPnl`, `trades`, `gaps` and
+`kpi`), with `runId`, `strategyId`, `name`, `state` and `accountMode`. Its open positions and its
+breakdown per instrument stay in the run's own read.
+
+```
+GET /v1/live/paper/accounts?limit=50
+
+200
+{
+  "accounts": [
+    {"runId": "6TzAPiPpsOWwBLdLBZCxwH", "strategyId": "0dyfzg599rfwngikrosiw2", "name": "EMA cross",
+     "state": "RUNNING", "accountMode": "currency", "currency": "USDT", "initialFunding": 1000.0,
+     "equity": 1000.44, "equityAtMs": 1758330120000, "equityKind": "mark", "realisedPnl": -0.41,
+     "unrealisedPnl": 0.85, "totalPnl": 0.44, "trades": 1, "gaps": 0, "kpi": {"totalTrades": 1, "...": "..."}}
+  ],
+  "_links": {"next": {"href": "/v1/live/paper/accounts?limit=50&cursor=eyJydW4iOi..."}}
+}
+```
+
+`limit` is at most 200. The cursor is a position, so a run you start while paging does not move the next
+page. A cursor whose run no longer matches the filters (its state changed while you filter by `state`) is a
+`400`: start again without it.
+
+### Curves: `GET /live/paper/equity`
+
+`groupBy=currency` (the default) gives one curve per quote currency: the PnL of every account in it added
+on the platform's grid of `interval` (`1h` or `1d`, aligned to UTC). Each interval has the fields of
+[PnL per interval](#pnl-per-interval-get-liverunidpaperpnl), so `totalPnlAtEnd` is the total PnL of all
+those accounts at the interval's end. Accounts are added by their PnL and never by their equity, so a run
+that starts later adds nothing until it has gained or lost; `initialFunding` is the funding of the
+accounts added, for an equity line. `fromMs` and `untilMs` bound the grid: by default it ends just after
+the latest point and starts a while before, never before the first selected run started. More intervals
+than one request holds, or too many accounts over too many intervals, is a `400`: narrow it.
+
+```
+GET /v1/live/paper/equity?interval=1d
+
+200
+{
+  "groupBy": "currency", "interval": "1d", "asOfMs": 1758330120000,
+  "curves": [
+    {"currency": "USDT", "runs": 3, "accounts": 3, "initialFunding": 3000.0,
+     "buckets": [{"fromMs": 1758240000000, "realisedPnl": 2.1, "closedTrades": 4, "wins": 3, "losses": 1, "totalPnlAtEnd": 2.6}]}
+  ]
+}
+```
+
+`groupBy=account` gives one small curve per account, for a sparkline beside each row of
+`GET /live/paper/accounts`: its equity at no more than `points` points (default 50, at most 200), as
+`[epochMs, equity]` pairs, oldest first, the last one the account's latest. It is paged like the accounts,
+with the same order and cursor (`limit` at most 50), so a page of accounts and a page of curves cover the
+same accounts.
+
+```
+GET /v1/live/paper/equity?groupBy=account&points=40&limit=20
+
+200
+{
+  "groupBy": "account",
+  "curves": [
+    {"runId": "6TzAPiPpsOWwBLdLBZCxwH", "currency": "USDT", "initialFunding": 1000.0,
+     "points": [[1758326400000, 1000.0], [1758330120000, 1000.44]]}
+  ]
+}
+```
 
 ## Reading again for what changed
 
-Every paper read (`/paper`, `/paper/equity`, `/paper/summary`, `/paper/instruments`, `/paper/pnl` and
-`GET /live/paper/summary`) carries an `ETag`. Send it back in `If-None-Match` and the answer is `304`
+Every paper read (`/paper`, `/paper/equity`, `/paper/summary`, `/paper/instruments`, `/paper/pnl`,
+`GET /live/paper/summary`, `GET /live/paper/accounts` and `GET /live/paper/equity`) carries an `ETag`. Send it back in `If-None-Match` and the answer is `304`
 with no body while nothing changed, so a page can poll it cheaply. A stopped run's paper is kept for as
 long as the run exists, and every one of these reads keeps answering for it.
 

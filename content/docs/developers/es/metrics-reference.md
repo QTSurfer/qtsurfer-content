@@ -30,6 +30,13 @@ Presentes en `results` en cuanto la estrategia ha cerrado al menos una operació
 | `cagr` | Ratio | Tasa de crecimiento anual compuesto de la equity, de la primera a la última operación. Ver más abajo. |
 | `maxDrawdown` | Moneda de cotización | Mayor caída de máximo a mínimo de la curva de equity. |
 | `maxDrawdownPercent` | Porcentaje, escala `0`–`100` | La misma caída relativa al máximo desde el que se produjo. |
+| `grossProfit` | Moneda de cotización | Suma del PnL de las operaciones ganadoras. Una ganancia es una operación por encima de cero. |
+| `grossLoss` | Moneda de cotización, positiva | Suma del PnL de las operaciones perdedoras, como cantidad positiva. Cualquier operación que no sea una ganancia, incluida una de cero, es una pérdida. |
+| `averageWin`, `averageLoss` | Moneda de cotización | `grossProfit` por ganancia y `grossLoss` por pérdida. `averageLoss` es positiva. |
+| `profitFactor` | Ratio | `grossProfit / grossLoss`. Por encima de `1` la estrategia ganó más de lo que perdió. |
+| `payoffRatio` | Ratio | `averageWin / averageLoss`: el tamaño de la ganancia media al lado de la pérdida media. |
+| `expectancy` | Moneda de cotización | PnL medio por operación cerrada: `pnlTotal / totalTrades`. |
+| `recoveryFactor` | Ratio | `pnlTotal / maxDrawdown`: el resultado neto en unidades de la caída más profunda. |
 | `iops` | Operaciones por segundo | Rendimiento de la ejecución: operaciones de instrumento procesadas por segundo. Una cifra de rendimiento del sistema, no una métrica de la estrategia. |
 
 ### Cómo se calculan los ratios
@@ -69,6 +76,12 @@ la equity llegó a cero o por debajo.
 curso, y la caída más profunda desde él en moneda y como fracción de ese máximo. Consulta el
 [artículo sobre drawdown](/learn/articles/drawdown) para el cálculo y cómo leerlo.
 
+**Resultado de las operaciones.** `grossProfit`, `grossLoss` y sus medias salen de las mismas
+operaciones cerradas, descontadas las comisiones. Un ratio que no se puede definir **no aparece**,
+nunca vale `0`: `profitFactor` sin ninguna pérdida, `payoffRatio` sin ganancias o sin pérdidas,
+`recoveryFactor` con una equity que nunca cayó. Un resultado sin `profitFactor` puede ser una
+estrategia que nunca perdió, así que léelo junto con `totalTrades` y `winRate`.
+
 ## Curva de equity
 
 `results.equityCurve` está presente bajo la misma condición que las métricas. Su primer punto es
@@ -98,6 +111,7 @@ que hacen comparables a los ensayos:
 | `rank` | Posición | Presente solo en la vista clasificada. |
 | `params` | Mapa | El vector de parámetros de este ensayo. |
 | `sharpe`, `sortino`, `pnl`, `pnlPct`, `cagr`, `maxDdPct`, `trades`, `winRate` | Como arriba | Los resultados propios del ensayo. `pnlPct` y `maxDdPct` están en escala `0`–`100`; `cagr` y `winRate` son ratios. |
+| `grossProfit`, `grossLoss`, `averageWin`, `averageLoss`, `payoffRatio`, `profitFactor`, `expectancy`, `recoveryFactor` | Como arriba | El resultado de las operaciones del ensayo, con las mismas reglas: un ratio que no se puede definir no aparece. |
 | `plateauScore` | Mismas unidades que el objetivo | El objetivo de la ejecución **peor** en el vecindario inmediato de este punto. La clave de ordenación por defecto. |
 | `neighbourCount` | Recuento | Vecinos que existían para la puntuación de meseta. `0` significa que la puntuación no está respaldada, no confirmada. Léelos siempre juntos. |
 | `deflatedSharpe` | Probabilidad, `0.0`–`1.0` | Probabilidad de que el Sharpe de este ensayo refleje una ventaja real y no la mejor tirada entre los vectores probados, teniendo en cuenta la longitud de la muestra, la asimetría y la curtosis. Por encima de aproximadamente `0.95` sobrevive a la corrección; igual o por debajo de `0.5` es indistinguible del mejor de un montón de ensayos aleatorios. **Ausente, no cero**, cuando el estadístico no es calculable de forma significativa: una ejecución abortada, muy pocos ensayos para establecer dispersión alguna, menos de tres retornos por periodo, o una serie de retornos casi constante. |

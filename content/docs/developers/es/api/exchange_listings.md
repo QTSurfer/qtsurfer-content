@@ -5,7 +5,7 @@ order: 5.75
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 105c1934fea3f93960c6d5cadd727621501d2f39
 upstreamPath: docs/exchange_listings.md
-lastUpdated: '2026-12-12T12:57:10Z'
+lastUpdated: '2026-12-18T12:07:30Z'
 ---
 Sigue los instrumentos de un exchange a medida que aparecen y cambian: un par nuevo listado, abierto a la negociación,
 parado, que vuelve a negociarse, retirado. Los eventos llegan en una sola línea, del más nuevo al más antiguo, y tu plan

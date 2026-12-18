@@ -5,7 +5,7 @@ order: 5.75
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 105c1934fea3f93960c6d5cadd727621501d2f39
 upstreamPath: docs/exchange_listings.md
-lastUpdated: '2026-12-12T12:57:10Z'
+lastUpdated: '2026-12-18T12:07:30Z'
 ---
 Follow the instruments of an exchange as they appear and change: a new pair listed, opened for trading, halted, trading
 again, removed. The events come in one line, newest first, and your plan decides how old an event has to be before you

@@ -3,7 +3,7 @@ title: Listados de exchanges
 description: Sigue lo que les pasa a los instrumentos de un exchange — nuevos listados, apertura, paradas, retiradas — con el retraso de tu plan.
 order: 5.75
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 30018775dfbedde74b9333f488a05723ef59c7f1
+upstreamCommit: 105c1934fea3f93960c6d5cadd727621501d2f39
 upstreamPath: docs/exchange_listings.md
 lastUpdated: '2026-12-12T12:57:10Z'
 ---
@@ -25,7 +25,7 @@ Cada evento es una cosa que la plataforma vio pasarle a un instrumento.
 | `kind` | Qué dice |
 |---|---|
 | `listed` | El instrumento apareció por primera vez en la lista del exchange. Puede que aún no se negocie |
-| `trading` | El instrumento se vio abierto a la negociación por primera vez. `precisionMs` dice cuánto antes de `atMs` puede haberse abierto |
+| `trading` | El instrumento se vio abierto a la negociación por primera vez. `precisionMs` dice a cuánta distancia de `atMs` puede haberse abierto (consulta los campos) |
 | `halted` | Dejó de negociarse |
 | `resumed` | Vuelve a negociarse |
 | `removed` | Ya no está en la lista del exchange |
@@ -37,8 +37,8 @@ Un instrumento que ya está abierto la primera vez que se ve tiene un evento `li
 | `exchange`, `segment`, `symbol` | dónde está. `symbol` es el que el exchange da al instrumento, tal como lo informa (`ANTBUSDT`); `segment` es `spot` o `futures` |
 | `base`, `quote` | los dos activos del par |
 | `kind` | uno de los tipos de arriba |
-| `atMs` | cuándo lo vio la plataforma, en milisegundos epoch. Nunca es la hora propia del exchange |
-| `precisionMs` | cuánto antes de `atMs` puede haber pasado. Ausente cuando no se sabe |
+| `atMs` | cuándo lo vio la plataforma, en milisegundos epoch. Nunca es la hora propia del exchange. Un evento `historical` no tiene avistamiento: su `atMs` es la hora de apertura de la primera vela del instrumento |
+| `precisionMs` | a cuánta distancia de `atMs` puede haber pasado de verdad. Un evento `detected` puede haber pasado hasta esto **antes**. Uno `historical` puede haber pasado hasta esto **después**: la primera operación puede caer en cualquier punto de la primera vela. Ausente cuando no se sabe |
 | `newBase` | en `listed` y `trading`: si no se había listado antes ningún otro instrumento del activo base. Ausente cuando no se sabe |
 | `origin` | `detected` cuando la plataforma lo vio pasar, `historical` cuando se tomó del pasado del exchange y no tiene una observación propia |
 

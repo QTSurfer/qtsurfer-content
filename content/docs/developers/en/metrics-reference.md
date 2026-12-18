@@ -2,7 +2,7 @@
 title: Metrics reference
 description: Every field a backtest, sweep, or walk-forward result reports — its definition, units, how the engine computes it, and when it is present.
 order: 5.9
-lastUpdated: '2026-12-14T15:46:34Z'
+lastUpdated: '2026-12-18T12:07:55Z'
 ---
 
 Results carry two families of numbers with different conventions. Fields whose name ends in

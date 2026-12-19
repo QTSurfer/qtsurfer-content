@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 52b72b30370b9bec7dee106975da35399f20854f
+upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-18T12:07:55Z'
 ---
@@ -202,6 +202,13 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 {
   "runId": "6TzAPiPpsOWwBLdLBZCxwH",
   "stage": "SANDBOX",
+  "runInfo": {
+    "engineVersions": ["x.y.z"],
+    "apiVersion": "x.y.z",
+    "contractVersion": "x.y.z",
+    "firstDataAt": 1758326400000,
+    "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
+  },
   "accounts": [{
     "currency": "USDT",
     "initialFunding": 1000.0,
@@ -213,6 +220,10 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
     "totalPnl": 0.44,
     "trades": 1,
     "gaps": 0,
+    "effective": {
+      "emulator": {"kind": "classic"},
+      "economy": {"funding": 1000.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 20.0}
+    },
     "openPositions": [{
       "instrument": "ETH/USDT", "base": 0.05948, "cost": 160.0,
       "markPrice": 2704.25, "markedAtMs": 1758330120000, "unrealisedPnl": 0.85
@@ -239,6 +250,9 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 | `gaps` | Veces que se perdieron posiciones abiertas porque la ejecución se reinició con ellas abiertas (ver [Huecos](#gaps)). |
 | `openPositions` | Lo que se mantiene ahora: `base` en el activo base, `cost` en la moneda de la cuenta. Se valora tal como está al precio de su instrumento en la última marca de la cuenta: `markPrice` (ese precio), `markedAtMs` (cuándo) y `unrealisedPnl` (`base` por `markPrice`, menos `cost`). Solo una posición cuyo instrumento no estaba en esa marca (abierta después) no tiene ninguno de los tres, hasta la siguiente. |
 | `kpi` | Los mismos KPIs que reporta un backtest, sobre las operaciones cerradas hasta ahora; ausente hasta la primera. |
+| `effective` | Con qué opera la cuenta, con todos los valores por defecto rellenados: su `emulator` y su `economy`. Consulta [Información de la ejecución](#run-info). Ausente en una cuenta que no lo ha registrado. |
+
+`runInfo` dice qué produjo la ejecución, consulta [Información de la ejecución](#run-info).
 
 Los KPIs usan las unidades del backtest: `winRate` y `cagr` son ratios (`0.15` = 15 %);
 `pnlTotalPercent` y `maxDrawdownPercent` son porcentajes (escala 0–100); `sharpeRatio` y
@@ -343,6 +357,62 @@ Cada cuenta tiene su propio `initialFunding` y sus propios KPIs, calculados solo
 realizó, así que aquí son los del propio instrumento. Lee `GET /live/{runId}/paper/equity?instrument=ETH/USDT` para
 la curva de una de ellas (consulta [La curva de equity](#the-equity-curve)).
 
+## Información de la ejecución
+
+`runInfo` dice qué produjo una ejecución, de modo que se pueda distinguir una de otra, o saber que se les hizo la misma pregunta, sin
+guardar la petición junto a ellas. Está en [`GET /live/{runId}/paper`](#reading-an-account), en
+[`GET /live/{runId}/paper/summary`](#totals-get-liverunidpapersummary) y en cada grupo de
+[`GET /live/paper/summary?groupBy=run`](#totals-get-livepapersummary). Un total sobre las ejecuciones de una estrategia, o sobre
+un instrumento, no lo tiene: suma ejecuciones y no dice nada de lo que las produjo. Es el
+[`runInfo` de un backtest](backtest_execute#run-info) sin `emulator` ni `economy`, que una ejecución paper tiene por cuenta (consulta
+[Con qué opera una cuenta](#what-an-account-trades-on-effective)). Un campo que no aplica se omite; ninguno es nunca `null`.
+
+| Campo | Notas |
+|---|---|
+| `engineVersions` | las versiones del motor que la han ejecutado, cada una una vez, en orden ascendente de versión (cada parte comparada como número, de modo que una versión que termina en 9 va antes que una que termina en 10). Más de una cuando otra versión volvió a arrancar la ejecución. Ausente, y nunca una lista vacía, para una ejecución que arrancó antes de que se registraran las versiones |
+| `apiVersion` | la versión de la API que respondió |
+| `contractVersion` | la versión de este contrato que implementa la API |
+| `firstDataAt` | la hora de mercado del primer punto de datos que recibió la estrategia, en milisegundos epoch como la de un [backtest](backtest_execute#run-info). La reproducción de calentamiento cuenta: los datos con los que se reproduce una ejecución antes de que arranque ([`warmFrom`](live#warming-up-warmfrom)) son datos que recibió la estrategia, así que `firstDataAt` puede ser anterior al arranque de la ejecución. Cuando la ejecución arrancó más de una vez, la más temprana. Ausente hasta que la ejecución ha leído datos |
+| `configHash` | una huella de la configuración: `sha256:` y 64 dígitos hexadecimales en minúsculas |
+
+```json
+"runInfo": {
+  "engineVersions": ["x.y.z"],
+  "apiVersion": "x.y.z",
+  "contractVersion": "x.y.z",
+  "firstDataAt": 1758326400000,
+  "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
+}
+```
+
+- **`configHash` dice si dos ejecuciones tienen la misma configuración.** Se compone de la estrategia y del
+  [bloque `paper`](#starting-a-run-with-paper-trading) con el que arrancó. Se compone de los valores y no del texto de la petición:
+  omitir un ajuste que tiene un valor por defecto y enviar ese valor por defecto dan el mismo valor (`initialFunding`, las tasas de
+  comisión, `feeLeg`, `accounts` y `emulator`, donde omitirlo es `auto`), y también dos peticiones que difieren en el orden de las
+  claves. La excepción es `percentAmountToLock`: omitido, el tamaño de una entrada depende de la estrategia y del modo de cuenta, así
+  que no es lo mismo que enviar un valor cualquiera. Los instrumentos y las fuentes que lee la ejecución no entran en él: adjuntarlos
+  o quitarlos nunca lo cambia, y es el mismo durante toda la vida de la ejecución, ya esté en espera o lea instrumentos. Los `params`
+  de la estrategia de la ejecución, su nombre, su visibilidad, su etapa y el `output` de su bloque `paper` no entran en él, y
+  tampoco las versiones del motor, de la API y del contrato, así que una actualización no lo cambia por sí sola. No es una firma, y no
+  dice nada de lo que hizo la ejecución.
+- **`apiVersion`, `contractVersion` y `configHash` están siempre.**
+- **Una ejecución que arrancó antes de que se registraran estos datos** no tiene `engineVersions` ni `firstDataAt` hasta que vuelve a
+  arrancar, y sus cuentas pueden carecer de `effective` hasta entonces. Después de ese arranque, `firstDataAt` es el primer punto de
+  datos de ese arranque, no el primero de la ejecución.
+
+### Con qué opera una cuenta: `effective`
+
+Cada cuenta dice con qué opera: `effective`, con el `emulator` y la `economy` del [`runInfo`](backtest_execute#run-info) de un
+backtest, con la misma forma y con todos los valores por defecto rellenados. El bloque `paper` con el que arrancas una ejecución dice
+lo que pediste; `effective` dice lo que hace la cuenta.
+
+| Campo | Notas |
+|---|---|
+| `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que opera la cuenta, con todos los valores por defecto rellenados. Para una ejecución que no nombró ninguno, o que lo dejó a cargo de sus fuentes (`auto`), el tipo que se eligió para esta cuenta cuando se abrió: `{"kind": "classic"}`, la ejecución por defecto, en un exchange, y el de la pool en una pool |
+| `economy` | `funding` (el `initialFunding` propio de la cuenta), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock`: la parte de la cuenta que bloquea cada entrada cuando la estrategia no la dimensiona ella misma, que es la del bloque `paper`, y sin ella el valor por defecto del modo de cuenta (10 en una cuenta compartida, `100` con una cuenta por instrumento, consulta [Dimensionado](#starting-a-run-with-paper-trading)). `buyFee` y `sellFee` son las comisiones que se cobran a la cuenta: con el emulador `classic` y su `feeModel` por defecto, `fixed`, sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
+
+Con una cuenta por instrumento, cada cuenta tiene su propio `effective`.
+
 ## Totales: `GET /live/{runId}/paper/summary`
 
 Un total por moneda de cotización, con la misma forma tanto si la ejecución tiene una cuenta compartida como una cuenta por
@@ -356,6 +426,13 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/summary?windows=24h
 {
   "runId": "6TzAPiPpsOWwBLdLBZCxwH",
   "stage": "SANDBOX",
+  "runInfo": {
+    "engineVersions": ["x.y.z"],
+    "apiVersion": "x.y.z",
+    "contractVersion": "x.y.z",
+    "firstDataAt": 1758326400000,
+    "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
+  },
   "accountMode": "currency",
   "totals": [{
     "currency": "USDT", "accounts": 1, "capitalAllocated": 1000.0,
@@ -372,6 +449,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper/summary?windows=24h
 
 | campo | significado |
 |---|---|
+| `runInfo` | qué produjo la ejecución, lo mismo que en [`GET /live/{runId}/paper`](#run-info). |
 | `accountMode` | `currency` (una cuenta compartida por moneda de cotización) o `instrument` (una cuenta por instrumento). |
 | `accounts` | Cuántas cuentas suma el total. |
 | `capitalAllocated` | Sus `initialFunding` sumados. |
@@ -708,7 +786,7 @@ Los totales de tus ejecuciones en papel, agrupados como se pida, por moneda de c
 
 | `groupBy` | respuesta |
 |---|---|
-| `run` (por defecto) | `groups`: `runId`, `strategyId`, `name`, `state`, `accountMode`, `totals`, uno por ejecución. |
+| `run` (por defecto) | `groups`: `runId`, `strategyId`, `name`, `state`, `accountMode`, [`runInfo`](#run-info), `totals`, uno por ejecución. |
 | `strategy` | `groups`: `strategyId`, `runs`, `totals`, las cuentas de las ejecuciones de una estrategia sumadas. |
 | `instrument` | `instruments`: `currency`, `instrument`, `runs`, `trades`, `wins`, `losses`, `winRate`, el resultado de las operaciones (de `grossProfit` a `expectancy`, como en los totales), `realisedPnl`, `unrealisedPnl`, `totalPnl`, un instrumento sumado entre todas las ejecuciones seleccionadas. |
 

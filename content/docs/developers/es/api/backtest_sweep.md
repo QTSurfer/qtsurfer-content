@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
+upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-18T12:07:55Z'
 ---
@@ -50,6 +50,7 @@ todos ellos, consulta [Barrer una colección de conjuntos de datos](#sweeping-a-
 | `offset` | string | — | adjunta todos los ensayos tarde: una duración después del primer punto de datos o una fecha y hora ISO-8601, tal como la admite un [backtest](backtest_execute#attaching-late-as-live-does) |
 | `offsets` | array de string, 2–16 | — | ejecuta la cuadrícula en varios adjuntados tardíos en un solo barrido, cada valor tal como lo admite `offset`, y clasifica cada vector de parámetros por el peor de ellos. No con `offset` ni con `walkForward`; consulta [Varios desfases de adjuntado en un barrido](#several-attach-offsets-in-one-sweep) |
 | `attachDelay` | string | `0s` | una duración desde el aviso hasta el primer punto de datos; se suma a `offset`, o a cada uno de `offsets` |
+| `attachContext` | object | — | texto que la estrategia de cada ejecución lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves en minúsculas como `risk.score` (de hasta 64 caracteres), valores de tipo cadena de 1 a 256 caracteres. Un solo mapa para todo el barrido, con todos sus desfases y pliegues. `{}` o `null` equivale a omitirlo. Consulta [Datos del aviso en un barrido](#notice-data-in-a-sweep) |
 
 #### `sweep` — `SweepSpecRequest`
 
@@ -203,9 +204,10 @@ número de desfases. En un barrido [walk-forward](#walk-forward-validation) sigu
 `queued: false` significa que ya existía un barrido idéntico y esta llamada no encoló un
 duplicado — las peticiones de preparación y ejecución son idempotentes, indexadas por su cuerpo. El
 `sweepId` también depende del motor: tras una actualización del motor el mismo cuerpo es un barrido
-nuevo, que se calcula de nuevo.
+nuevo, que se calcula de nuevo. Un envío que llevaba un [`attachContext`](#notice-data-in-a-sweep) lo devuelve, tal como se envió, en el
+primer nivel de esta respuesta.
 
-Errores: `400` especificación inválida (incluida una lista `offsets` que no se puede admitir), un `type` que aún no se puede barrer
+Errores: `400` especificación inválida (incluida una lista `offsets` o un `attachContext` que no se pueden admitir), un `type` que aún no se puede barrer
 (`funding`), o la cuadrícula expandida, multiplicada por sus desfases, excede el límite del servidor ·
 `404` `requestId` no encontrado o expirado · `402` la estrategia usa los indicadores pro y tu plan no los incluye,
 consulta [los indicadores pro y tu plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan) · `409` la estrategia, tal como se
@@ -243,6 +245,8 @@ que no sobrevive a un pequeño desplazamiento de los parámetros ya no gana por 
 | `leaderboard` | array de [`SweepRunRow`](#leaderboard-rows--sweeprunrow) |
 | `walkForward` | presente solo para un barrido walk-forward — consulta [más abajo](#walk-forward-validation) |
 | `emulator` | el [emulador de ejecución](#execution-emulator) tal como se aplicó, solo en un barrido que pidió uno |
+| `attachContext` | los [datos del aviso](#notice-data-in-a-sweep) que cada ejecución del barrido dio a su estrategia, tal como los llevó el envío. Ausente cuando no llevaba ninguno |
+| `runInfo` | qué produjo los resultados: las versiones del motor, de la API y del contrato, el emulador, el capital y las comisiones y una huella de la configuración, consulta [Información de la ejecución](#run-info). En todas las vistas del resultado |
 | `view`, `offsets`, `gridSize`, `attaches` | solo para un barrido enviado con [`offsets`](#several-attach-offsets-in-one-sweep): `view` es `robust` o, con `?offset=`, `offset`; `offsets` son los del barrido, ordenados, cada uno escrito de una única forma; `gridSize` es el número de vectores de parámetros; `attaches` tiene un `{offset, attachedAt, pbo, pboSplits}` por desfase, en el orden de `offsets`, sin lo que aún no se conoce |
 | `state` | la misma forma [`JobState`](backtest_execute#response--preparejobstate) que lleva el resultado de una ejecución simple — no una imitación, el mismo tipo. Ver más abajo cómo se relaciona con el `status` de arriba |
 
@@ -480,6 +484,101 @@ Otras dos vistas:
   }
 }
 ```
+
+### Datos del aviso en un barrido
+
+En vivo, un aviso puede llevar `data`, que la estrategia lee en `onAttach`
+([Qué lee la estrategia de un aviso](signals#what-the-strategy-reads-from-a-notice)). Un barrido no tiene aviso, así que, como un
+[backtest](backtest_execute#notice-data-in-a-backtest), toma el mismo texto de su petición:
+`attachContext`, un mapa plano de texto a texto que la estrategia de cada ejecución lee en `onAttach` con `getData`, `hasData`,
+`getDataCount` y `getDataKey` ([Java](/docs/strategies/java/strategy_coding#notice-data-in-a-backtest-or-a-sweep),
+[QTScript](/docs/strategies/qtscript#notice-data-in-a-backtest-or-a-sweep)). Una estrategia que decide según `risk.score` se barre sobre su
+cuadrícula con la puntuación que habría enviado un proveedor.
+
+```bash
+curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$PREPARE_JOB_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "strategyId": "2ul144qe9tlwzu5anhwvc6",
+    "sweep": {"sampler": "grid", "objective": "sharpe",
+              "params": {"riesgoMax": {"from": 40, "to": 90, "step": 10}}},
+    "attachContext": {"risk.score": "72"}
+  }'
+```
+
+```json
+{
+  "sweepId": "swp_8a4d1f6c20b97e35",
+  "requestId": "5ikYAMIO...",
+  "totalRuns": 6,
+  "gridSize": 6,
+  "shards": 1,
+  "seed": 487221,
+  "queued": true,
+  "attachContext": {"risk.score": "72"}
+}
+```
+
+- **Los límites son los del `data` de un aviso.** Hasta 32 entradas; cada clave en minúsculas, que empieza por una letra y se compone
+  de letras, dígitos y `_`, con las partes separadas por `.` (`risk.score`), de hasta 64 caracteres; cada valor, una cadena de 1 a 256
+  caracteres sin caracteres de control. Un número se envía como texto (`"72"`), y un valor que no es una cadena es `400`. También lo
+  es un mapa que se salga de cualquier otro límite: el mensaje dice qué falla y no se crea nada.
+- **Un solo mapa para todo el barrido.** Todos los vectores de parámetros leen los mismos datos. Con
+  [`offsets`](#several-attach-offsets-in-one-sweep) todos los desfases leen el mismo mapa, y la disposición de `runIx` no cambia.
+  Con [`walkForward`](#walk-forward-validation) lo leen todos los pliegues, las ejecuciones dentro de muestra y la de fuera de muestra
+  por igual. Los datos de una ejecución no son un parámetro y no pueden ser un eje: para comparar dos puntuaciones, envía dos barridos.
+- **`{}` y `null` equivalen a omitirlo.** La estrategia no lee ningún dato, el `sweepId` es el que tendría el barrido sin el campo, y
+  no se devuelve nada.
+- **Es parte del barrido.** La misma cuadrícula con otro `attachContext` es otro barrido, y las mismas entradas en otro orden son el
+  mismo. Un barrido sin `attachContext` conserva el `sweepId` que tenía antes de que existiera el campo.
+- **Solo cambia lo que envías.** Los demás campos del contexto que recibe la estrategia (`getId()`, `getExchange()`,
+  `getSegment()`, su instrumento) son los que un barrido le da hoy. Una ejecución del barrido lee lo que lee un
+  [backtest](backtest_execute#notice-data-in-a-backtest) del mismo vector con el mismo `attachContext`, y los dos coinciden.
+- **Se devuelve.** El `202` del envío y el [resultado](#polling-progress-and-the-leaderboard) llevan `attachContext` en el primer nivel,
+  tal como se envió, y no llevan ninguno cuando el envío no llevaba ninguno.
+- **Un grupo aún no lo admite.** [`executeSweepGroup`](#what-a-group-does-not-combine-yet) responde `400`.
+
+### Información de la ejecución
+
+Todo resultado dice qué lo produjo, en `runInfo`. Es el mismo bloque en el resultado de un [backtest](backtest_execute#run-info), en
+todas las vistas del resultado de un barrido (la lista clasificada, `?offset=`, walk-forward) y en el resultado de un
+[grupo](#reading-a-group). Un campo que no aplica se omite; ninguno es nunca `null`.
+
+| Campo | Notas |
+|---|---|
+| `engineVersions` | las versiones del motor que calculó el resultado, siempre una lista, cada versión una sola vez, en orden ascendente de versión (una versión preliminar antes de su versión final, cada parte comparada como número). Más de una cuando las ejecuciones de un barrido, o los barridos de un grupo, se calcularon con más de una versión. Una lista vacía para un barrido que aún no ha producido ninguna ejecución. Una versión que el motor no puede determinar es `unknown`, y va la última |
+| `apiVersion` | la versión de la API que aceptó la petición |
+| `contractVersion` | la versión de este contrato que implementaba la API cuando aceptó la petición |
+| `emulator` | el [emulador de ejecución](#execution-emulator) con el que operó la ejecución. Siempre presente: `{"kind": "classic"}` cuando la petición no nombró ninguno, que es la ejecución por defecto. En un barrido puede ser el emulador tal como lo nombró la petición hasta que ha terminado la primera ejecución, y desde entonces es el que resolvió el motor, con todos los valores por defecto rellenados |
+| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding`, `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE`. En un barrido, un campo que fija para cada ejecución un parámetro del plan del barrido (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) se omite: las ejecuciones difieren en él |
+| `firstDataAt` | el instante del primer punto de datos que recibió la estrategia, en milisegundos epoch como `attachedAt`. Solo en el resultado de un [backtest](backtest_execute#run-info); un barrido y un grupo no lo llevan |
+| `configHash` | una huella de la configuración: `sha256:` y 64 dígitos hexadecimales en minúsculas |
+
+```json
+"runInfo": {
+  "engineVersions": ["x.y.z"],
+  "apiVersion": "x.y.z",
+  "contractVersion": "x.y.z",
+  "emulator": {"kind": "classic"},
+  "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 100.0},
+  "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
+}
+```
+
+- **`configHash` dice si a dos resultados se les hizo la misma pregunta.** Se compone de la estrategia, los datos y su rango, el
+  emulador, el capital, las comisiones y el tamaño de posición, el plan del barrido, la semilla y el mínimo de operaciones, el
+  [`attachContext`](#notice-data-in-a-sweep), el desfase o los `offsets`, y los ajustes de walk-forward. Para un grupo, los conjuntos de
+  datos que congeló (el conjunto de datos, su versión y su rango) ocupan el lugar de los datos únicos. Se compone de los valores que
+  usó la ejecución y no del texto de la petición: omitir un ajuste que tiene un valor por defecto y enviar ese valor por defecto dan el
+  mismo valor, y también dos peticiones que difieren en el orden de las claves. Las versiones del motor, de la API y del contrato no
+  entran en él, así que una actualización no lo cambia por sí sola: un valor distinto tras una actualización significa que cambió un
+  valor que usó la ejecución, como un valor por defecto que rellena la plataforma. `engineVersions` dice qué motor respondió. No
+  depende de quién preguntó. No es una firma, y no dice nada del resultado en sí.
+- **Un resultado anterior al bloque no lo tiene.** Un resultado que se vuelve a leer no cambia, salvo los `engineVersions` y el
+  `emulator` de un barrido o un grupo mientras terminan sus ejecuciones.
+- **El bloque de un grupo es el del grupo.** `engineVersions` lista todas las versiones que calcularon una ejecución de cualquiera de
+  sus conjuntos de datos. El barrido propio de cada conjunto de datos, leído con su `sweepId`, tiene su propio `runInfo`.
 
 ### Una estrategia que hace `detach`
 
@@ -801,10 +900,10 @@ datos](#drilling-down-into-one-dataset).
 sobre ese conjunto de datos solo: una duración cuenta desde el primer punto de datos de los datos propios de cada conjunto de datos, y una
 fecha y hora es el mismo instante para todos. Un adjuntado que cae fuera de los datos de cualquier conjunto de datos, una fecha y hora
 anterior al comienzo de los datos de un conjunto de datos, por ejemplo, es `400` y nombra ese conjunto de datos; no se crea nada. Un grupo
-aún no admite `offsets`, consulta [Lo que un grupo aún no combina](#what-a-group-does-not-combine-yet).
+aún no admite `offsets` ni `attachContext`, consulta [Lo que un grupo aún no combina](#what-a-group-does-not-combine-yet).
 
 Errores: `400` una selección que no es exactamente una de las dos formas, un `excludeDatasetIds` sin `collectionId` o con un id que no está
-en la colección, menos de dos conjuntos de datos, un conjunto de datos rechazado (arriba), `offsets` o `walkForward`, una especificación de
+en la colección, menos de dos conjuntos de datos, un conjunto de datos rechazado (arriba), `offsets`, `walkForward` o `attachContext`, una especificación de
 barrido o un adjuntado inválidos (uno que cae fuera de los datos de alguno de los conjuntos de datos incluidos), un `type` que no se puede
 barrer (`funding`), una cuadrícula por encima de los límites de un barrido, o un grupo por encima de los [límites de un
 grupo](#limits-of-a-group) · `404` la colección no existe o no es tuya · `402` y `409` como en un [barrido](#submitting-a-sweep), para la
@@ -833,6 +932,7 @@ ordenando el barrido propio de cada conjunto de datos.
 | `leaderboardSize` | los vectores de parámetros que tienen resultado en al menos un conjunto de datos, antes de limitar la clasificación |
 | `truncated` | `true` cuando la clasificación muestra menos vectores que `leaderboardSize`. Se limita como la vista clasificada de un barrido; todas las filas de un conjunto de datos están en el barrido propio de ese conjunto de datos, con `order=natural` |
 | `leaderboard` | array de [vectores](#a-vector-across-the-datasets), en el orden de `rank` |
+| `runInfo` | qué produjo los resultados del grupo, consulta [Información de la ejecución](#run-info) |
 | `failed` | solo cuando `status` es `PARTIAL`: un `{datasetId, reason}` por cada conjunto de datos cuyo barrido no se completó |
 
 Un grupo desconocido, expirado o de otro usuario es `404`.
@@ -849,22 +949,27 @@ Cada entrada de la clasificación es un vector de parámetros, puntuado sobre lo
 | `datasets` | cuántos conjuntos de datos tienen resultado para el vector. Menos que los del grupo mientras se ejecuta, o cuando el barrido de un conjunto de datos terminó sin llegar al vector |
 | `entries` | en cuántos de ellos **entró**: el vector cerró al menos una operación y su ejecución no abortó |
 | `wins` | cuántas entradas ganaron: `pnlPct` por encima de cero. Una entrada exactamente en cero no cuenta como ganancia ni como pérdida |
-| `winRate` | `wins` sobre `entries`; `null` cuando no hay ninguna entrada |
-| `profitRatio` | la suma del `pnlPct` de las entradas que ganaron sobre el valor absoluto de la suma del `pnlPct` de las entradas que perdieron; `null` cuando ninguna entrada perdió |
+| `winRate` | `wins` sobre `entries`. Ausente cuando el vector no tiene entradas (`entries: 0`) |
+| `profitRatio` | la suma del `pnlPct` de las entradas que ganaron sobre el valor absoluto de la suma del `pnlPct` de las entradas que perdieron. Ausente cuando ninguna entrada perdió, y cuando el vector no tiene entradas (`entries: 0`) |
 | `totalPnlPct` | la suma de `pnlPct` sobre las entradas, en porcentaje |
 | `aborted` | `true` cuando la ejecución del vector abortó en cualquier conjunto de datos |
-| `byDataset` | el resultado del vector en cada conjunto de datos que tiene uno, en el orden de `datasets`: `{datasetId, trades, pnlPct, pnl, aborted}` |
+| `byDataset` | el resultado del vector en cada conjunto de datos que tiene uno, en el orden de `datasets`: `{datasetId, trades, entered, pnlPct, pnl, aborted}` |
 
 - **Entrada.** Un conjunto de datos cuenta para un vector solo si el vector operó en él. Una posición que sigue abierta cuando terminan los
   datos, sin llegar a cerrarse, no es una operación a estos efectos, y la fila de una ejecución no indica que estuviera: una ejecución
   cuya única posición sigue abierta al final de los datos no tiene entrada en ese conjunto de datos. Una ejecución que abortó tampoco es
   una entrada, por mucho que operara antes.
+- **`entered`** es esa regla, de un conjunto de datos en uno: `true` cuando la ejecución no abortó y cerró al menos una operación, de modo
+  que las celdas de un vector con `entered: true` son sus `entries`. Con `entered: false`, el `pnlPct` y el `pnl` de la celda no son una
+  ganancia ni una pérdida del vector: no operó en ese conjunto de datos, o su ejecución abortó.
 - **El `winRate` de aquí no es el `winRate` de una fila.** En una [fila de un barrido](#leaderboard-rows--sweeprunrow) es la proporción de
   las operaciones de una ejecución que ganaron. En un grupo es la proporción de conjuntos de datos en los que el vector ganó.
-- **`profitRatio`** es la suma de las ganancias sobre la suma de las pérdidas, en puntos porcentuales, a lo largo de las entradas. Es `null`
+- **`profitRatio`** es la suma de las ganancias sobre la suma de las pérdidas, en puntos porcentuales, a lo largo de las entradas. Está ausente
   cuando ninguna entrada perdió, porque no hay nada por lo que dividir: un vector que nunca perdió en ningún conjunto de datos en el que
   entró no tiene ratio, y se clasifica como el mejor. Un vector sin ninguna entrada tampoco tiene ratio, y no se clasifica como el mejor:
-  [los vectores con una entrada van primero](#ranking).
+  [los vectores con una entrada van primero](#ranking). `entries` distingue un caso del otro.
+- **Ningún campo de una entrada es nunca `null`.** El que no tiene valor se omite: `winRate` cuando `entries` es `0`, y `profitRatio`
+  cuando `entries` es `0` o ninguna entrada perdió.
 - **`totalPnlPct`** suma `pnlPct` solo sobre las entradas, en puntos porcentuales: no se compone.
 - **Por qué `pnlPct` y no `pnl`.** Una colección mezcla instrumentos, y `pnl` está en la moneda de cotización de cada uno, así que no se
   puede sumar entre conjuntos de datos. `pnlPct` es un porcentaje de los fondos con los que empezó la ejecución, y todos los conjuntos de
@@ -884,7 +989,7 @@ Cada entrada de la clasificación es un vector de parámetros, puntuado sobre lo
 En los tres:
 
 - Un vector con **al menos una entrada va antes que uno sin ninguna**.
-- Un `profitRatio` de `null` (ninguna entrada perdió) cuenta como el valor más alto: el vector que nunca perdió se clasifica por encima de
+- Un `profitRatio` ausente porque ninguna entrada perdió cuenta como el valor más alto: el vector que nunca perdió se clasifica por encima de
   todo vector con un ratio finito.
 - Un vector que **abortó en cualquier conjunto de datos va el último**, después de todos los demás y sean cuales sean sus cifras. Los del
   final conservan entre sí el orden de las claves.
@@ -922,17 +1027,23 @@ un vector al que no llegó tiene un conjunto de datos menos.
      "requestId": "c3VnT8xE...", "sweepId": "swp_a7d40e1b6c92f385", "status": "COMPLETED"}
   ],
   "progress": {"datasetsDone": 3, "datasets": 3, "runsDone": 132, "runs": 132},
+  "runInfo": {
+    "engineVersions": ["x.y.z"], "apiVersion": "x.y.z", "contractVersion": "x.y.z",
+    "emulator": {"kind": "classic"},
+    "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 100.0},
+    "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
+  },
   "leaderboardSize": 44,
   "truncated": false,
   "leaderboard": [
     {
       "rank": 1, "gridIx": 30, "params": {"rsiPeriod": 22, "useTrendFilter": true},
-      "datasets": 3, "entries": 3, "wins": 3, "winRate": 1, "profitRatio": null,
+      "datasets": 3, "entries": 3, "wins": 3, "winRate": 1,
       "totalPnlPct": 5.5, "aborted": false,
       "byDataset": [
-        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 58, "pnlPct": 1.9, "pnl": 190.0, "aborted": false},
-        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 41, "pnlPct": 1.2, "pnl": 120.0, "aborted": false},
-        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 73, "pnlPct": 2.4, "pnl": 240.0, "aborted": false}
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 58, "entered": true, "pnlPct": 1.9, "pnl": 190.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 41, "entered": true, "pnlPct": 1.2, "pnl": 120.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 73, "entered": true, "pnlPct": 2.4, "pnl": 240.0, "aborted": false}
       ]
     },
     {
@@ -940,9 +1051,9 @@ un vector al que no llegó tiene un conjunto de datos menos.
       "datasets": 3, "entries": 3, "wins": 2, "winRate": 0.667, "profitRatio": 3.75,
       "totalPnlPct": 3.3, "aborted": false,
       "byDataset": [
-        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 64, "pnlPct": 3.0, "pnl": 300.0, "aborted": false},
-        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 37, "pnlPct": -1.2, "pnl": -120.0, "aborted": false},
-        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 52, "pnlPct": 1.5, "pnl": 150.0, "aborted": false}
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 64, "entered": true, "pnlPct": 3.0, "pnl": 300.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 37, "entered": true, "pnlPct": -1.2, "pnl": -120.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 52, "entered": true, "pnlPct": 1.5, "pnl": 150.0, "aborted": false}
       ]
     },
     {
@@ -950,9 +1061,9 @@ un vector al que no llegó tiene un conjunto de datos menos.
       "datasets": 3, "entries": 2, "wins": 1, "winRate": 0.5, "profitRatio": 2.25,
       "totalPnlPct": 0.5, "aborted": false,
       "byDataset": [
-        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 0, "pnlPct": 0.0, "pnl": 0.0, "aborted": false},
-        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 33, "pnlPct": 0.9, "pnl": 90.0, "aborted": false},
-        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 29, "pnlPct": -0.4, "pnl": -40.0, "aborted": false}
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 0, "entered": false, "pnlPct": 0.0, "pnl": 0.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 33, "entered": true, "pnlPct": 0.9, "pnl": 90.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 29, "entered": true, "pnlPct": -0.4, "pnl": -40.0, "aborted": false}
       ]
     }
   ]
@@ -1010,9 +1121,10 @@ se cortaron no le aportan nada. Errores: `404` grupo no encontrado, expirado o q
 
 ### Lo que un grupo aún no combina
 
-`offsets` y `walkForward` son `400` en un grupo: un grupo es una cuadrícula, con un adjuntado, sobre varios conjuntos de datos. `offset` y
-`attachDelay` se admiten y se aplican a todos los conjuntos de datos. Para leer un conjunto de datos en varios adjuntados, o para validarlo
-fuera de muestra, envía un [barrido](#submitting-a-sweep) de ese conjunto de datos solo.
+`offsets`, `walkForward` y `attachContext` son `400` en un grupo: un grupo es una cuadrícula, con un adjuntado, sobre varios conjuntos
+de datos, y un [`attachContext`](#notice-data-in-a-sweep) sería el mismo texto para todos ellos. `offset` y `attachDelay` se admiten y
+se aplican a todos los conjuntos de datos. Para leer un conjunto de datos en varios adjuntados, para validarlo fuera de muestra, o con el
+texto que llevó su aviso, envía un [barrido](#submitting-a-sweep) de ese conjunto de datos solo.
 
 El grupo calcula las cifras de arriba y nada más. Las puntuaciones de meseta, `pbo` y `deflatedSharpe` se quedan en el barrido propio de
 cada conjunto de datos.

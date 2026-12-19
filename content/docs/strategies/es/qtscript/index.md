@@ -3,7 +3,7 @@ title: QTScript (beta)
 description: Un lenguaje compacto para escribir estrategias — cada sección, las ventanas, qué hay en su ámbito, y cómo compila igual que Java.
 order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 525b9a0742d554cecfd4e5f481826cc618bebc38
+upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/qtscript.md
 lastUpdated: '2026-12-10T18:20:53Z'
 ---
@@ -654,9 +654,9 @@ Dentro de cualquiera de los dos cuerpos, `$context` es el adjuntado, con estos a
 | `$context.hasInstrument("BTC/USDT")` | si lee ese instrumento |
 | `$context.isWarmingUp()` | si el adjuntado tiene un calentamiento que reproducir (`warmFrom` por encima de `0`) |
 | `$context.getReason()` | nunca `null`: `""` en `onAttach`; en `onDetach`, uno de `"OWNER"`, `"REFUSED"`, `"POOL_GONE"`, `"CAPACITY"`, `"FUNDS"` o `"STRATEGY"`. Una fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee (`SAME_PAIR` en el adjuntado), llegan como `"REFUSED"` |
-| `$context.getData("signal.score")` | el valor que llevaba bajo esa clave el aviso que hizo este adjuntado, un `String`; `""` cuando no llevaba ninguno, y en un adjuntado que no viene de un aviso |
-| `$context.hasData("signal.score")` | si el aviso llevaba esa clave |
-| `$context.getDataCount()`, `$context.getDataKey(i)` | cuántas entradas llevaba el aviso, y la `i`-ésima clave, en orden alfabético |
+| `$context.getData("signal.score")` | el valor que llevaba bajo esa clave el aviso que hizo este adjuntado, un `String`; `""` cuando no llevaba ninguno, y en un adjuntado que no viene de un aviso. En un backtest o un barrido, el valor de esa clave en el `attachContext` de la petición, y `""` sin él |
+| `$context.hasData("signal.score")` | si el aviso (en un backtest o un barrido, el `attachContext`) llevaba esa clave |
+| `$context.getDataCount()`, `$context.getDataKey(i)` | cuántas entradas llevaba el aviso (o el `attachContext`), y la `i`-ésima clave, en orden alfabético |
 
 El `data` es lo que el proveedor de un [canal de señales](/docs/developers/api/signals) puso en el aviso que adjuntó la fuente: valores de
 texto, tal como se enviaron (consulta [Qué lee la estrategia de un aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)).
@@ -745,14 +745,83 @@ onDetach {
 
 La memoria de la estrategia (un `param` que cambiaste, un `StateStore`) dura mientras la ejecución tiene al menos una fuente
 adjuntada; cuando se quita la última se libera, y el siguiente adjuntado empieza limpio. Un backtest llama a `onAttach` una
-vez antes de su primer evento, con su propia fuente, y a `onDetach` una vez después del último, también cuando termina antes
-que sus datos (cancelado, sin tiempo, fallado, o porque la estrategia hizo `detach`, lo que le dice `"STRATEGY"`).
+vez antes de su primer evento, con su propia fuente (y el `attachContext` de la petición, si envió uno), y a `onDetach` una vez
+después del último, también cuando termina antes que sus datos (cancelado, sin tiempo, fallado, o porque la estrategia hizo
+`detach`, lo que le dice `"STRATEGY"`).
 
 `onDetach` corre cuando se quita una fuente mientras la ejecución sigue: por ti, o por la plataforma, con el motivo que dice
 por qué. **No** corre cuando la ejecución se detiene o falla: una detención no es un punto de los datos de la ejecución, así
 que nada de lo que un gancho emitiera entonces podría atarse a los eventos que la ejecución había leído. Para actuar antes de
 que termine una ejecución, cerrando sus posiciones abiertas por ejemplo, envíale un comando ([Manejar un
 comando](#handling-a-command)) y detén la ejecución una vez aplicado el comando.
+
+### Datos del aviso en un backtest o un barrido
+
+Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa de texto con los límites del
+`data` de un aviso (hasta 32 entradas, claves como `risk.score`, valores de 1 a 256 caracteres). La estrategia lo lee en `onAttach`
+con los mismos cuatro accesores que en vivo, `$context.getData`, `$context.hasData`, `$context.getDataCount` y
+`$context.getDataKey`, y un barrido da el mismo mapa a cada ejecución de su cuadrícula, en cada desfase y en cada pliegue
+([un backtest](/docs/developers/api/backtest_execute#notice-data-in-a-backtest), [un barrido](/docs/developers/api/backtest_sweep#notice-data-in-a-sweep)). Sin
+`attachContext` responden `""`, `false` y `0`. Los demás campos de `$context` (`getId()`, `getExchange()`, los
+instrumentos) son los que les da un backtest, con `attachContext` o sin él.
+
+Una estrategia que no opera una fuente que su proveedor puntuó como demasiado arriesgada lee `risk.score` y lo guarda por instrumento,
+entra una vez, y sale por objetivo o por stop. Una puntuación por encima de `riesgoMax` la deja fuera. Una petición sin `attachContext`, o con
+una puntuación que falta o que no es un número, guarda `-1`, que no impide entrar, de modo que la misma estrategia se ejecuta sin cambios sin los datos:
+
+```
+strategy "Risk gate" kline
+
+param riesgoMax    = 70  "risk.score más alta con la que opera la estrategia"
+param tamPorc      = 5   "Tamaño de la entrada, porcentaje de los fondos"
+param objetivoPorc = 5   "Ganancia sobre la entrada que vende y quita la fuente (porcentaje)"
+param stopPorc     = 3   "Pérdida bajo la entrada que vende y quita la fuente (porcentaje)"
+
+// El attachContext de la petición llega a la estrategia aquí, como llegan en vivo los datos de un aviso. La puntuación se guarda
+// por instrumento en el almacén global como un entero; una puntuación que falta o que no se puede leer guarda -1, que no impide entrar.
+onAttach {
+  if ($context.getInstrumentCount() == 0) return;
+  int riesgo = -1;
+  try {
+    riesgo = (int) Double.parseDouble($context.getData("risk.score"));
+  } catch (NumberFormatException noEsNumero) {
+    // sin puntuación, o un texto que no lo es: la estrategia no queda condicionada
+  }
+  $globalStore.setState("riesgo:" + $context.getInstrument(0), riesgo);
+}
+
+onDetach {
+  if ($context.getInstrumentCount() > 0) {
+    $globalStore.clear("riesgo:" + $context.getInstrument(0));
+  }
+}
+
+// Ventana de un segundo sobre el precio: entra una vez, salvo que la puntuación esté por encima de riesgoMax, y sale por objetivo o por stop.
+Main s1 {
+  if (store.is("hecho")) return;
+  int riesgo = (Integer) $globalStore.getState("riesgo:" + instrument.symbol(), -1);
+
+  if (!store.is("largo")) {
+    if (riesgo > riesgoMax) return;            // demasiado arriesgada: esta ejecución nunca entra
+    emitBuy(price, tamPorc);
+    store.set("largo");
+    store.setState("entrada", price);
+    return;
+  }
+
+  double gananciaPorc = (price / (Double) store.getState("entrada", 0.0) - 1.0) * 100.0;
+  if (gananciaPorc >= objetivoPorc || gananciaPorc <= -stopPorc) {
+    emitSell(price);
+    store.unset("largo");
+    store.set("hecho");
+    detach();
+  }
+}
+```
+
+Ejecútala con `"attachContext": {"risk.score": "72"}` y nunca entra; con `"risk.score": "40"`, o sin
+`attachContext`, opera. La misma estrategia en Java está en [Datos del aviso en un backtest o un
+barrido](/docs/strategies/java/strategy_coding#notice-data-in-a-backtest-or-a-sweep).
 
 ### Una estrategia que deja una fuente
 

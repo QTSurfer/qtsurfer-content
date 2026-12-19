@@ -3,7 +3,7 @@ title: Canales de señales
 description: Un proveedor vende los avisos de un canal como ofertas y códigos de un solo uso; las ejecuciones en vivo de una suscripción reciben el instrumento adjuntado, al instante o tras un retraso.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 66d8c1678e796c620eef0f31a808e96b6f6150fa
+upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-14T15:46:34Z'
 ---
@@ -210,8 +210,13 @@ lee los mismos cuatro del `StrategyContext` que recibe.
 - **Qué significa una clave lo dice el proveedor.** La plataforma no interpreta `data`: qué claves envía un canal, qué miden y el
   sentido de una escala (si un número más alto es mejor o peor) le toca documentarlos al proveedor para sus compradores, y una
   estrategia que lee una clave sigue esa documentación.
-- **Solo un adjuntado hecho por un aviso lleva datos.** La fuente con la que arranca una ejecución y una adjuntada a mano
-  (`POST /live/{runId}/attachments`) no tienen, y un backtest no tiene: los accesores responden `""` y `0`.
+- **Solo un adjuntado hecho por un aviso lleva datos en una ejecución en vivo.** La fuente con la que arranca una ejecución y una
+  adjuntada a mano (`POST /live/{runId}/attachments`) no tienen: los accesores responden `""` y `0`.
+- **Un backtest o un barrido no tiene aviso, así que lee los datos de su petición.** `attachContext` es un mapa de texto con los
+  límites del `data` de un aviso, y la estrategia lo lee en `onAttach` con los mismos accesores
+  ([Datos del aviso en un backtest](backtest_execute#notice-data-in-a-backtest), [en un barrido](backtest_sweep#notice-data-in-a-sweep)).
+  Una estrategia que decide según `risk.score` se puede ejecutar sobre una captura con la puntuación que habría enviado un proveedor, y
+  sin ella: sin `attachContext` los accesores responden `""` y `0`. El resultado devuelve lo que recibió la estrategia.
 - **Puedes leer lo que recibió la estrategia.** El adjuntado lo muestra como `data` en los `attachments` de la ejecución
   ([Leer los adjuntados](live#reading-the-attachments)), con las mismas claves y valores.
 - **`onAttach` se ejecuta cuando se ejecuta para ese adjuntado, con los datos con los que se hizo.** Una suscripción con un

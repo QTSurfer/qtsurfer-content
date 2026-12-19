@@ -3,7 +3,7 @@ title: Programar estrategias en Java
 description: Emite señales de operación e información, configura órdenes y adjunta metadatos de gráfico.
 order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: c8f08ad73777b05e0a48960f9336115071f7741e
+upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/strategy_coding.md
 lastUpdated: '2026-12-14T15:46:34Z'
 ---
@@ -569,8 +569,10 @@ sin segmentos); `getVenueType()` (el enum `VenueType`: `CEX`, `DEX`) y `getType(
 como los mismos valores en texto; `getInstrumentCount()`, `getInstrument(int)` (el símbolo), `hasInstrument(String)` e
 `instrumentList()`; `isWarmingUp()`; `getData(String)` (el texto que llevaba bajo esa clave el aviso que hizo el adjuntado,
 `""` cuando no llevaba ninguno), `hasData(String)`, `getDataCount()` y `getDataKey(int)` (las claves, en orden alfabético), todos
-vacíos en un adjuntado que no viene de un aviso y en un backtest (consulta [Qué lee la estrategia de un
-aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)); y `getReason()`, nunca `null`: `""` en un adjuntado y, en un quitado, uno de
+vacíos en un adjuntado que no viene de un aviso (consulta [Qué lee la estrategia de un
+aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)); en un backtest o un barrido responden desde el
+`attachContext` de la petición, y están vacíos sin él (consulta [Datos del aviso en un backtest o un barrido](#notice-data-in-a-backtest-or-a-sweep));
+y `getReason()`, nunca `null`: `""` en un adjuntado y, en un quitado, uno de
 `REASON_OWNER`, `REASON_REFUSED`, `REASON_POOL_GONE`, `REASON_CAPACITY`, `REASON_FUNDS` o `REASON_STRATEGY` (como texto: `"OWNER"`, ...). Una
 fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee (`SAME_PAIR` en el adjuntado), llegan como `REASON_REFUSED`.
 
@@ -681,14 +683,115 @@ Los indicadores de un instrumento nuevo empiezan vacíos: una fuente adjuntada c
 flujo a la estrategia antes de su primer evento en vivo, como al arrancar, y `isWarmingUp()` te dice que viene. La memoria de
 la estrategia (campos, un `StateStore`) dura mientras la ejecución tiene al menos una fuente adjuntada; cuando se quita la
 última se libera, y el siguiente adjuntado empieza limpio. Un backtest llama a `onAttach` una vez antes de su primer evento,
-con su propia fuente, y a `onDetach` una vez después del último, también cuando termina antes que sus datos (cancelado, sin
-tiempo o fallado).
+con su propia fuente (y el `attachContext` de la petición, si envió uno), y a `onDetach` una vez después del último, también cuando termina antes que sus datos
+(cancelado, sin tiempo o fallado).
 
 `onDetach` corre cuando se quita una fuente mientras la ejecución sigue: por ti, o por la plataforma, con el motivo que dice por qué. **No**
 corre cuando la ejecución se detiene o falla: una detención no es un punto de los datos de la ejecución, así que nada de lo
 que un gancho emitiera entonces podría atarse a los eventos que la ejecución había leído. Para actuar antes de que termine
 una ejecución, cerrando sus posiciones abiertas por ejemplo, envíale un comando ([Recibir comandos](#receiving-commands)) y detén la ejecución una vez
 aplicado el comando.
+
+### Datos del aviso en un backtest o un barrido
+
+Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa de texto con los límites del
+`data` de un aviso (hasta 32 entradas, claves como `risk.score`, valores de 1 a 256 caracteres). La estrategia lo lee en `onAttach`
+con los mismos cuatro métodos que en vivo, `getData`, `hasData`, `getDataCount` y `getDataKey`, y un barrido da el mismo mapa
+a cada ejecución de su cuadrícula, en cada desfase y en cada pliegue ([un backtest](/docs/developers/api/backtest_execute#notice-data-in-a-backtest),
+[un barrido](/docs/developers/api/backtest_sweep#notice-data-in-a-sweep)). Sin `attachContext` responden `""`, `false` y `0`. Los demás campos del
+contexto (`getId()`, `getExchange()`, los instrumentos) son los que les da un backtest, con `attachContext` o sin él.
+
+Una estrategia que no opera una fuente que su proveedor puntuó como demasiado arriesgada lee `risk.score` y lo guarda por instrumento,
+entra una vez, y sale por objetivo o por stop. Una puntuación por encima de `riesgoMax` la deja fuera. Una petición sin `attachContext`, o con
+una puntuación que falta o que no es un número, guarda `-1`, que no impide entrar, de modo que la misma estrategia se ejecuta sin cambios sin los datos:
+
+```java
+import com.wualabs.qtsurfer.engine.core.Kline;
+import com.wualabs.qtsurfer.engine.core.KlineInterval;
+import com.wualabs.qtsurfer.engine.core.instrument.Instrument;
+import com.wualabs.qtsurfer.engine.strategy.AbstractKlineStrategy;
+import com.wualabs.qtsurfer.engine.strategy.StrategyContext;
+import com.wualabs.qtsurfer.engine.strategy.event.signal.BuySignal;
+import com.wualabs.qtsurfer.engine.strategy.event.signal.SellSignal;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+public class RiskGate extends AbstractKlineStrategy {
+
+    private final double riesgoMax = 70;           // risk.score más alta con la que opera la estrategia
+    private final double tamPorc = 5;              // tamaño de la entrada, porcentaje de los fondos
+    private final double objetivoPorc = 5;         // ganancia sobre la entrada que vende y quita la fuente
+    private final double stopPorc = 3;             // pérdida bajo la entrada que vende y quita la fuente
+
+    private final Map<String, Integer> riesgos = new HashMap<>();    // por símbolo del instrumento
+    private final Map<String, Double> entradas = new HashMap<>();    // el precio de cada entrada abierta
+    private final Set<String> hechos = new HashSet<>();
+
+    @Override
+    public KlineInterval getInterval() {
+        return KlineInterval.s1;                   // las velas que lee la estrategia
+    }
+
+    // El attachContext de la petición llega a la estrategia aquí, como llegan en vivo los datos de un aviso. Una puntuación
+    // que falta o que no se puede leer guarda -1, que no impide entrar.
+    @Override
+    public void onAttach(StrategyContext context) {
+        if (context.getInstrumentCount() == 0) {
+            return;
+        }
+        int riesgo = -1;
+        try {
+            riesgo = (int) Double.parseDouble(context.getData("risk.score"));
+        } catch (NumberFormatException noEsNumero) {
+            // sin puntuación, o un texto que no lo es: la estrategia no queda condicionada
+        }
+        riesgos.put(context.getInstrument(0), riesgo);
+    }
+
+    @Override
+    public void onDetach(StrategyContext context) {
+        if (context.getInstrumentCount() > 0) {
+            riesgos.remove(context.getInstrument(0));
+        }
+    }
+
+    // Entra una vez, salvo que la puntuación esté por encima de riesgoMax, y sale por objetivo o por stop.
+    @Override
+    public void update(Kline kline) {
+        super.update(kline);
+        Instrument instrumento = kline.getInstrument();
+        String simbolo = instrumento.symbol();
+        if (hechos.contains(simbolo)) {
+            return;
+        }
+        double precio = kline.getClose().doubleValue();
+        Double entrada = entradas.get(simbolo);
+
+        if (entrada == null) {
+            if (riesgos.getOrDefault(simbolo, -1) > riesgoMax) {
+                return;                            // demasiado arriesgada: esta ejecución nunca entra
+            }
+            emitSignal(new BuySignal(this, instrumento, precio).setSizePercent(tamPorc));
+            entradas.put(simbolo, precio);
+            return;
+        }
+
+        double gananciaPorc = (precio / entrada - 1.0) * 100.0;
+        if (gananciaPorc >= objetivoPorc || gananciaPorc <= -stopPorc) {
+            emitSignal(new SellSignal(this, instrumento, precio));   // primero cierra lo que tiene la estrategia
+            entradas.remove(simbolo);
+            hechos.add(simbolo);
+            detach(instrumento);                                     // y después deja la fuente
+        }
+    }
+}
+```
+
+Ejecútala con `"attachContext": {"risk.score": "72"}` y nunca entra; con `"risk.score": "40"`, o sin
+`attachContext`, opera. La misma estrategia en QTScript está en [Datos del aviso en un backtest o un
+barrido](/docs/strategies/qtscript#notice-data-in-a-backtest-or-a-sweep).
 
 ### Una estrategia que deja una fuente
 

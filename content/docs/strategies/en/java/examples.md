@@ -5,7 +5,7 @@ order: 5
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/references/examples.md
-lastUpdated: '2026-12-11T16:14:22Z'
+lastUpdated: '2026-12-20T13:18:26Z'
 ---
 
 ## 1. EMA Crossover (update loop)

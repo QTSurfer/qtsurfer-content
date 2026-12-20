@@ -2,7 +2,7 @@
 title: Indicadores en Java
 description: Configura, compón y amplía el pipeline de indicadores en tiempo real de QTSurfer.
 order: 3
-lastUpdated: '2026-12-11T16:14:22Z'
+lastUpdated: '2026-12-20T13:18:26Z'
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/references/indicators.md

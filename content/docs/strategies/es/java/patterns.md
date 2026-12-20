@@ -2,7 +2,7 @@
 title: Patrones de estrategia
 description: Aplica filtros, salidas, transiciones de estado y cálculos a nivel de mercado reutilizables.
 order: 4
-lastUpdated: '2026-12-11T16:14:22Z'
+lastUpdated: '2026-12-20T13:18:26Z'
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/references/patterns.md

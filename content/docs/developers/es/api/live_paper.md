@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -46,20 +46,22 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
 }
 ```
 
-El bloque acepta la misma economía que el `baseConfig` de un backtest, con los mismos valores por
-defecto y límites, así que un mismo objeto pasa de un backtest a una ejecución en vivo sin cambios, `emulator` incluido
-([abajo](#execution-emulator)):
+El bloque acepta los campos del `baseConfig` de un backtest y quiere decir lo mismo con ellos, así que la economía de un backtest
+pasa a una ejecución en vivo en un solo objeto, `emulator` incluido ([abajo](#execution-emulator)), más `output` y `accounts`, que
+solo tiene una ejecución en vivo. Cuatro valores por defecto y límites son propios de una ejecución con paper trading, y se dicen donde se
+describe cada campo: la cota superior de `initialFunding`, el valor por defecto de `percentAmountToLock`, lo que hace un `emulator` omitido
+y el `landing` por defecto de `amm`:
 
 | campo | por defecto | significado |
 |---|---|---|
-| `initialFunding` | `100` | Capital inicial de cada cuenta, en la moneda de cotización de esa cuenta. Como máximo 1.000.000.000. Con `accounts: instrument` es el capital de CADA cuenta de instrumento, nunca el total de la ejecución. |
+| `initialFunding` | `100` | Capital inicial de cada cuenta, en la moneda de cotización de esa cuenta. Como máximo 1.000.000.000, una cota que el `baseConfig.initialFunding` de un backtest no tiene. Con `accounts: instrument` es el capital de CADA cuenta de instrumento, nunca el total de la ejecución. |
 | `feeRate` | `0.001` | Comisión de ambos lados (0.001 = 0,1 %). |
 | `buyFeeRate` / `sellFeeRate` | `feeRate` | Comisiones por lado; sustituyen a `feeRate`. |
 | `feeLeg` | `RECEIVED` | En qué activo se cobran las comisiones: `RECEIVED`, `QUOTE` o `BASE`. |
-| `percentAmountToLock` | ver abajo | Parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje (0–100], nunca más que el saldo que está libre. |
+| `percentAmountToLock` | `10` con `accounts: currency`; `100` con `accounts: instrument` | Parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje (0–100], nunca más que el saldo que está libre. Omitido, se aplica el tamaño propio de la estrategia cuando lo fija, y si no el valor por defecto del modo de cuenta: una cuenta compartida reserva la mayor parte de sus fondos para los demás pares, una cuenta por instrumento bloquea todo lo libre, como hace un backtest (consulta [Dimensionado](#starting-a-run-with-paper-trading) y [Una cuenta por instrumento](#one-account-per-instrument)). |
 | `output` | `separate` | `separate`, o `mix` para escribir además los elementos paper en las señales de la ejecución (ver [abajo](#output-separate-or-mix)). |
 | `accounts` | `currency` | `currency`: una cuenta compartida por moneda de cotización. `instrument`: una cuenta aislada por instrumento, cada una con su propio `initialFunding` (ver [Una cuenta por instrumento](#one-account-per-instrument)). |
-| `emulator` | ninguno | Cómo ejecutan sus órdenes las cuentas: `{kind, params}`, el mismo objeto que el [`baseConfig.emulator`](backtest_sweep#execution-emulator) de un barrido. Omitido: la curva de una pool para una ejecución sobre pools de Solana, la ejecución por defecto en otro caso (ver [abajo](#execution-emulator)). |
+| `emulator` | ninguno | Cómo ejecutan sus órdenes las cuentas: `{kind, params}`, el mismo objeto que el [`baseConfig.emulator`](backtest_sweep#execution-emulator) de un barrido. Omitido: la curva de una pool para una ejecución sobre pools de Solana, la ejecución por defecto en otro caso (ver [abajo](#execution-emulator)), mientras que un backtest sin ninguno tiene siempre la ejecución por defecto. |
 
 El `GET /strategy/{strategyId}/live` de la propia ejecución devuelve el bloque tal como se aceptó:
 `feeRate` resuelto en `buyFeeRate`/`sellFeeRate`, los valores por defecto rellenados y `feeLeg` en
@@ -104,8 +106,8 @@ amable para una pool DEX, donde el tamaño de una orden mueve el precio que obti
   ejecución.
 - Un emulador que pone precio a una pool (`amm`, o `auto` con `venue: dex`) cobra sus comisiones en el
   activo de cotización y trae las suyas. Deja fuera `feeRate`, `buyFeeRate`, `sellFeeRate` y `feeLeg`:
-  los valores por defecto se aceptan y no tienen efecto, y cualquier otra tasa, o `feeLeg: BASE`, es
-  `400`. Los importes están en el activo de cotización de la pool, así que `initialFunding` es una
+  `feeRate` en su valor por defecto y `feeLeg` como `RECEIVED` o `QUOTE` se aceptan y no tienen efecto, y cualquier `buyFeeRate` o
+  `sellFeeRate`, cualquier otro `feeRate` y `feeLeg: BASE` son `400`. Los importes están en el activo de cotización de la pool, así que `initialFunding` es una
   cantidad de él.
 - `GET /strategy/{strategyId}/live` devuelve el bloque tal como lo enviaste, salvo que un emulador que
   nombraste se devuelve con todos los valores por defecto rellenados (`auto` con un `venue`, como el
@@ -247,7 +249,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 | `unrealisedPnl` | Lo que valen sus posiciones abiertas sobre su coste en la última marca, en la moneda de la cuenta: la suma de los `unrealisedPnl` de `openPositions`. `0` cuando no mantiene nada. Ausente mientras alguna de sus posiciones no tiene marca vigente. |
 | `totalPnl` | `realisedPnl` más `unrealisedPnl`; ausente cuando lo está `unrealisedPnl`. Cuando `equityKind` es `mark` y está presente, es `equity` menos `initialFunding`. |
 | `trades` | Operaciones cerradas. |
-| `gaps` | Veces que se perdieron posiciones abiertas porque la ejecución se reinició con ellas abiertas (ver [Huecos](#gaps)). |
+| `gaps` | Veces que se perdieron posiciones abiertas porque la ejecución se reinició, o se promovió del sandbox a `live`, con ellas abiertas (ver [Huecos](#gaps)). |
 | `openPositions` | Lo que se mantiene ahora: `base` en el activo base, `cost` en la moneda de la cuenta. Se valora tal como está al precio de su instrumento en la última marca de la cuenta: `markPrice` (ese precio), `markedAtMs` (cuándo) y `unrealisedPnl` (`base` por `markPrice`, menos `cost`). Solo una posición cuyo instrumento no estaba en esa marca (abierta después) no tiene ninguno de los tres, hasta la siguiente. |
 | `kpi` | Los mismos KPIs que reporta un backtest, sobre las operaciones cerradas hasta ahora; ausente hasta la primera. |
 | `effective` | Con qué opera la cuenta, con todos los valores por defecto rellenados: su `emulator` y su `economy`. Consulta [Información de la ejecución](#run-info). Ausente en una cuenta que no lo ha registrado. |
@@ -409,7 +411,7 @@ lo que pediste; `effective` dice lo que hace la cuenta.
 | Campo | Notas |
 |---|---|
 | `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que opera la cuenta, con todos los valores por defecto rellenados. Para una ejecución que no nombró ninguno, o que lo dejó a cargo de sus fuentes (`auto`), el tipo que se eligió para esta cuenta cuando se abrió: `{"kind": "classic"}`, la ejecución por defecto, en un exchange, y el de la pool en una pool |
-| `economy` | `funding` (el `initialFunding` propio de la cuenta), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock`: la parte de la cuenta que bloquea cada entrada cuando la estrategia no la dimensiona ella misma, que es la del bloque `paper`, y sin ella el valor por defecto del modo de cuenta (10 en una cuenta compartida, `100` con una cuenta por instrumento, consulta [Dimensionado](#starting-a-run-with-paper-trading)). `buyFee` y `sellFee` son las comisiones que se cobran a la cuenta: con el emulador `classic` y su `feeModel` por defecto, `fixed`, sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
+| `economy` | `funding` (el `initialFunding` propio de la cuenta, en su moneda de cotización), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock`: la parte de la cuenta que bloquea cada entrada cuando la estrategia no la dimensiona ella misma, que es la del bloque `paper`, y sin ella el valor por defecto del modo de cuenta (10 en una cuenta compartida, `100` con una cuenta por instrumento, consulta [Dimensionado](#starting-a-run-with-paper-trading)). `buyFee` y `sellFee` son las comisiones que se cobran a la cuenta: con el emulador `classic` y su `feeModel` por defecto, `fixed`, sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
 
 Con una cuenta por instrumento, cada cuenta tiene su propio `effective`.
 
@@ -519,8 +521,8 @@ Es una sola serie de equity corriente, hecha de dos tipos de punto:
 | operación cerrada | tras cada operación cerrada, de cualquier par | capital más PnL realizado |
 | marca | periódicamente, mientras haya alguna posición abierta | capital más PnL realizado más las posiciones abiertas a precio de mercado |
 
-Donde la ejecución se reinició con posiciones abiertas, esas posiciones se pierden (consulta [Huecos](#gaps))
-y la curva no tiene valor ahí: ese momento figura en `gaps`, junto a la curva, y no es un punto de ella.
+Donde la ejecución se reinició o se promovió con posiciones abiertas y se perdieron (consulta [Huecos](#gaps)),
+la curva no tiene valor ahí: ese momento figura en `gaps`, junto a la curva, y no es un punto de ella.
 
 Para la ejecución de arriba, desde su inicio:
 
@@ -910,7 +912,7 @@ Cada entrada tiene la forma completa de señal descrita en [Ejecución en vivo](
 | `equity` | tras cada operación cerrada | `null` | `currency`, `equity` |
 | `kpi` | tras cada operación cerrada | `null` | `currency` y los KPIs de [Leer una cuenta](#reading-an-account) |
 | `mark` | periódicamente mientras hay posiciones abiertas | `null` | `currency`, `equity`, `realisedPnl`, `unrealisedPnl`, `openPositions` (cuántas) y `positions`, una entrada por posición abierta: `instrument`, `base`, `cost`, `markPrice`, `unrealisedPnl` (sus `unrealisedPnl` suman el de la marca) |
-| `gap` | posiciones abiertas perdidas en un reinicio | el par | `currency`, `base`, `cost` |
+| `gap` | posiciones abiertas perdidas en un reinicio o en una promoción | el par | `currency`, `base`, `cost` |
 
 `equity`, `kpi` y `mark` tratan de una cuenta entera, así que su `instrument` es `null` y
 `data.currency` nombra la cuenta. `type` se combina con `instrument`:
@@ -933,12 +935,26 @@ un `gap`, con lo que mantenía, y deja de contarse.
 ```
 
 Un hueco no es un punto de la curva: la curva enumera su momento en `gaps`, y el `gaps` de la cuenta los
-cuenta. En una ejecución `mix`, la señal correspondiente nombra el par y lo que se mantenía:
+cuenta. **En una cuenta compartida, a qué instrumento afectó solo se dice en una ejecución `mix`.** Con `output: separate` y
+`accounts: currency`, `gaps` lleva el recuento y los momentos de la cuenta y ningún instrumento: nada
+en `GET /live/{runId}/paper` ni en la curva nombra el par, y la curva de un instrumento tiene un `gaps` vacío. Con
+`output: mix` la señal correspondiente nombra el par y lo que se mantenía:
 
 ```json
 {"type": "paper", "kind": "gap", "instrument": {"exchange": "binance", "segment": "spot", "symbol": "ETH/USDT"},
  "data": {"currency": "USDT", "base": 0.05948, "cost": 160.0}, …}
 ```
+
+**Una promoción es un reinicio para el paper trading.** Cuando una ejecución en el sandbox se promueve a `live`, su cuenta de paper
+vuelve a arrancar desde su registro, como tras un reinicio. Una posición abierta en ese momento puede perderse, y entonces se reporta
+como un hueco, igual que en un reinicio; una orden aún no ejecutada no se traslada, y no se reporta. Lee `gaps` en lugar de dar por
+hecho lo uno o lo otro.
+
+**Un hint no es una orden ejecutada.** Los hints `BUY` y `SELL` de las señales de una ejecución dicen lo que pidió la estrategia, no lo que
+ejecutó una cuenta. Un hint `BUY` seguido de un hint `SELL`, sin ninguna operación cerrada ni posición abierta detrás, puede venir
+de una posición perdida en un hueco: el `SELL` entonces no encuentra nada que cerrar, no produce ningún elemento paper, y el hint se
+publica igualmente. Compara el `eventTsMs` de los hints con los momentos de los `gaps` de la cuenta, que también son horas de mercado. Una
+orden que rechaza la pool de un emulador `amm` tampoco se reporta, como [arriba](#execution-emulator).
 
 Una fuente que se [quita](live#attaching-and-detaching-a-source) mientras la ejecución sigue informa de un hueco de la misma
 manera: cada posición que estaba abierta en uno de los instrumentos de esa fuente es un `gap` y deja de contarse, y las demás

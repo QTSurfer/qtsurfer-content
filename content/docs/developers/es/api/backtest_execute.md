@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -35,8 +35,15 @@ los tres:
 | `GET .../execute/{jobId}` | `state.status` | anidado: la respuesta es un `BacktestJobResult`, `{state, results}`; un `202` con cuerpo vacío significa que todavía no se puede leer |
 | `GET .../executeSweep/{requestId}/{sweepId}` | `state.status` | el barrido lleva además su propio `status` de primer nivel, pero en otro vocabulario (`RUNNING`, `COMPLETED`, `PARTIAL`, `CANCELLED`); lee `state` para los términos de los otros dos |
 
-Un sondeador que sirva a los tres puede leer `(resp.get("state") or resp)["status"]` (en Python):
-`state` cuando la respuesta lo tiene, el primer nivel cuando no.
+Un sondeador que sirva a los tres lee el estado anidado cuando hay un `state` y el plano cuando no lo hay (en Python):
+
+```python
+status = resp["state"]["status"] if "state" in resp else resp["status"]
+```
+
+Todo `200` de `execute` y de `executeSweep` lleva `state`, así que el `status` de primer nivel de un barrido nunca es el que se
+lee, sea cual sea su vocabulario. Un `202` tiene el cuerpo vacío y ninguno de los dos: significa que vuelvas a preguntar, así que
+compruébalo antes que esto.
 
 ## Fuentes de datos
 
@@ -205,7 +212,7 @@ curl https://api.qtsurfer.net/v1/backtest/binance/ticker/prepare/$PREPARE_JOB_ID
 Ejecuta la estrategia identificada por `strategyId` sobre los datos de `prepareJobId`; el
 instrumento y el rango de fechas se recuperan del job de preparación, no se vuelven a enviar.
 Funciona igual para una preparación respaldada por un conjunto de datos. El mismo
-`(prepareJobId, strategyId, storeSignals, equityCurve, baseConfig, params)` → el mismo `jobId`
+`(prepareJobId, strategyId, storeSignals, equityCurve, baseConfig, params, offset, attachDelay, attachContext)` → el mismo `jobId`
 (idempotente) mientras la plataforma lo calcula con el mismo motor; tras una actualización del motor
 es un job nuevo, que se calcula de nuevo. Dos vectores de `params` distintos sobre la misma
 preparación son dos jobs distintos, y `9` y `9.0` son el mismo. Un [`attachContext`](#notice-data-in-a-backtest), cuando lo
@@ -239,8 +246,10 @@ se rechaza con `400` en vez de colapsarse silenciosamente a un lado. Omítelo pa
 valores por defecto de la plataforma (`initialFunding: 100`, `feeRate: 0.001`). Un
 [`emulator`](backtest_sweep#execution-emulator) en `baseConfig` elige cómo se ejecutan las órdenes de la
 ejecución, el mismo objeto que acepta un barrido, y el resultado lo devuelve con todos los valores por defecto
-rellenados. Con `amm`, o `auto` en un DEX, las comisiones las fija la pool: deja fuera `feeRate`, `buyFeeRate` y
-`sellFeeRate` (si no, `400`).
+rellenados. Con `amm`, o `auto` en un DEX, las comisiones las fija la pool: deja fuera `feeRate`, `buyFeeRate`, `sellFeeRate` y `feeLeg`.
+`feeRate` en su valor por defecto y `feeLeg` como `RECEIVED` o `QUOTE` se aceptan y no tienen efecto, que es lo que permite que el mismo
+`baseConfig` vaya a `execute` y a `executeSweep`; cualquier `buyFeeRate` o `sellFeeRate`, cualquier otro `feeRate` y `feeLeg: BASE`
+son `400`.
 
 ```json
 "baseConfig": {"initialFunding": 1, "emulator": {"kind": "amm", "params": {"pool": "pumpCurve"}}}
@@ -319,8 +328,9 @@ accesores con los que lee el `data` de un aviso: `getData`, `hasData`, `getDataC
 Así se prueba sobre una captura una estrategia que decide según lo que dice un proveedor, como `risk.score`: una vez con la
 puntuación que habría enviado el proveedor, otra con otra, otra sin ella.
 
-- **Los límites son los del `data` de un aviso.** Hasta 32 entradas; cada clave en minúsculas, que empieza por una letra y se compone
-  de letras, dígitos y `_`, con las partes separadas por `.` (`risk.score`), de hasta 64 caracteres; cada valor, una cadena de 1 a 256
+- **Los límites son los del `data` de un aviso.** Hasta 32 entradas; cada clave empieza por una letra y se compone
+  de letras en mayúscula o minúscula, dígitos y `_`, con las partes separadas por `.` (`risk.score`, `delaySec`), de hasta 64 caracteres, y se conserva
+  tal como se envió (dos claves que solo se distinguen por las mayúsculas, como `delaySec` y `delaysec`, son `400`); cada valor, una cadena de 1 a 256
   caracteres sin caracteres de control. Un número se envía como texto (`"72"`), y un valor que no es una cadena es `400`. También lo
   es un mapa que se salga de cualquier otro límite: el mensaje dice qué falla y no se crea nada.
 - **`{}` y `null` equivalen a omitirlo.** La estrategia no lee ningún dato, el `jobId` es el que tendría la petición sin el campo, y
@@ -356,7 +366,7 @@ Un [barrido](backtest_sweep#notice-data-in-a-sweep) acepta el mismo campo.
 | `params` | object | opcional, como máximo 64 entradas. Mapa plano de nombre de propiedad de estrategia → escalar (número, cadena o booleano). Las claves son el `name` declarado en `@StrategyProperty` (no necesariamente el campo Java que anota) — `GET`/`POST /strategy` devuelve `declaredProperties` con los nombres válidos. Una clave desconocida hace fallar el job en lugar de ejecutarse silenciosamente con los valores por defecto. Omite una clave para dejarla en su valor por defecto; `null` no es un valor. Los arrays se rechazan — una lista es un eje de barrido, este endpoint ejecuta exactamente un vector. `strategyId`, `storeSignals`, `equityCurve`, `backtestEnabled`, `backtestFakeExecution` están reservados (configuran el job, no la estrategia) |
 | `offset` | string | opcional — adjuntarse tarde: una duración después del primer punto de datos (`10m`, `1h30m`) o una fecha y hora ISO-8601. Consulta [adjuntarse tarde](#attaching-late-as-live-does) |
 | `attachDelay` | string | opcional, por defecto `0s` — una duración desde el aviso hasta el primer punto de datos; se suma a `offset` |
-| `attachContext` | object | opcional — texto que la estrategia lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves en minúsculas como `risk.score` (de hasta 64 caracteres), valores de tipo cadena de 1 a 256 caracteres. `{}` o `null` equivale a omitirlo. Consulta [datos del aviso en un backtest](#notice-data-in-a-backtest) |
+| `attachContext` | object | opcional — texto que la estrategia lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves como `risk.score` o `delaySec` (de hasta 64 caracteres, con las mayúsculas tal como se envían), valores de tipo cadena de 1 a 256 caracteres. `{}` o `null` equivale a omitirlo. Consulta [datos del aviso en un backtest](#notice-data-in-a-backtest) |
 
 ### Ejemplo
 
@@ -433,7 +443,7 @@ curl https://api.qtsurfer.net/v1/backtest/binance/ticker/execute/$EXECUTE_JOB_ID
 {
   "state": {"status": "Completed", "completed": 85058},
   "results": {
-    "pnlTotal": 42.75, "pnlTotalPercent": 2.25, "totalTrades": 156, "winRate": 0.5833,
+    "pnlTotal": 42.75, "pnlTotalPercent": 42.75, "totalTrades": 156, "winRate": 0.5833,
     "sharpeRatio": 1.245, "sortinoRatio": 1.872, "cagr": 0.1534,
     "maxDrawdown": 12.50, "maxDrawdownPercent": 8.75,
     "grossProfit": 118.25, "grossLoss": 75.50, "averageWin": 1.2995, "averageLoss": 1.1615,
@@ -442,11 +452,12 @@ curl https://api.qtsurfer.net/v1/backtest/binance/ticker/execute/$EXECUTE_JOB_ID
     "equityCurve": {
       "points": [
         {"timestamp": 1700000000000, "equity": 100.0},
-        {"timestamp": 1700000060000, "equity": 110.5},
-        {"timestamp": 1700000120000, "equity": 90.25}
+        {"timestamp": 1700000060000, "equity": 142.86},
+        {"timestamp": 1700000120000, "equity": 130.36},
+        {"timestamp": 1700000180000, "equity": 142.75}
       ],
       "meta": {
-        "inputPointCount": 3, "outputPointCount": 3,
+        "inputPointCount": 4, "outputPointCount": 4,
         "resampled": false, "differential": false, "outMode": "ARRAY"
       }
     }
@@ -467,7 +478,7 @@ petición junto a ellos. Un campo que no aplica se omite; ninguno es nunca `null
 | `apiVersion` | la versión de la API que aceptó la petición |
 | `contractVersion` | la versión de este contrato que implementaba la API cuando aceptó la petición |
 | `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que operó la ejecución. Siempre presente: `{"kind": "classic"}` cuando la petición no nombró ninguno, que es la ejecución por defecto. El `emulator` de primer nivel es el mismo objeto y está ausente cuando la petición no nombró ninguno |
-| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding`, `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
+| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
 | `firstDataAt` | el instante del primer punto de datos que recibió la estrategia, en milisegundos epoch como `attachedAt`. Con un [adjuntado tardío](#attaching-late-as-live-does) es el primer punto en el corte o después. Ausente mientras la ejecución no ha leído datos |
 | `configHash` | una huella de la configuración: `sha256:` y 64 dígitos hexadecimales en minúsculas |
 

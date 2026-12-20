@@ -3,7 +3,7 @@ title: QTScript (beta)
 description: Un lenguaje compacto para escribir estrategias — cada sección, las ventanas, qué hay en su ámbito, y cómo compila igual que Java.
 order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/qtscript.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -63,7 +63,7 @@ vigila en una ventana de un minuto, emitiendo una señal en cada umbral.
 
 | Parte | Qué hace | Ejemplo |
 |---|---|---|
-| `strategy` | La primera línea: el nombre y, opcionalmente, la fuente de datos (`ticker` por defecto, `kline`, `funding`) | `strategy "RSI reversion"` · `strategy Barras kline` |
+| `strategy` | La primera línea: el nombre y, opcionalmente, la fuente de datos (`ticker` por defecto, `kline`, `funding`). El nombre es un texto entre comillas, o un solo identificador sin comillas (`Barras`); un nombre con espacios necesita las comillas | `strategy "RSI reversion"` · `strategy Barras kline` |
 | `param` | Un valor configurable. El tipo sale del literal (`9` → `int`, `0.5` → `double`, `true` → `boolean`, `"texto"` → `String`). **El nombre es la clave** que usan los `params` de una ejecución y un eje de barrido | `param rsiBajo = 30 "Sobrevendido"` |
 | `init { }` | Opcional. Java tal cual, se ejecuta una vez al construir la estrategia — setters del motor | `init { setPercentGain(0.5); }` |
 | `instruments` | Opcional. Qué mercados: pares (`BASE/QUOTE`, cualquiera de los dos lados puede ser `*`), expresiones regulares (`~"..."`, comparadas contra el símbolo completo), o un cuerpo Java para control total | `instruments */usdt` · `instruments btc/usdt, eth/*` |
@@ -327,8 +327,9 @@ Una línea `uses` mal formada se rechaza, contra tu fichero como los demás erro
 - `uses needs the indicators to bring in: uses pro.* or uses pro.adx, pro.ichimoku`, cuando nada sigue a `uses`.
 - `expected pro.* or pro.<indicator>, found 'pro'`, para `uses pro`.
 - `unknown set 'ta': the only set is pro`, para un conjunto que no existe.
-- `unknown pro indicator 'zscore': the pro indicators are adx, cmf, garmanKlass, ichimoku, kurtosis, mfi, obv, parkinson,
-  rogersSatchell, superTrend, vwap, yangZhang`, para un miembro que no existe.
+- `unknown pro indicator 'zscore': the pro indicators are acceleratorOscillator, adaptiveFisherTransform, adl, adx, …, yangZhang, zScore`,
+  para un miembro que no existe. El mensaje enumera todos los indicadores pro (aquí está recortado), y los nombres distinguen
+  mayúsculas de minúsculas: el que se pidió arriba es `zScore`, con una `S` mayúscula, no `zscore`.
 - `expected pro.* or pro.<indicator> here`, para una coma sin nada detrás, como en `uses pro.adx,`.
 - `expected pro.* or pro.<indicator>, found 'pro.adx pro.obv'`, para dos miembros sin coma entre ellos.
 
@@ -654,9 +655,9 @@ Dentro de cualquiera de los dos cuerpos, `$context` es el adjuntado, con estos a
 | `$context.hasInstrument("BTC/USDT")` | si lee ese instrumento |
 | `$context.isWarmingUp()` | si el adjuntado tiene un calentamiento que reproducir (`warmFrom` por encima de `0`) |
 | `$context.getReason()` | nunca `null`: `""` en `onAttach`; en `onDetach`, uno de `"OWNER"`, `"REFUSED"`, `"POOL_GONE"`, `"CAPACITY"`, `"FUNDS"` o `"STRATEGY"`. Una fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee (`SAME_PAIR` en el adjuntado), llegan como `"REFUSED"` |
-| `$context.getData("signal.score")` | el valor que llevaba bajo esa clave el aviso que hizo este adjuntado, un `String`; `""` cuando no llevaba ninguno, y en un adjuntado que no viene de un aviso. En un backtest o un barrido, el valor de esa clave en el `attachContext` de la petición, y `""` sin él |
+| `$context.getData("signal.score")` | el valor que llevaba bajo esa clave exacta (mayúsculas incluidas) el aviso que hizo este adjuntado, un `String`; `""` cuando no llevaba ninguno, y en un adjuntado que no viene de un aviso. En un backtest o un barrido, el valor de esa clave en el `attachContext` de la petición, y `""` sin él |
 | `$context.hasData("signal.score")` | si el aviso (en un backtest o un barrido, el `attachContext`) llevaba esa clave |
-| `$context.getDataCount()`, `$context.getDataKey(i)` | cuántas entradas llevaba el aviso (o el `attachContext`), y la `i`-ésima clave, en orden alfabético |
+| `$context.getDataCount()`, `$context.getDataKey(i)` | cuántas entradas llevaba el aviso (o el `attachContext`), y la `i`-ésima clave, en orden ascendente de sus caracteres (las mayúsculas antes que las minúsculas) |
 
 El `data` es lo que el proveedor de un [canal de señales](/docs/developers/api/signals) puso en el aviso que adjuntó la fuente: valores de
 texto, tal como se enviaron (consulta [Qué lee la estrategia de un aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)).

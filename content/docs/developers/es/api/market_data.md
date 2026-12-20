@@ -3,7 +3,7 @@ title: Datos de mercado
 description: Descubre exchanges, instrumentos y datos históricos de mercado a través de la API REST.
 order: 5.7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: f7b4fd51bffd08b355aaf0334108c2c47348bb0f
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/market_data.md
 lastUpdated: '2026-11-28T21:43:01Z'
 ---
@@ -72,7 +72,7 @@ un `createdAt` ausentes como «no se conoce».
 
 ```bash
 curl https://api.qtsurfer.net/v1/exchange/binance/spot/instruments \
-  -H "Authorization: Bearer $QTSURFER_JWT"
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 Los `_links` de la respuesta proporcionan enlaces de descubrimiento `self`, `spot` y `futures`. Un exchange
@@ -86,7 +86,7 @@ En un exchange `dex` los instrumentos son sus pools, y aquí se encuentra la dir
 
 ```bash
 curl https://api.qtsurfer.net/v1/exchange/robinhood/uniswap-v3/instruments \
-  -H "Authorization: Bearer $QTSURFER_JWT"
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ```json
@@ -168,7 +168,7 @@ nombre de fichero útil.
 # the hour has to be a recent one
 curl --fail --remote-name \
   "https://api.qtsurfer.net/v1/exchange/binance/tickers/BTC/USDT?hour=2026-10-15T10&format=parquet" \
-  -H "Authorization: Bearer $QTSURFER_JWT"
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 Usa un segmento de klines cuando baste con datos a nivel de barra; los tickers pueden ser mucho

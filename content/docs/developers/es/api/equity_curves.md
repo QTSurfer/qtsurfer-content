@@ -3,7 +3,7 @@ title: Curvas de equity
 description: Transforma, retén, recupera y traza curvas de equity de backtests y barridos.
 order: 5.5
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/equity_curves.md
 lastUpdated: '2026-12-09T17:08:28Z'
 ---
@@ -133,9 +133,10 @@ curl -X POST https://api.qtsurfer.net/v1/backtest/binance/ticker/execute \
 ```
 
 Omitir `equityCurve` significa `ARRAY`, sin remuestreo solicitado y sin codificación
-diferencial. La transformación participa en la idempotencia de la ejecución:
-`(prepareJobId, strategyId, storeSignals, equityCurve) → jobId`. Cambiar solo la transformación
-crea una ejecución distinta en lugar de remodelar un resultado existente.
+diferencial. La transformación participa en la idempotencia de la ejecución, junto con el resto de la petición:
+`(prepareJobId, strategyId, storeSignals, equityCurve, baseConfig, params, offset, attachDelay, attachContext) → jobId`.
+Cambiar solo la transformación crea una ejecución distinta en lugar de
+remodelar un resultado existente.
 
 La curva está presente junto con las métricas de rendimiento después de que la estrategia emita
 al menos una operación. Para los valores de los indicadores y los marcadores de compra/venta
@@ -149,7 +150,7 @@ Las filas de un barrido son resultados agregados y por defecto no llevan series 
 
 | Campo | Tipo y valor por defecto | Efecto |
 |---|---|---|
-| `mode` | `auto` \| `topN` \| `topPct` \| `none`; `auto` | Elige qué ensayos completados retienen curva. `auto` delega la retención en los límites de tamaño del servidor; usa `topN` o `topPct` cuando se necesite una retención determinista. |
+| `mode` | `auto` \| `topN` \| `topPct` \| `none`; `auto` | Elige qué ensayos completados retienen curva. `topN` y `topPct` la retienen. `auto`, el valor por defecto, no retiene ninguna, exactamente igual que `none`: un barrido enviado sin `equityCurve`, o con `mode: auto`, no tiene curva en ninguna fila, y la ruta de la curva responde `404` para todos los ensayos. Para tener curvas, pide `topN` o `topPct`. |
 | `n` | entero ≥ 1 | Número de ensayos clasificados que retiene `topN`. |
 | `maxPct` | número > 0 y ≤ 100 | Porcentaje de ensayos clasificados que retiene `topPct`, redondeado al alza con un mínimo de uno. |
 | `resample`, `differential`, `outMode` | opciones compartidas | Valores por defecto usados cuando un `GET` posterior de la curva omite el parámetro de consulta correspondiente. No afectan a la retención. |
@@ -175,10 +176,10 @@ La retención (`mode`, `n`, `maxPct`) forma parte de la identidad del barrido. L
 defecto de la transformación no: dos envíos por lo demás idénticos que solo difieren en
 `resample`, `differential` o `outMode` deduplican al mismo `sweepId`.
 
-Con `topN` o `topPct`, toda ejecución completada que produjo operaciones retiene una curva.
-`equityCurve` está ausente, no es `null`, solo cuando una ejecución abortó, no produjo operaciones,
-o el barrido no pidió retención (`mode: auto` o `none`). La selección cambia cómo se entrega, no si
-la curva existe: la vista ordenada lleva un puntero, mientras que la vista de materialización
+Con `topN` o `topPct`, toda ejecución completada que produjo operaciones retiene una curva. Un barrido con `mode: auto`
+(lo que recibe cuando se omite `equityCurve`) o `none` no retiene ninguna. `equityCurve` está ausente, no es `null`, cuando
+una ejecución abortó, no produjo operaciones, o el barrido no retuvo ninguna curva (`mode: auto` o `none`). La selección cambia cómo se
+entrega, no si la curva existe: la vista ordenada lleva un puntero, mientras que la vista de materialización
 (`?order=natural`) puede llevar ese mismo puntero junto con los puntos en línea.
 
 Por ejemplo, una fila de la vista ordenada puede contener un puntero:
@@ -225,7 +226,7 @@ tamaño. Interpreta la respuesta según `meta`, no según los valores por defect
 cadena de consulta.
 
 El endpoint devuelve `404` cuando el barrido o el `runIx` son desconocidos, o cuando ese ensayo no
-tiene curva retenida. Ambos casos son deliberadamente indistinguibles para quien llama.
+tiene curva retenida, como todos los ensayos de un barrido con `mode: auto` o `none`. Ambos casos son deliberadamente indistinguibles para quien llama.
 
 Sin una curva de barrido retenida, reproduce el ensayo elegido con [`params` en un `execute`
 simple](backtest_execute#executing-a-backtest) — pasa los valores de parámetro ganadores de la
@@ -249,7 +250,7 @@ que cambia es que la curva es en vivo y lo que viaja a su lado:
   mientras haya posiciones abiertas, el valor marcado a mercado.
 - **`currency` y `gaps` vienen junto a la curva.** `currency` es la cuenta (las cuentas nunca se suman; se puede
   omitir solo cuando la ejecución tiene una única cuenta). `gaps` enumera, como milisegundos de época, los
-  momentos en que se perdieron posiciones abiertas porque la ejecución se reinició con ellas abiertas. Un hueco
+  momentos en que se perdieron posiciones abiertas porque la ejecución se reinició o se promovió con ellas abiertas. Un hueco
   no es un punto de la curva y `meta` no lo cuenta.
 - **La curva propia de un instrumento.** `?instrument=BTC/USDT` responde el PnL realizado acumulado de ese
   instrumento desde 0, con un punto en cada una de sus operaciones cerradas, con esta misma forma y las mismas

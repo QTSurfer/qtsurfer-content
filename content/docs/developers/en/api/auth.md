@@ -5,7 +5,7 @@ order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
 upstreamPath: docs/auth.md
-lastUpdated: '2026-12-01T21:33:34Z'
+lastUpdated: '2026-12-20T12:28:46Z'
 ---
 
 Every route except `POST /auth/token` and the public catalogue `GET /live/public` expects a bearer

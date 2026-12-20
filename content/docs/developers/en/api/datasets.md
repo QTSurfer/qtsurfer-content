@@ -5,7 +5,7 @@ order: 5.6
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
 upstreamPath: docs/datasets.md
-lastUpdated: '2026-11-28T18:31:38Z'
+lastUpdated: '2026-12-20T12:28:46Z'
 ---
 
 Backtest against a CSV, parquet, or lastra file you upload instead of a managed exchange: create a dataset,

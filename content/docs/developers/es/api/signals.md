@@ -5,7 +5,7 @@ order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/signals.md
-lastUpdated: '2026-12-14T15:46:34Z'
+lastUpdated: '2026-12-20T12:28:46Z'
 ---
 
 Un **canal de señales** lleva **avisos** de un proveedor a ejecuciones en vivo. Un proveedor es cualquier usuario, normalmente un

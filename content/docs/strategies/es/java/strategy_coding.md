@@ -3,7 +3,7 @@ title: Programar estrategias en Java
 description: Emite señales de operación e información, configura órdenes y adjunta metadatos de gráfico.
 order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/strategy_coding.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -50,22 +50,36 @@ adjuntos.
 
 El [ejemplo del README](https://github.com/QTSurfer/qtsurfer-api/blob/848593e88be3b80078c6f98d7cb582f22fd87853/README.md#strategy-example) emite deliberadamente ambas. Publica una
 señal de información en cada actualización de ventana para poder inspeccionar la serie de
-indicadores, pero solo emite una compra o venta cuando cruzan las medias móviles:
+indicadores, pero solo emite una compra o venta cuando cruzan las medias móviles. `createInfoSignal()` y los helpers `emit` pertenecen
+al listener de ventana, así que esto es el `onChange` de un listener que extiende `AbstractWindowListener` (consulta [Helpers de señal](#signal-helpers)):
 
 ```java
+import com.wualabs.qtsurfer.engine.core.state.StateStore;
 import com.wualabs.qtsurfer.engine.strategy.event.signal.InfoStrategySignal;
 
-InfoStrategySignal signal = createInfoSignal();
-signal.set("fast", fast);
-signal.set("slow", slow);
+@Override
+public void onChange(StateStore store, double prev, double actual) {
+    double price = indicators.getValue("price");
+    double fast = indicators.getValue("fast");
+    double slow = indicators.getValue("slow");
 
-if (isBullish && !wasBullish) {
-    emitBuy(price);
-} else if (!isBullish && wasBullish) {
-    emitSell(price);
+    InfoStrategySignal signal = createInfoSignal();
+    signal.set("fast", fast);
+    signal.set("slow", slow);
+
+    boolean wasBullish = store.is("bullish");
+    boolean isBullish = fast > slow;
+
+    if (isBullish && !wasBullish) {
+        store.set("bullish");
+        emitBuy(price);
+    } else if (!isBullish && wasBullish) {
+        store.unset("bullish");
+        emitSell(price);
+    }
+
+    emitSignal(signal);
 }
-
-emitSignal(signal);
 ```
 
 ## Helpers de señal
@@ -195,6 +209,8 @@ lista:
 ```java
 import com.wualabs.qtsurfer.engine.strategy.event.signal.InfoStrategySignal;
 
+// en el onChange de un listener que extiende AbstractWindowListener,
+// con price, fast y slow leídos de los indicadores
 InfoStrategySignal signal = createInfoSignal();
 signal.set("price", price);
 signal.set("fast", fast);
@@ -541,11 +557,20 @@ y vuelva a adjuntar ([Adjuntar y quitar una fuente](/docs/developers/api/live#at
 recibe aviso de cada cosa mediante dos métodos de `Strategy`, vacíos a menos que los sobrescribas:
 
 ```java
+import com.wualabs.qtsurfer.engine.core.KlineInterval;
+import com.wualabs.qtsurfer.engine.strategy.AbstractKlineStrategy;
 import com.wualabs.qtsurfer.engine.strategy.StrategyContext;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Watcher extends AbstractKlineStrategy {
 
     private final Set<String> watching = new HashSet<>();
+
+    @Override
+    public KlineInterval getInterval() {
+        return KlineInterval.s1;
+    }
 
     @Override
     public void onAttach(StrategyContext context) {
@@ -567,8 +592,8 @@ public class Watcher extends AbstractKlineStrategy {
 sin segmentos); `getVenueType()` (el enum `VenueType`: `CEX`, `DEX`) y `getType()` (el enum `MarketDataSource`: `Ticker`,
 `KLine`, `FundingRate`), con `getVenueTypeName()` (`"cex"` o `"dex"`) y `getTypeName()` (`"ticker"`, `"kline"` o `"funding"`)
 como los mismos valores en texto; `getInstrumentCount()`, `getInstrument(int)` (el símbolo), `hasInstrument(String)` e
-`instrumentList()`; `isWarmingUp()`; `getData(String)` (el texto que llevaba bajo esa clave el aviso que hizo el adjuntado,
-`""` cuando no llevaba ninguno), `hasData(String)`, `getDataCount()` y `getDataKey(int)` (las claves, en orden alfabético), todos
+`instrumentList()`; `isWarmingUp()`; `getData(String)` (el texto que llevaba bajo esa clave exacta, mayúsculas incluidas, el aviso que hizo el adjuntado,
+`""` cuando no llevaba ninguno), `hasData(String)`, `getDataCount()` y `getDataKey(int)` (las claves, en orden ascendente de sus caracteres, las mayúsculas antes que las minúsculas), todos
 vacíos en un adjuntado que no viene de un aviso (consulta [Qué lee la estrategia de un
 aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)); en un backtest o un barrido responden desde el
 `attachContext` de la petición, y están vacíos sin él (consulta [Datos del aviso en un backtest o un barrido](#notice-data-in-a-backtest-or-a-sweep));

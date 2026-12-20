@@ -3,7 +3,7 @@ title: Canales de señales
 description: Un proveedor vende los avisos de un canal como ofertas y códigos de un solo uso; las ejecuciones en vivo de una suscripción reciben el instrumento adjuntado, al instante o tras un retraso.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -170,7 +170,7 @@ POST /signals/channels/{channelId}/notices
 | `source` | Obligatorio. El instrumento: una fuente como la toma un arranque (consulta [Fuentes](live#sources)), sin `type` y con los instrumentos nombrados uno a uno. Para una fuente `cex`, de 1 a 10 pares, sin `*`. Para una fuente `dex`, exactamente una pool. |
 | `ref` | Opcional, hasta 64 caracteres. Nombra la alerta, no el instrumento: el instrumento ya está en `source`. El mismo `ref` al mismo canal devuelve el aviso que hizo mientras ese aviso no ha caducado (antes de su `expiresAtMs`), así que una petición reintentada o una alerta repetida es segura, y esa repetición no cuenta contra la tasa del canal. Cuando el aviso ha caducado, el mismo `ref` hace un aviso nuevo, que cuenta contra la tasa como cualquier otro: una alerta sobre el mismo instrumento un rato después se entrega. |
 | `expiresIn` | Opcional, de `1` a `3600` segundos, `300` por defecto. Una entrega no hecha para entonces queda `EXPIRED`. Una suscripción cuyo retraso es mayor que esto nunca recibe el aviso. |
-| `data` | Opcional. Texto para que lo lean los compradores junto al aviso: hasta 32 entradas. Las claves van en minúsculas (letras, dígitos, `_`, partes separadas por `.`), de hasta 64 caracteres. Los valores tienen de 1 a 256 caracteres, sin caracteres de control. La estrategia de una ejecución a la que alimenta el aviso los lee en `onAttach`: consulta [Qué lee la estrategia de un aviso](#what-the-strategy-reads-from-a-notice). |
+| `data` | Opcional. Texto para que lo lean los compradores junto al aviso: hasta 32 entradas. Las claves empiezan por una letra y son letras en mayúscula o minúscula, dígitos y `_`, en partes separadas por `.`, de hasta 64 caracteres; una clave se conserva tal como se envió, y dos claves que solo se distinguen por las mayúsculas (`delaySec` y `delaysec`) son `400`. Las reglas son las mismas que las del `attachContext` de un backtest. Los valores tienen de 1 a 256 caracteres, sin caracteres de control. La estrategia de una ejecución a la que alimenta el aviso los lee en `onAttach`: consulta [Qué lee la estrategia de un aviso](#what-the-strategy-reads-from-a-notice). |
 
 `deliveries` es a cuántas ejecuciones va el aviso: las alimentadas, cuando se publica, por una suscripción activa y sin caducar.
 Lo que hizo cada entrega le toca leerlo al comprador; `GET /signals/channels/{channelId}/notices` te muestra los recuentos por
@@ -202,7 +202,8 @@ Un aviso llega a una ejecución como una fuente adjuntada a ella, y a la estrate
 El adjuntado lleva el `data` del aviso, así que una estrategia puede decidir con sus propios umbrales sobre lo que dijo el
 proveedor. En QTScript, `$context.getData("signal.score")` es el valor de esa clave como texto, y `""` cuando el aviso no la
 llevaba; `$context.hasData(key)`, `$context.getDataCount()` y `$context.getDataKey(i)` dicen qué se envió. Una estrategia Java
-lee los mismos cuatro del `StrategyContext` que recibe.
+lee los mismos cuatro del `StrategyContext` que recibe. Una clave se encuentra por su texto exacto, mayúsculas incluidas, así que
+acuerda con los compradores del canal una sola grafía por campo (por ejemplo `delaySec`) y respétala.
 
 - **Los valores son texto, tal como se enviaron.** Qué es un número, y qué tiene que alcanzar una puntuación, lo decide la
   estrategia; un proveedor puede enviar cualquier cosa dentro de los límites de arriba, así que una estrategia interpreta con

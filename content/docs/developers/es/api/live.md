@@ -3,7 +3,7 @@ title: Ejecución en vivo
 description: Ejecuta una estrategia de forma continua contra un flujo de mercado en vivo — recibe sus señales y actualiza parámetros por WebSocket.
 order: 5.45
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9b59ae3d5968449d42ea71a5522701c726862a4a
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/live.md
 lastUpdated: '2026-12-14T15:46:34Z'
 ---
@@ -19,18 +19,52 @@ medida que ocurren, y cambia sus parámetros sin reiniciarla.
 | `GET` | `/live` | Listar tus propias ejecuciones |
 | `GET` | `/live/{runId}` | Leer una de tus ejecuciones por su id |
 | `GET` | `/live/public` | Explorar ejecuciones que otros usuarios han hecho públicas |
-| `PATCH` | `/live/{runId}` | Cambiar visibilidad, nombre o descripción |
+| `GET` | `/live/paper/summary` | Los totales de tus ejecuciones con paper trading, consulta [Paper trading](live_paper) |
+| `GET` | `/live/paper/accounts` | Las cuentas de tus ejecuciones con paper trading |
+| `GET` | `/live/paper/equity` | Las curvas de equity de tus ejecuciones con paper trading |
+| `PATCH` | `/live/{runId}` | Cambiar visibilidad, nombre o descripción, consulta [Cambiar la visibilidad, el nombre o la descripción de una ejecución](#changing-a-runs-visibility-name-or-description) |
 | `PUT` | `/live/{runId}/params` | Cambiar parámetros mientras sigue en vivo |
 | `POST` | `/live/{runId}/commands` | Indicarle un comando mientras sigue en vivo |
 | `POST` | `/live/{runId}/attachments` | Adjuntarle una fuente de datos de mercado |
 | `DELETE` | `/live/{runId}/attachments/{attachmentId}` | Quitarle una fuente |
+| `GET` | `/live/{runId}/attachments/{attachmentId}/signals` | Leer la grabación de las señales de un adjuntado, consulta [Grabar las señales de un adjuntado](#recording-the-signals-of-an-attachment) |
+| `DELETE` | `/live/{runId}/attachments/{attachmentId}/signals` | Borrar esa grabación |
+| `POST` | `/live/{runId}/stream` | Rotar la [URL de flujo](#a-plain-websocket-stream-of-a-run) de la ejecución |
+| `DELETE` | `/live/{runId}/stream` | Revocar la URL de flujo de la ejecución |
 | `GET` | `/live/{runId}/signals` | Leer las señales que ya ha producido |
 | `GET` | `/live/{runId}/deliveries` | Lo que recibió de los canales de señales que la alimentan |
 | `GET` | `/live/{runId}/trades` | Las operaciones que cerró su paper trading |
 | `GET` | `/live/{runId}/instruments` | Cada instrumento que lee o ha leído, con lo que se sabe de cada uno |
 | `GET` | `/live/{runId}/paper` | Leer su paper trading — consulta [Paper trading](live_paper) |
 | `GET` | `/live/{runId}/paper/equity` | Leer la curva de equity de una cuenta de paper trading, con la forma de cualquier [curva de equity](equity_curves) — consulta [Paper trading](live_paper) |
+| `GET` | `/live/{runId}/paper/summary` | Los totales de una ejecución con paper trading, por moneda |
+| `GET` | `/live/{runId}/paper/instruments` | Los instrumentos de una ejecución con paper trading, uno por uno |
+| `GET` | `/live/{runId}/paper/pnl` | El PnL de una ejecución con paper trading por intervalos |
 | `POST` | `/live/token` | Generar un token de conexión WebSocket |
+
+## La petición de arranque
+
+`POST /strategy/{strategyId}/live` toma un cuerpo JSON, y todos sus campos son opcionales: `{}` arranca una ejecución privada que espera
+una fuente y no tiene paper trading, en el sandbox salvo que la estrategia ya haya pasado por él (consulta [Volver a arrancar no repite la prueba](#starting-again-does-not-repeat-the-trial)). Responde `201` con el estado de la ejecución, el objeto
+que da `GET /strategy/{strategyId}/live`, y `streamUrl` cuando pediste un flujo.
+
+| Campo | Tipo | Por defecto | Efecto |
+|---|---|---|---|
+| `sources` | array, como máximo una fuente | ninguna | La fuente con la que arranca la ejecución: `venueType`, `exchange`, `segment`, `type` (`ticker` o `kline`) e `instruments`, consulta [Fuentes](#sources). Omitida, o `[]`, la ejecución espera con `state: WAITING` hasta que [adjuntes](#attaching-and-detaching-a-source) una. Más de una fuente es `400` |
+| `params` | object | los valores por defecto que declara la estrategia | Los valores de los parámetros con los que arranca la ejecución. Después solo cambian con [`PUT /live/{runId}/params`](#runtime-parameters) |
+| `visibility` | `private` \| `public` | `private` | `public` incluye la ejecución en `GET /live/public` y abre su canal a cualquiera, desde la etapa `live`, consulta [Visibilidad](#visibility) |
+| `relay` | boolean | `false` | Empuja las señales de la ejecución por su canal WebSocket desde la primera, también en el sandbox, donde solo tú puedes suscribirte. Nunca decide quién puede leerlas |
+| `stream` | boolean | `false` | Pide una [URL de flujo](#a-plain-websocket-stream-of-a-run), que se devuelve como `streamUrl`. Solo al arrancar, y activa `relay`. Un plan que no puede difundir recibe `402` |
+| `sandbox` | boolean | `false` | `true` arranca en la etapa `sandbox` una estrategia que ya ha pasado por ella, consulta [Volver a arrancar no repite la prueba](#starting-again-does-not-repeat-the-trial). Con cualquier otra estrategia no cambia nada |
+| `storeSignals` | boolean | `false` | Graba las señales de cada fuente que adjuntes, consulta [Grabar las señales de un adjuntado](#recording-the-signals-of-an-attachment). Solo en una ejecución arrancada sin fuente: con una entrada en `sources` es `400`. Solo al arrancar |
+| `warmFrom` | entero, de `0` a `3600` | la elección de la plataforma | Segundos del flujo que se reproducen antes del arranque, consulta [Calentar la ejecución](#warming-up-warmfrom). Solo al arrancar |
+| `sandboxMinutes` | entero, de `5` a `1440` | la prueba más corta de tu plan | El tiempo mínimo que dura la prueba, consulta [Cuánto dura el sandbox](#how-long-the-sandbox-lasts-sandboxminutes); menos de lo que da tu plan es `429`. Solo al arrancar |
+| `name`, `description` | string | ninguno | Etiquetas de la ejecución, que se devuelven con ella y se muestran en `GET /live`. `PATCH /live/{runId}` las cambia después |
+| `paper` | object | ninguno | Ejecuta los hints de la ejecución en simulación, consulta [Paper trading](live_paper#starting-a-run-with-paper-trading). Sin él la ejecución no tiene paper trading |
+
+Un campo de tipo incorrecto, o un valor fuera de su rango, es `400`. Otras respuestas: `402` el plan no incluye lo que pide la
+petición, `404` no existe esa estrategia tuya, `409` ya hay una ejecución activa de esta estrategia, y `429` un límite de tu plan o la
+plataforma en su capacidad máxima.
 
 ## Ciclo de vida: sandbox, luego en vivo
 
@@ -82,7 +116,8 @@ campo no cambia nada: siempre arranca en el sandbox.
 Lo que puedes observar mientras espera, en `GET`/`PATCH` `.../live`:
 
 - `stage` es `SANDBOX` hasta la promoción y `LIVE` después (`LIVE` desde el principio en una
-  estrategia que ya ha pasado por la prueba, consulta más arriba).
+  estrategia que ya ha pasado por la prueba, consulta más arriba). El `stage` de una ejecución va en mayúsculas; el `stage`
+  de una [señal](#signal-shape) nombra las mismas dos etapas en minúsculas, `sandbox` y `live`.
 - `state` es la salud de la ejecución ahora mismo (consulta [Estado de una ejecución](#state-of-a-run)).
 - `gate` está **ausente durante toda la prueba** y aparece cuando termina, con el veredicto. Un
   `gate` ausente significa por tanto "la prueba no ha terminado", nunca "nadie está evaluando la
@@ -768,6 +803,26 @@ sirve las señales de una ejecución hayas pedido `relay` o no.
 Volver a `private` también desconecta a cualquiera que esté suscrito en ese momento a ese canal —
 en el mejor esfuerzo, y no deshace el cambio de visibilidad si la desconexión en sí falla.
 
+### Cambiar la visibilidad, el nombre o la descripción de una ejecución
+
+`PATCH /live/{runId}` cambia cualquiera de los tres en una ejecución tuya, en cualquier etapa. Envía solo lo que cambia:
+
+| Campo | Tipo | Efecto |
+|---|---|---|
+| `visibility` | `private` \| `public` | como arriba. Omitido, se queda como estaba; cualquier otro valor es `400` |
+| `name`, `description` | string | las etiquetas de la ejecución. Omitida, cada una se queda como estaba; no hay forma de borrar una |
+
+```
+PATCH /v1/live/6TzAPiPpsOWwBLdLBZCxwH
+{"visibility": "public", "name": "EMA cross, BTC"}
+
+200
+{"runId": "6TzAPiPpsOWwBLdLBZCxwH", "name": "EMA cross, BTC", "visibility": "public", "stage": "SANDBOX", "state": "RUNNING",
+ "sources": [{"venueType": "cex", "exchange": "binance", "segment": "spot", "type": "ticker", "instruments": ["BTC/USDT"]}]}
+```
+
+Una ejecución que no es tuya, o que no existe, responde `404`.
+
 ## Parámetros en tiempo de ejecución
 
 `params` en `POST /strategy/{strategyId}/live` solo fija los valores con los que **arranca** una
@@ -844,7 +899,7 @@ las señales de una ejecución a medida que ocurren, o para enviar una actualiza
 por la misma conexión en lugar de una llamada REST aparte, abre una conexión WebSocket.
 
 La conexión habla el protocolo cliente de [Centrifugo](https://centrifugal.dev) v6 (JSON). Su
-contrato legible por máquina es [`asyncapi.yaml`](../asyncapi.yaml), junto al spec OpenAPI: la URL,
+contrato legible por máquina es [`asyncapi.yaml`](https://github.com/QTSurfer/qtsurfer-api/blob/main/asyncapi.yaml), junto al spec OpenAPI: la URL,
 cada trama, los nombres de canal, la llamada `live.params` y los códigos de error, con el payload
 de la señal compartido con el esquema REST `LiveSignal`.
 
@@ -883,7 +938,8 @@ lo que se pidió.
    `ttl` y `ping` están en segundos. Un token que no se acepta cierra el socket con el código de
    cierre `3500` (`invalid token`). Desde un cliente que no es un navegador ni Node, una biblioteca WebSocket de
    Python por ejemplo, esta dirección puede rechazarse en el borde de la red con un `403`, y un `User-Agent` o un
-   `Origin` propios no lo cambian. Ese cliente lee la ejecución con una
+   `Origin` propios no lo cambian. No es el `403 error code: 1010` de las rutas REST, que un `User-Agent` propio sí arregla
+   ([Autenticación](auth#getting-a-token)): aquel afecta a las peticiones REST, este a la conexión. Ese cliente lee la ejecución con una
    [URL de flujo](#a-plain-websocket-stream-of-a-run) en su lugar.
 3. **Suscríbete al canal de señales de la ejecución**, llamado `sig:<runId>` — por ejemplo
    `sig:6TzAPiPpsOWwBLdLBZCxwH`:
@@ -1004,12 +1060,12 @@ Cada señal empujada en un canal `sig:<runId>` (el `pub.data` de la trama `push`
 | campo | significado |
 |---|---|
 | `signalId` | Id estable de esta señal exacta — deduplica con él si tu conexión se reconecta a mitad de flujo. |
-| `stage` | `sandbox` o `live`: la etapa en la que estaba la ejecución cuando produjo la señal. Solo tú recibes una señal `sandbox` por este canal; todos los admitidos en el canal reciben las `live`. |
+| `stage` | `sandbox` o `live`, en minúsculas (el `stage` de la propia ejecución es `SANDBOX` o `LIVE`: las mismas dos etapas): la etapa en la que estaba la ejecución cuando produjo la señal. Solo tú recibes una señal `sandbox` por este canal; todos los admitidos en el canal reciben las `live`. |
 | `paramsVersion` | El conjunto de parámetros vigente cuando se produjo esta señal. |
 | `type` | `hint`, `info`, `marker`, o `command` — más `paper` al leer el histórico de una ejecución `mix`, y `system` cuando una estrategia pide a la plataforma que quite una fuente (nunca se empuja por este canal, consulta [Una estrategia que deja una fuente](#a-strategy-that-leaves-a-source)); el histórico lleva `system` solo cuando `type` lo pide (consulta [Paper trading](live_paper#output-separate-or-mix); los elementos paper nunca se empujan por este canal). |
 | `kind` | `BUY`/`SELL` para un `hint`; el nombre del comando para un `command`; `DETACH` para un `system`; ausente en otro caso. |
-| `eventTsMs` | Hora de mercado en que se produjo la señal. |
-| `emittedAtMs` | Hora en que se publicó — siempre ≥ `eventTsMs`. |
+| `eventTsMs` | Hora de mercado en que se produjo la señal: el instante de los datos de mercado que leía la estrategia. Es el reloj de todo lo que la ejecución registra sobre el mercado, así que una operación de [paper](live_paper) se abre y se cierra en el `eventTsMs` de los hints `BUY` y `SELL` que la hicieron: su `openedAtMs` y su `closedAtMs` en `GET /live/{runId}/trades` son esos valores, al milisegundo. Para emparejar un hint con una operación, compara `eventTsMs`. |
+| `emittedAtMs` | El momento en que se publicó la señal, según el reloj de la plataforma, siempre ≥ `eventTsMs`. Sigue de cerca a `eventTsMs` mientras la ejecución lee el mercado según ocurre. Es posterior cuando la ejecución se estaba poniendo al día, por ejemplo tras una promoción o un reinicio, cuando vuelve a leer datos que no había procesado: las señales del tramo que recupera se publican juntas, mucho después de la hora de mercado a la que se refieren. Nunca emparejes un hint con una operación por `emittedAtMs`. |
 | `instrument` | El instrumento sobre el que trata la señal: `exchange`, `segment` y `symbol` (`BTC/USDT`). Para una ejecución `dex` también `id`, el contrato: la dirección de la pool, o el mint del token. El `symbol` es el par tal como lo nombran las velas y no identifica un token, así que actúa sobre `id`. |
 | `order` | Presente solo para un `hint`. |
 | `data` | El payload de forma libre propio de la señal: lo que la estrategia puso ahí con `signal.set(...)`. Quien pueda leer la ejecución puede leerlo, así que en una ejecución `public` es público. Una señal cuyo `data` pese más de 8 KiB (8.192 bytes de su JSON) no se empuja por este canal; [la ruta de historial](#reading-signals-a-run-already-produced) la devuelve entera. |

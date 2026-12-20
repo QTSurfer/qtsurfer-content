@@ -3,7 +3,7 @@ title: API de estrategias
 description: Compila, valida, inspecciona, recupera y elimina estrategias Java o QTScript (beta) a través de la API REST.
 order: 5.2
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/strategy.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -129,7 +129,7 @@ aquí — un nombre ausente de esta lista puede seguir siendo válido.
 | `description` | etiqueta legible, tal como se declaró |
 | `defaultValue` | el valor por defecto declarado, como cadena. **Ausente, no `null`, cuando no se declaró ninguno** |
 | `reflected` | `true` — un valor se inyecta en el campo de la estrategia; `false` — solo disponible a través del mapa de propiedades |
-| `builtIn` | `true` — una de las propiedades base que el motor da a toda estrategia (`amnt`, `name`, `enabled`, `multiEntry`, `lockPcnt`, `minPcnt`, `minGain`, `whitelist`, `blacklist`, `warmUpMs`); `false` — una que declara la estrategia. Las base son claves válidas de un barrido, así que la lista no se filtra: así es como un cliente muestra solo lo que declaró la estrategia. Una estrategia que declara una propiedad con un nombre base la sustituye (`false`). Ausente en una estrategia registrada antes de que existiera este campo: no dice nada del origen, y registrar el mismo código otra vez lo rellena |
+| `builtIn` | `true` — una de las propiedades base que el motor da a toda estrategia (`amnt`, `name`, `enabled`, `multiEntry`, `lockPcnt`, `minPcnt`, `minGain`, `whitelist`, `blacklist`, `warmUpMs`); `false` — una que declara la estrategia. Las base son claves válidas de un barrido, así que la lista no se filtra: así es como un cliente muestra solo lo que declaró la estrategia. Una estrategia que declara una propiedad con un nombre base la sustituye (`false`). `backtestEnabled` y `backtestFakeExecution` no están entre ellas, ni en esta lista en absoluto: son ajustes del job de backtest, no propiedades de una estrategia, y `execute` las rechaza en `params`. Ausente en una estrategia registrada antes de que existiera este campo: no dice nada del origen, y registrar el mismo código otra vez lo rellena |
 | `type` | `int`, `long`, `double` (cualquier número con decimales), `boolean` o `string`: lo que necesita un cliente para normalizar un valor, para el eje de un barrido. Ausente para una propiedad de cualquier otro tipo y para una estrategia registrada antes de que existiera este campo |
 | `min`, `max`, `step` | límites de rango/barrido sugeridos, si se declararon. **Solo orientativos, nunca validados** |
 
@@ -148,7 +148,8 @@ segundo desaparece.
 ## Límites de tamaño de la petición
 
 Todo endpoint que lee un cuerpo de petición lo limita, y el fuente de una estrategia es el cuerpo más
-grande que acepta la API. Un cuerpo por encima del límite se rechaza con `413` y el error JSON habitual
+grande que acepta la API. La tabla los enumera todos; una ruta que no toma cuerpo (`POST /live/token`, `POST` y `DELETE`
+`/live/{runId}/stream`, `POST /strategy/{strategyId}/validate`, las rutas de subida de conjuntos de datos) no tiene límite. Un cuerpo por encima del límite se rechaza con `413` y el error JSON habitual
 de la API, antes de leerlo o compilarlo, y el mensaje nombra el límite:
 
 ```json
@@ -158,11 +159,12 @@ de la API, antes de leerlo o compilarlo, y el mensaje nombra el límite:
 | Petición | Límite del cuerpo |
 |---|---|
 | `POST /strategy` — el fuente | 32 KiB |
-| `POST /backtest/{exchangeId}/{type}/execute`, `POST /backtest/{exchangeId}/{type}/executeSweep/{requestId}` | 8 KiB |
 | `POST /backtest/user/{type}/executeSweepGroup` | 16 KiB |
-| `POST /strategy/{strategyId}/live` | 8 KiB |
-| `POST /backtest/{exchangeId}/{type}/prepare`, `PATCH /live/{runId}`, `PUT /live/{runId}/params` | 4 KiB |
-| `POST /datasets`, `POST /datasets/imports` | 1 KiB |
+| `POST /backtest/{exchangeId}/{type}/execute`, `POST /backtest/{exchangeId}/{type}/executeSweep/{requestId}`, `POST /strategy/{strategyId}/live`, `POST /datasets/imports`, `POST /signals/channels/{channelId}/notices`, `POST /signals/hook/{hookKey}` | 8 KiB |
+| `POST /backtest/{exchangeId}/{type}/prepare`, `PATCH /live/{runId}`, `PUT /live/{runId}/params`, `POST /live/{runId}/attachments`, `POST /collections`, `PATCH /collections/{collectionId}` | 4 KiB |
+| `POST /live/{runId}/commands`, `POST /signals/channels`, `PATCH /signals/channels/{channelId}` | 2 KiB |
+| `POST /datasets`, `PATCH /datasets/{datasetId}`, `POST /signals/channels/{channelId}/offers`, `POST /signals/subscriptions/{subscriptionId}/runs` | 1 KiB |
+| `POST /signals/offers/{offerId}/codes`, `POST /signals/subscriptions`, `POST /signals/subscriptions/{subscriptionId}/renew` | 512 bytes |
 
 Los datos de un conjunto de datos no viajan en un cuerpo de petición: van a una URL prefirmada,
 consulta [Conjuntos de datos](datasets). Los límites son los mismos para todos (no son un límite del

@@ -3,7 +3,7 @@ title: Conjuntos de datos
 description: Sube datos históricos de ticker y úsalos en el flujo estándar de backtesting.
 order: 5.6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/datasets.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -239,7 +239,7 @@ puede caducar por sí mismo (ver el caso `404` más abajo).
 | `status` | `uploading` (fichero subido con `PUT`, aún no finalizado) → `ingesting` (finalize llamado, el fichero se analiza y se valida) → `ready` (`version` lleva el resultado) \| `failed` (por ejemplo, contrato CSV incorrecto, una [marca de tiempo](#the-timestamp-column) que no está en ninguna de las formas aceptadas, unidades de marca de tiempo mezcladas, un `.zip` sin fichero dentro o con más de uno) |
 | `jobId` | el id del job de ingesta, mientras `status` es `ingesting` |
 | `error` | motivo legible, presente cuando `status` es `failed`. Se registra de forma duradera junto con el fallo — sigue disponible sondees cuando sondees después |
-| `version` | una [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload), presente cuando `status` es `ready` o `failed` |
+| `version` | una [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload), siempre presente cuando `status` es `ready`. En `failed` solo lleva `datasetId` e `id`, el id del intento fallido: ni `bytes`, `rows`, `cadence`, `timestampUnit`, `gaps`, `largestGapSteps` ni `dataUrl`, porque no se almacenó nada; y una respuesta `failed` puede venir sin `version`, así que lee `error` en su lugar |
 
 #### `DatasetVersion` — una subida ingerida con éxito
 
@@ -319,10 +319,12 @@ Una importación `dex` tiene dos formas de datos:
 | `cadence` | cadena | opcional, las mismas etiquetas que una preparación (de `1s` a `1q`; cualquier otro valor es `400`); una que tu plan no incluye es `402`. Para `dex`: velas a esa anchura en una red que las soporte; omitida/en blanco = la de por defecto del plan, o la cadencia nativa por operación en un plan que incluye la tasa nativa (ver abajo). Para `cex`: consulta [Importar el histórico de un exchange](#importing-an-exchanges-history) |
 | `type` | cadena | obligatorio, `"dex"` \| `"cex"` |
 | `dex.network` | cadena | obligatorio, uno de `ethereum` \| `robinhood` \| `solana`. `solana` solo tiene velas (ver abajo) |
-| `dex.id` | cadena | obligatorio solo para la importación por operación (sin `cadence`, en un plan que incluye la tasa nativa); se ignora cuando se construyen velas. qué protocolo DEX on-chain implementa `dex.contract`, por ejemplo `"uniswap"` |
-| `dex.version` | cadena | obligatorio solo para la importación por operación (sin `cadence`, en un plan que incluye la tasa nativa); se ignora cuando se construyen velas. `"v2"` \| `"v3"` |
+| `dex.id` | cadena | obligatorio para la importación por operación, que es lo que es una importación cuando no se construyen velas (sin `cadence` en un plan que incluye la tasa nativa, o con una `cadence` en una red que no tiene fuente de velas, donde se ignora): sin él la petición es `400`. Se ignora cuando se construyen velas. qué protocolo DEX on-chain implementa `dex.contract`, por ejemplo `"uniswap"` |
+| `dex.version` | cadena | obligatorio para la importación por operación, como `dex.id`: sin él la petición es `400`. Se ignora cuando se construyen velas. `"v2"` \| `"v3"` |
 | `dex.contract` | cadena | obligatorio, la dirección del contrato del pool (v3) o par (v2) |
 | `dex.factory` | cadena | opcional — omite para autodescubrirla on-chain a partir de `contract`; indícala solo si ya la conoces o el pool/par pertenece a una factory no canónica. En cualquier caso el pool/par se valida contra la factory que se use antes de buscar nada. Se ignora si una `cadence` de velas realmente se resuelve (ver abajo) |
+| `collectionId` | cadena o `null` | opcional, la [colección](#collections) en la que crear el conjunto de datos; `null`, u omitido, es la raíz. `404` si no es una tuya |
+| `meta` | objeto | opcional, una nota tuya que se guarda en el conjunto de datos: un mapa plano de texto a texto, solo en los espacios de nombres `pool.*` y `user.*`, consulta [`meta`](#meta--how-a-dataset-came-to-be) para las claves, los límites y lo que se devuelve |
 
 **La cadencia on-chain es nativa, no se remuestrea.** Una importación `dex` normal (sin `cadence`) en un plan que
 incluye la tasa nativa de una fuente mantiene la propia cadencia de eventos por operación de la fuente — cada swap en la marca de tiempo
@@ -421,7 +423,7 @@ presente pero no uno de sus valores soportados, una importación de velas cuyo `
 historia de velas que una importación puede leer, el rango excede el límite de importación de tu
 plan, la estimación aproximada de tamaño del rango excede el límite de filas de tu plan,
 `dex.network`/`dex.id` no es uno de sus valores soportados, `dex.contract`/`dex.factory` fallan la
-validación básica de forma, o (cuando se omite `cadence` en un plan que incluye la tasa nativa) falta `dex.id`/`dex.version` (si el
+validación básica de forma, un `meta` fuera de sus límites, o falta `dex.id`/`dex.version` en una importación por operación (una importación nativa: `cadence` omitida en un plan que incluye la tasa nativa, o enviada para una red que no tiene fuente de velas, donde se ignora) (si el
 pool/par realmente se resuelve, y para una `cadence` de velas si esa combinación se puede servir en
 la red pedida, se comprueba después, de forma asíncrona — ver `failed` abajo) · `402` `cadence` no es una de las de tu plan, o datos por operación que tu
 plan no incluye · `409` nombre de
@@ -499,7 +501,7 @@ subida.
 | `status` | `fetching` (leyendo de la fuente, nada alojado todavía — el único estado que solo reporta una importación) → `ingesting` (buscado, alojado, se analiza y se valida) → `ready` (`version` lleva el resultado) \| `failed` |
 | `jobId` | el id del job de búsqueda/ingesta, mientras `status` es `fetching` o `ingesting` |
 | `error` | motivo legible, presente cuando `status` es `failed` — un pool/par que no se resuelve, sin datos en el rango pedido, un rango más antiguo de lo que retiene la fuente, una `cadence` `cex` más fina que la que contiene el rango (el mensaje nombra la más fina), la búsqueda superando el límite de tiempo de tu plan, o cualquiera de los motivos del lado de ingesta que puede llevar `DatasetUploadState.error`, una vez que la búsqueda pasa el testigo a esa misma cadena. Se registra de forma duradera, igual que en la vía de subida |
-| `version` | una [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload), presente cuando `status` es `ready` o `failed` |
+| `version` | igual que en [una subida](#response--datasetuploadstate): siempre presente cuando `status` es `ready`; en `failed` solo lleva `datasetId` e `id`, y una respuesta `failed` puede venir sin `version`, así que lee `error` en su lugar |
 
 ```bash
 curl https://api.qtsurfer.net/v1/datasets/$DATASET_ID/imports/$IMPORT_ID \

@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
@@ -43,14 +43,14 @@ todos ellos, consulta [Barrer una colección de conjuntos de datos](#sweeping-a-
 | `sweep` | [`SweepSpecRequest`](#sweep--sweepspecrequest) | — | obligatorio — la propia cuadrícula |
 | `baseConfig` | [`SweepBaseConfig`](#baseconfig--sweepbaseconfig) | — | configuración de backtest compartida por todos los ensayos |
 | `walkForward` | [`WalkForwardRequest`](#walk-forward-validation) | — | activa la validación fuera de muestra en lugar de un barrido plano |
-| `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}` | selecciona las curvas de ensayo retenidas y su transformación de respuesta por defecto |
+| `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}`, que no retiene ninguna curva | selecciona las curvas de ensayo retenidas y su transformación de respuesta por defecto. Lo que conserva curvas es `topN` o `topPct`: con `auto`, igual que con `none`, ninguna fila tiene una |
 | `storeSignals` | boolean | `false` | almacena señales de cada ensayo; deja `false` para barridos normales |
 | `shards` | entero ≥ 0 | `0` | número de shards horizontales solicitado; `0` lo elige automáticamente |
 | `minTradeFloor` | entero ≥ 0 | `30` | los ensayos por debajo de este número de operaciones se marcan (`belowTradeFloor`) pero permanecen en los resultados |
 | `offset` | string | — | adjunta todos los ensayos tarde: una duración después del primer punto de datos o una fecha y hora ISO-8601, tal como la admite un [backtest](backtest_execute#attaching-late-as-live-does) |
 | `offsets` | array de string, 2–16 | — | ejecuta la cuadrícula en varios adjuntados tardíos en un solo barrido, cada valor tal como lo admite `offset`, y clasifica cada vector de parámetros por el peor de ellos. No con `offset` ni con `walkForward`; consulta [Varios desfases de adjuntado en un barrido](#several-attach-offsets-in-one-sweep) |
 | `attachDelay` | string | `0s` | una duración desde el aviso hasta el primer punto de datos; se suma a `offset`, o a cada uno de `offsets` |
-| `attachContext` | object | — | texto que la estrategia de cada ejecución lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves en minúsculas como `risk.score` (de hasta 64 caracteres), valores de tipo cadena de 1 a 256 caracteres. Un solo mapa para todo el barrido, con todos sus desfases y pliegues. `{}` o `null` equivale a omitirlo. Consulta [Datos del aviso en un barrido](#notice-data-in-a-sweep) |
+| `attachContext` | object | — | texto que la estrategia de cada ejecución lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves como `risk.score` o `delaySec` (de hasta 64 caracteres, con las mayúsculas tal como se envían), valores de tipo cadena de 1 a 256 caracteres. Un solo mapa para todo el barrido, con todos sus desfases y pliegues. `{}` o `null` equivale a omitirlo. Consulta [Datos del aviso en un barrido](#notice-data-in-a-sweep) |
 
 #### `sweep` — `SweepSpecRequest`
 
@@ -102,7 +102,7 @@ Se aplica de forma idéntica a todos los ensayos del barrido.
 | `feeRate` | número ≥ 0 | `0.001` | |
 | `buyFeeRate` / `sellFeeRate` | número ≥ 0 | — | sobrescribe `feeRate` por lado |
 | `feeLeg` | `RECEIVED` \| `QUOTE` \| `BASE` | `RECEIVED` | |
-| `percentAmountToLock` | número, 0 &lt; n ≤ 100 | — | |
+| `percentAmountToLock` | número, 0 &lt; n ≤ 100 | — | parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje. Omitido, una entrada bloquea todo lo que está libre. El [bloque `paper`](live_paper#starting-a-run-with-paper-trading) de una ejecución en vivo tiene un valor por defecto propio |
 | `emulator` | objeto `{kind, params}` | — | cómo se ejecutan las órdenes, consulta [Emulador de ejecución](#execution-emulator) |
 
 #### Emulador de ejecución
@@ -118,8 +118,8 @@ lo acepta en su bloque [`paper`](live_paper#execution-emulator).
 | `amm` | pools de DEX | contra la pool: cuanto mayor la orden, peor su precio; las comisiones de la pool, en el activo de cotización |
 | `auto` | cuando conoces el mercado, no los detalles | `{venue: "cex"}` es `classic`; `{venue: "dex", protocol: "pumpCurve" \| "pumpSwap"}` es `amm` |
 
-Con `amm`, o `auto` en un DEX, deja fuera `feeRate`, `buyFeeRate`, `sellFeeRate` y `feeLeg`: las comisiones las fija la pool. Una
-tasa distinta de la predeterminada, o `feeLeg: BASE`, es `400`; los valores predeterminados se aceptan y no tienen efecto.
+Con `amm`, o `auto` en un DEX, deja fuera `feeRate`, `buyFeeRate`, `sellFeeRate` y `feeLeg`: las comisiones las fija la pool. `feeRate` en su valor por defecto y
+`feeLeg` como `RECEIVED` o `QUOTE` se aceptan y no tienen efecto; cualquier `buyFeeRate` o `sellFeeRate`, cualquier otro `feeRate` y `feeLeg: BASE` son `400`.
 `initialFunding` va en el activo de cotización y aquí importa, porque el tamaño de una orden mueve su precio.
 
 ```json
@@ -323,7 +323,7 @@ curl "https://api.qtsurfer.net/v1/backtest/binance/ticker/executeSweep/$PREPARE_
       "runIx": 12, "rank": 1,
       "params": {"rsiPeriod": 16, "useTrendFilter": true},
       "sharpe": 1.84, "plateauScore": 1.61, "neighbourCount": 6,
-      "sortino": 2.10, "pnl": 812.40, "pnlPct": 8.12, "cagr": 0.31,
+      "sortino": 2.10, "pnl": 8.12, "pnlPct": 8.12, "cagr": 0.31,
       "maxDdPct": 6.4, "trades": 118, "winRate": 0.576,
       "belowTradeFloor": false, "aborted": false, "runtimeMs": 842
     }
@@ -461,17 +461,17 @@ Otras dos vistas:
       "offset": "14m", "attachedAt": 1765967042000,
       "params": {"rsiPeriod": 16, "useTrendFilter": true},
       "sharpe": 0.92, "plateauScore": 0.74, "neighbourCount": 6,
-      "sortino": 1.18, "pnl": 301.20, "pnlPct": 3.01, "cagr": 0.11,
+      "sortino": 1.18, "pnl": 3.01, "pnlPct": 3.01, "cagr": 0.11,
       "maxDdPct": 9.8, "trades": 64, "winRate": 0.531,
       "belowTradeFloor": false, "aborted": false, "runtimeMs": 790,
       "byOffset": [
-        {"offset": "6m",  "attachedAt": 1765966562000, "runIx": 12,  "sharpe": 1.84, "sortino": 2.10, "pnl": 812.40,
+        {"offset": "6m",  "attachedAt": 1765966562000, "runIx": 12,  "sharpe": 1.84, "sortino": 2.10, "pnl": 8.12,
          "pnlPct": 8.12, "cagr": 0.31, "maxDdPct": 6.4, "trades": 118, "winRate": 0.576,
          "belowTradeFloor": false, "aborted": false},
-        {"offset": "10m", "attachedAt": 1765966802000, "runIx": 56,  "sharpe": 1.31, "sortino": 1.62, "pnl": 544.70,
+        {"offset": "10m", "attachedAt": 1765966802000, "runIx": 56,  "sharpe": 1.31, "sortino": 1.62, "pnl": 5.45,
          "pnlPct": 5.45, "cagr": 0.19, "maxDdPct": 7.9, "trades": 91, "winRate": 0.549,
          "belowTradeFloor": false, "aborted": false},
-        {"offset": "14m", "attachedAt": 1765967042000, "runIx": 100, "sharpe": 0.92, "sortino": 1.18, "pnl": 301.20,
+        {"offset": "14m", "attachedAt": 1765967042000, "runIx": 100, "sharpe": 0.92, "sortino": 1.18, "pnl": 3.01,
          "pnlPct": 3.01, "cagr": 0.11, "maxDdPct": 9.8, "trades": 64, "winRate": 0.531,
          "belowTradeFloor": false, "aborted": false}
       ]
@@ -520,8 +520,9 @@ curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$PRE
 }
 ```
 
-- **Los límites son los del `data` de un aviso.** Hasta 32 entradas; cada clave en minúsculas, que empieza por una letra y se compone
-  de letras, dígitos y `_`, con las partes separadas por `.` (`risk.score`), de hasta 64 caracteres; cada valor, una cadena de 1 a 256
+- **Los límites son los del `data` de un aviso.** Hasta 32 entradas; cada clave empieza por una letra y se compone
+  de letras en mayúscula o minúscula, dígitos y `_`, con las partes separadas por `.` (`risk.score`, `delaySec`), de hasta 64 caracteres, y se conserva
+  tal como se envió (dos claves que solo se distinguen por las mayúsculas, como `delaySec` y `delaysec`, son `400`); cada valor, una cadena de 1 a 256
   caracteres sin caracteres de control. Un número se envía como texto (`"72"`), y un valor que no es una cadena es `400`. También lo
   es un mapa que se salga de cualquier otro límite: el mensaje dice qué falla y no se crea nada.
 - **Un solo mapa para todo el barrido.** Todos los vectores de parámetros leen los mismos datos. Con
@@ -551,7 +552,7 @@ todas las vistas del resultado de un barrido (la lista clasificada, `?offset=`, 
 | `apiVersion` | la versión de la API que aceptó la petición |
 | `contractVersion` | la versión de este contrato que implementaba la API cuando aceptó la petición |
 | `emulator` | el [emulador de ejecución](#execution-emulator) con el que operó la ejecución. Siempre presente: `{"kind": "classic"}` cuando la petición no nombró ninguno, que es la ejecución por defecto. En un barrido puede ser el emulador tal como lo nombró la petición hasta que ha terminado la primera ejecución, y desde entonces es el que resolvió el motor, con todos los valores por defecto rellenados |
-| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding`, `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE`. En un barrido, un campo que fija para cada ejecución un parámetro del plan del barrido (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) se omite: las ejecuciones difieren en él |
+| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE`. En un barrido, un campo que fija para cada ejecución un parámetro del plan del barrido (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) se omite: las ejecuciones difieren en él |
 | `firstDataAt` | el instante del primer punto de datos que recibió la estrategia, en milisegundos epoch como `attachedAt`. Solo en el resultado de un [backtest](backtest_execute#run-info); un barrido y un grupo no lo llevan |
 | `configHash` | una huella de la configuración: `sha256:` y 64 dígitos hexadecimales en minúsculas |
 
@@ -594,9 +595,10 @@ optimiza la cuadrícula completa sobre su propia ventana y se puntúa **solo** e
 inmediatamente posterior — datos sobre los que no se eligió a su ganador. Omite el bloque y nada
 del barrido cambia, incluida la forma de la respuesta.
 
-El coste es la razón de que sea opcional: `folds × totalRuns` backtests, así que 4 pliegues sobre
-una cuadrícula de 500 puntos son 2004 ejecuciones donde el barrido plano son 500. Una petición que
-exceda el presupuesto de barridos del servidor es un `400`.
+El coste es la razón de que sea opcional: `folds × (tamaño de la cuadrícula + 1)` backtests, porque cada pliegue
+ejecuta toda la cuadrícula sobre su propia ventana y luego una ejecución más, su ganador sobre la ventana siguiente. Así, 4 pliegues sobre
+una cuadrícula de 500 puntos son 4 × 501 = 2004 ejecuciones donde el barrido plano son 500. Una petición en la que `folds × tamaño de la cuadrícula`
+supera el techo de la plataforma para las ejecuciones de un barrido es un `400`.
 
 ### `WalkForwardRequest`
 
@@ -795,7 +797,7 @@ consulta [Autenticación y alcances](auth#the-scope-each-operation-requires).
 | `strategyId` | string | — | obligatorio |
 | `sweep` | [`SweepSpecRequest`](#sweep--sweepspecrequest) | — | obligatorio — la cuadrícula, la misma para todos los conjuntos de datos, con una sola semilla para todos ellos |
 | `baseConfig` | [`SweepBaseConfig`](#baseconfig--sweepbaseconfig) | — | configuración de backtest compartida por todos los ensayos de todos los conjuntos de datos |
-| `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}` | qué ensayos conservan una curva, en el barrido de cada conjunto de datos. `topN` y `topPct` eligen los ensayos según la clasificación propia de cada conjunto de datos con `sweep.objective`, no según el [`rank`](#ranking) del grupo |
+| `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}`, que no retiene ninguna curva | qué ensayos conservan una curva, en el barrido de cada conjunto de datos. `topN` y `topPct` eligen los ensayos según la clasificación propia de cada conjunto de datos con `sweep.objective`, no según el [`rank`](#ranking) del grupo; con `auto`, igual que con `none`, ningún ensayo conserva una |
 | `minTradeFloor` | entero ≥ 0 | `30` | como en un barrido, en el barrido de cada conjunto de datos |
 | `shards` | entero ≥ 0 | `0` | número de shards solicitado para el barrido de cada conjunto de datos; `0` lo elige automáticamente |
 | `collectionId` | string | — | ejecuta los conjuntos de datos de esta [colección](datasets#collections) que no hayas eliminado |
@@ -1041,9 +1043,9 @@ un vector al que no llegó tiene un conjunto de datos menos.
       "datasets": 3, "entries": 3, "wins": 3, "winRate": 1,
       "totalPnlPct": 5.5, "aborted": false,
       "byDataset": [
-        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 58, "entered": true, "pnlPct": 1.9, "pnl": 190.0, "aborted": false},
-        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 41, "entered": true, "pnlPct": 1.2, "pnl": 120.0, "aborted": false},
-        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 73, "entered": true, "pnlPct": 2.4, "pnl": 240.0, "aborted": false}
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 58, "entered": true, "pnlPct": 1.9, "pnl": 1.9, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 41, "entered": true, "pnlPct": 1.2, "pnl": 1.2, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 73, "entered": true, "pnlPct": 2.4, "pnl": 2.4, "aborted": false}
       ]
     },
     {
@@ -1051,9 +1053,9 @@ un vector al que no llegó tiene un conjunto de datos menos.
       "datasets": 3, "entries": 3, "wins": 2, "winRate": 0.667, "profitRatio": 3.75,
       "totalPnlPct": 3.3, "aborted": false,
       "byDataset": [
-        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 64, "entered": true, "pnlPct": 3.0, "pnl": 300.0, "aborted": false},
-        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 37, "entered": true, "pnlPct": -1.2, "pnl": -120.0, "aborted": false},
-        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 52, "entered": true, "pnlPct": 1.5, "pnl": 150.0, "aborted": false}
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 64, "entered": true, "pnlPct": 3.0, "pnl": 3.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 37, "entered": true, "pnlPct": -1.2, "pnl": -1.2, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 52, "entered": true, "pnlPct": 1.5, "pnl": 1.5, "aborted": false}
       ]
     },
     {
@@ -1062,8 +1064,8 @@ un vector al que no llegó tiene un conjunto de datos menos.
       "totalPnlPct": 0.5, "aborted": false,
       "byDataset": [
         {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 0, "entered": false, "pnlPct": 0.0, "pnl": 0.0, "aborted": false},
-        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 33, "entered": true, "pnlPct": 0.9, "pnl": 90.0, "aborted": false},
-        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 29, "entered": true, "pnlPct": -0.4, "pnl": -40.0, "aborted": false}
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 33, "entered": true, "pnlPct": 0.9, "pnl": 0.9, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 29, "entered": true, "pnlPct": -0.4, "pnl": -0.4, "aborted": false}
       ]
     }
   ]

@@ -3,12 +3,13 @@ title: Autenticación y alcances
 description: Cambia tu clave de API por un token y consulta qué permiten los alcances de tu clave.
 order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
+upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/auth.md
 lastUpdated: '2026-12-20T12:28:46Z'
 ---
 
-Todas las rutas, salvo `POST /auth/token` y el catálogo público `GET /live/public`, esperan un JWT
+Todas las rutas, salvo `POST /auth/token`, los catálogos públicos `GET /live/public` y `GET /signals/channels/public`, y
+el webhook `POST /signals/hook/{hookKey}`, que toma como credencial la dirección secreta del canal, esperan un JWT
 bearer (`Authorization: Bearer <token>`). El JWT es de corta duración y se obtiene cambiando tu clave
 de API, emitida en la aplicación web, en `POST /auth/token`. La clave en sí solo se acepta en esa
 ruta.
@@ -33,7 +34,7 @@ curl -X POST https://api.qtsurfer.net/v1/auth/token \
 
 | Campo | Notas |
 |---|---|
-| `access_token` | envíalo como `Authorization: Bearer <token>` en cada otra llamada |
+| `access_token` | envíalo como `Authorization: Bearer <token>` en cada otra llamada. Los ejemplos de estas guías lo escriben como `$TOKEN`: `export TOKEN=<access_token>` |
 | `token_type` | siempre `Bearer` |
 | `expires_in` | segundos hasta que el token caduca. Pide uno nuevo antes, o ante un `401` |
 | `scopes` | lo que puede hacer tu clave, [más abajo](#scopes) |
@@ -44,7 +45,9 @@ Envía un `User-Agent` propio. Una petición que lleva el valor por defecto de a
 `urllib` de Python, se rechaza en el borde de la red antes de llegar a la API, con un `403` cuyo cuerpo es el texto
 plano `error code: 1010` y no el JSON con el que responde la API. No es un problema de tu clave: pon una cabecera
 `User-Agent`, basta con el nombre de tu herramienta, y vuelve a enviar la petición. `curl` y los navegadores ya
-envían una.
+envían una. El rechazo que puede encontrar en el borde de la red la
+[conexión WebSocket de una ejecución en vivo](live#receiving-signals-and-updating-parameters-live-the-websocket-connection)
+es otro distinto: un `User-Agent` propio no lo cambia.
 
 Una clave ausente, desconocida, revocada o caducada se responde con `401` y `{"error": "invalid_credentials"}`
 (`AuthTokenRejected` en la referencia de la API). La respuesta es la misma para las cuatro: no dice cuál es, así
@@ -96,12 +99,12 @@ minúsculas.
 
 | Recurso | Acciones | Cubre |
 |---|---|---|
-| `exchanges` | `read` | la lista de exchanges, sus instrumentos y pools |
+| `exchanges` | `read` | la lista de exchanges, sus instrumentos y pools, y sus [eventos de listado](exchange_listings) |
 | `market_data` | `read` | las descargas horarias de tickers y klines |
 | `strategies` | `read`, `write` | listar, inspeccionar y leer el código fuente de una estrategia; compilar, validar y borrar una |
 | `backtests` | `read`, `write`, `execute` | preparar, ejecutar, barrer y cancelar backtests; leer su estado y resultados |
 | `datasets` | `read`, `write` | listar y leer tus conjuntos de datos y colecciones; crear, subir, importar, mover y borrar conjuntos de datos; crear, renombrar y borrar colecciones |
-| `live` | `read`, `write`, `execute` | leer ejecuciones en vivo, sus señales y cuentas de paper; cambiar una ejecución; arrancar, parar y mandar comandos a una, y gestionar su flujo |
+| `live` | `read`, `write`, `execute` | leer ejecuciones en vivo, sus señales, las grabaciones de sus adjuntados y sus cuentas de paper, y acuñar un token de conexión; cambiar una ejecución y borrar una grabación; arrancar, parar y mandar comandos a una, adjuntar y quitar sus fuentes, y gestionar su flujo |
 | `signals` | `read`, `write` | leer tus canales de señales, sus avisos, ofertas y códigos, tus suscripciones y lo que recibieron; crear, cambiar y borrar un canal, publicar un aviso, crear ofertas, acuñar y revocar códigos, canjear un código, renovar o cancelar una suscripción y alimentar ejecuciones desde ella |
 
 `read` lista y obtiene. `write` crea, cambia, cancela o borra sin ejecutar nada. `execute` arranca
@@ -113,7 +116,7 @@ una ejecución: un backtest, un barrido, una ejecución en vivo.
 
 | Operación | Alcance |
 |---|---|
-| `GET /exchanges`, `GET /exchange/{exchangeId}/instruments`, `GET /exchange/{exchangeId}/{segment}/instruments` | `exchanges` : `read` |
+| `GET /exchanges`, `GET /exchange/{exchangeId}/instruments`, `GET /exchange/{exchangeId}/{segment}/instruments`, `GET /listings/{exchangeId}` | `exchanges` : `read` |
 | `GET /exchange/{exchangeId}/tickers/{base}/{quote}`, `GET /exchange/{exchangeId}/klines/{base}/{quote}` | `market_data` : `read` |
 
 **Estrategias** — [Estrategias](strategy)
@@ -142,9 +145,10 @@ una ejecución: un backtest, un barrido, una ejecución en vivo.
 
 | Operación | Alcance |
 |---|---|
-| `GET /live`, `GET /live/{runId}`, `GET /strategy/{strategyId}/live`, `GET /live/{runId}/signals`, `GET /live/{runId}/deliveries`, `GET /live/{runId}/trades`, `GET /live/{runId}/instruments`, `GET /live/{runId}/paper`, `GET /live/{runId}/paper/equity`, `POST /live/token` | `live` : `read` |
-| `PATCH /live/{runId}`, `PUT /live/{runId}/params` | `live` : `write` |
-| `POST /strategy/{strategyId}/live`, `DELETE /strategy/{strategyId}/live`, `POST /live/{runId}/commands`, `POST /live/{runId}/stream`, `DELETE /live/{runId}/stream` | `live` : `execute` |
+| `GET /live`, `GET /live/{runId}`, `GET /strategy/{strategyId}/live`, `GET /live/{runId}/signals`, `GET /live/{runId}/deliveries`, `GET /live/{runId}/trades`, `GET /live/{runId}/instruments`, `GET /live/{runId}/attachments/{attachmentId}/signals`, `POST /live/token` | `live` : `read` |
+| Paper trading: `GET /live/paper/summary`, `GET /live/paper/accounts`, `GET /live/paper/equity`, `GET /live/{runId}/paper`, `GET /live/{runId}/paper/equity`, `GET /live/{runId}/paper/summary`, `GET /live/{runId}/paper/instruments`, `GET /live/{runId}/paper/pnl` | `live` : `read` |
+| `PATCH /live/{runId}`, `PUT /live/{runId}/params`, `DELETE /live/{runId}/attachments/{attachmentId}/signals` | `live` : `write` |
+| `POST /strategy/{strategyId}/live`, `DELETE /strategy/{strategyId}/live`, `POST /live/{runId}/commands`, `POST /live/{runId}/attachments`, `DELETE /live/{runId}/attachments/{attachmentId}`, `POST /live/{runId}/stream`, `DELETE /live/{runId}/stream` | `live` : `execute` |
 
 **Canales de señales** — [Canales de señales](signals)
 

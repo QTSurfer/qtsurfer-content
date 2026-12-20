@@ -3,7 +3,7 @@ title: Datasets
 description: Upload historical ticker data and use it in the standard backtesting workflow.
 order: 5.6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ac92099f232c881003b2723558c9abe595b1ecaf
+upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
 upstreamPath: docs/datasets.md
 lastUpdated: '2026-11-28T18:31:38Z'
 ---
@@ -679,6 +679,11 @@ or `{"collectionId": null}`: a body without that field, or with any other, is `4
 dataset, as `GET /datasets/{datasetId}` does; moving a dataset to where it already is succeeds and
 changes nothing. A deleted dataset keeps its place in its collection, and a listing with
 `includeDeleted=true` shows it there.
+
+**Sweeping a collection.** A collection can be swept as a whole: [`executeSweepGroup`](backtest_sweep#sweeping-a-collection-of-datasets)
+runs one parameter grid over every dataset in it, or over the ones you name, and ranks the parameter
+vectors across all of them. The datasets are frozen when it is submitted, so what you move into or out of
+the collection afterwards does not change a group already submitted.
 
 **Errors.**
 

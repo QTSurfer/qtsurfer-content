@@ -87,6 +87,7 @@ otro cliente MCP que admita servidores stdio se configura de la misma forma.
 | Estrategias | `compile_strategy`, `list_strategies`, `get_strategy_code`, `delete_strategy` | Registrar el código fuente y leer las propiedades que declara y las capacidades del plan que requiere; inspeccionar y liberar las estrategias registradas en la cuenta. |
 | Backtests | `submit_backtest`, `get_job_status`, `get_equity_curve`, `list_jobs` | Compilar código fuente Java y ejecutarlo contra un instrumento o un conjunto de datos listo; leer métricas y una curva de equity submuestreada. |
 | Barridos | `submit_sweep`, `get_sweep_status`, `get_sweep_sensitivity`, `get_sweep_run_equity_curve`, `cancel_sweep` | Ejecutar una cuadrícula de parámetros, opcionalmente validada con walk-forward; leer la clasificación ordenada por meseta, las marginales de sensibilidad y las curvas retenidas. |
+| Grupos de barridos | `submit_sweep_group`, `get_sweep_group_status`, `cancel_sweep_group` | Ejecutar una cuadrícula de parámetros sobre varios de tus conjuntos de datos, indicados como colección o como lista, y clasificar cada vector teniendo en cuenta todos ellos; seguir el grupo y detenerlo. |
 | En vivo | `start_live`, `get_live`, `get_live_run`, `list_live`, `list_public_live`, `update_live`, `update_live_params`, `send_live_command`, `get_live_signals`, `rotate_live_stream`, `revoke_live_stream`, `stop_live` | Arrancar la ejecución en vivo de una estrategia, seguir su estado, cambiar sus metadatos y parámetros, enviarle un comando, leer sus señales retenidas, gestionar su flujo de señales y detenerla. |
 
 `submit_backtest` recibe el código fuente Java completo de la clase de estrategia como
@@ -94,6 +95,10 @@ otro cliente MCP que admita servidores stdio se configura de la misma forma.
 datos, pasa `datasetId` y omite el exchange y el instrumento. `submit_sweep` bloquea hasta que la
 plataforma ha compilado la estrategia, preparado la sesión y aceptado el barrido, lo que en una
 ventana larga tarda lo mismo que tarde la preparación.
+
+`submit_backtest` y `submit_sweep` también aceptan `attachContext`: los datos que en vivo traería un aviso, como
+un objeto plano de texto a texto, que la estrategia lee en `onAttach`. Consulta
+[Datos del aviso en un backtest](/docs/developers/api/backtest_execute#notice-data-in-a-backtest).
 
 Un barrido a través de MCP es el mismo objeto que un barrido a través de la API, lo cual importa
 porque no es un bucle de backtests: la clasificación se ordena por meseta, cada fila lleva un

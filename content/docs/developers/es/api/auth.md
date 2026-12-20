@@ -3,7 +3,7 @@ title: Autenticación y alcances
 description: Cambia tu clave de API por un token y consulta qué permiten los alcances de tu clave.
 order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: bb5ebd8b4401300ee8be60ca65044adc27965904
+upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
 upstreamPath: docs/auth.md
 lastUpdated: '2026-12-14T15:46:34Z'
 ---
@@ -127,9 +127,9 @@ una ejecución: un backtest, un barrido, una ejecución en vivo.
 
 | Operación | Alcance |
 |---|---|
-| `POST …/prepare`, `DELETE …/execute/{jobId}`, `DELETE …/executeSweep/{requestId}/{sweepId}` | `backtests` : `write` |
-| `POST …/execute`, `POST …/executeSweep/{requestId}` | `backtests` : `execute` |
-| `GET …/prepare/{jobId}`, `GET …/execute/{jobId}`, `GET …/executeSweep/…` (resultado, sensibilidad, curva de equity) | `backtests` : `read` |
+| `POST …/prepare`, `DELETE …/execute/{jobId}`, `DELETE …/executeSweep/{requestId}/{sweepId}`, `DELETE …/executeSweepGroup/{groupId}` | `backtests` : `write` |
+| `POST …/execute`, `POST …/executeSweep/{requestId}`, `POST …/executeSweepGroup` | `backtests` : `execute` |
+| `GET …/prepare/{jobId}`, `GET …/execute/{jobId}`, `GET …/executeSweep/…` (resultado, sensibilidad, curva de equity), `GET …/executeSweepGroup/{groupId}` | `backtests` : `read` |
 
 **Conjuntos de datos** — [Conjuntos de datos](datasets)
 

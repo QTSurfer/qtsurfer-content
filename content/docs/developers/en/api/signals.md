@@ -3,7 +3,7 @@ title: Signal channels
 description: A provider sells the notices of a channel as offers and single-use codes; the live runs of a subscription get the instrument attached, at once or after a delay.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 66d8c1678e796c620eef0f31a808e96b6f6150fa
+upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-02T20:55:34Z'
 ---
@@ -209,8 +209,13 @@ strategy reads the same four from the `StrategyContext` it is given.
 - **What a key means is the provider's to say.** The platform does not interpret `data`: which keys a channel sends, what
   they measure and the direction of a scale (whether a higher number is better or worse) are for the provider to document
   to its buyers, and a strategy that reads a key follows that documentation.
-- **Only an attachment made from a notice carries data.** The source a run starts with and one attached by hand
-  (`POST /live/{runId}/attachments`) have none, and a backtest has none: the accessors answer `""` and `0`.
+- **Only an attachment made from a notice carries data in a live run.** The source a run starts with and one attached
+  by hand (`POST /live/{runId}/attachments`) have none: the accessors answer `""` and `0`.
+- **A backtest or a sweep has no notice, so it reads the data from its request.** `attachContext` is a map of text with
+  the limits of a notice's `data`, and the strategy reads it in `onAttach` through the same accessors
+  ([Notice data in a backtest](backtest_execute#notice-data-in-a-backtest), [in a sweep](backtest_sweep#notice-data-in-a-sweep)).
+  A strategy that gates on `risk.score` can be run over a capture with the score a provider would have sent, and without
+  it: without `attachContext` the accessors answer `""` and `0`. The result echoes what the strategy was given.
 - **You can read what the strategy was given.** The attachment shows it as `data` in the run's `attachments`
   ([Reading the attachments](live#reading-the-attachments)), the same keys and values.
 - **`onAttach` runs when it runs for that attachment, with the data the attachment was made with.** A subscription with a

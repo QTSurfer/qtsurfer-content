@@ -85,12 +85,17 @@ MCP client that supports stdio servers is configured the same way.
 | Strategies | `compile_strategy`, `list_strategies`, `get_strategy_code`, `delete_strategy` | Register source and read the properties it declares and the plan capabilities it requires; inspect and release the strategies registered under the account. |
 | Backtests | `submit_backtest`, `get_job_status`, `get_equity_curve`, `list_jobs` | Compile Java source and run it against an instrument or a ready dataset; read metrics and a downsampled equity curve. |
 | Sweeps | `submit_sweep`, `get_sweep_status`, `get_sweep_sensitivity`, `get_sweep_run_equity_curve`, `cancel_sweep` | Run a parameter grid, optionally walk-forward validated; read the plateau-ranked leaderboard, sensitivity marginals, and retained curves. |
+| Sweep groups | `submit_sweep_group`, `get_sweep_group_status`, `cancel_sweep_group` | Run one parameter grid over several of your own datasets, named as a collection or as a list, and rank each vector across all of them; follow the group and stop it. |
 | Live | `start_live`, `get_live`, `get_live_run`, `list_live`, `list_public_live`, `update_live`, `update_live_params`, `send_live_command`, `get_live_signals`, `rotate_live_stream`, `revoke_live_stream`, `stop_live` | Start a strategy's live run, follow its state, change its metadata and parameters, send it a command, read its retained signals, manage its signal stream, and stop it. |
 
 `submit_backtest` takes the full Java source of the strategy class as `strategyCode`; compilation
 happens on the platform. For a dataset run, pass `datasetId` and omit the exchange and instrument.
 `submit_sweep` blocks until the platform has compiled the strategy, prepared the session, and
 accepted the sweep, which on a long window takes as long as the preparation does.
+
+`submit_backtest` and `submit_sweep` also take `attachContext`: the data a notice would carry live, as a
+flat object of text to text, which the strategy reads in `onAttach`. See
+[Notice data in a backtest](/docs/developers/api/backtest_execute#notice-data-in-a-backtest).
 
 A sweep through MCP is the same object as a sweep through the API, which matters because it is not
 a loop of backtests: the leaderboard is plateau-ranked, each row carries a deflated Sharpe ratio, the

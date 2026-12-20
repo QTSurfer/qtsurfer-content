@@ -3,7 +3,7 @@ title: Strategy API
 description: Compile, validate, inspect, retrieve, and delete Java or QTScript (beta) strategies through the REST API.
 order: 5.2
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 05f73d3fa7332459378d471f86b14621309e5076
+upstreamCommit: 5313e8c4c8ca26a1937bc707e144044b703d7662
 upstreamPath: docs/strategy.md
 lastUpdated: '2026-12-01T15:46:52Z'
 ---
@@ -154,6 +154,7 @@ read or compiled, and the message names the cap:
 |---|---|
 | `POST /strategy` — the source | 32 KiB |
 | `POST /backtest/{exchangeId}/{type}/execute`, `POST /backtest/{exchangeId}/{type}/executeSweep/{requestId}` | 8 KiB |
+| `POST /backtest/user/{type}/executeSweepGroup` | 16 KiB |
 | `POST /strategy/{strategyId}/live` | 8 KiB |
 | `POST /backtest/{exchangeId}/{type}/prepare`, `PATCH /live/{runId}`, `PUT /live/{runId}/params` | 4 KiB |
 | `POST /datasets`, `POST /datasets/imports` | 1 KiB |

@@ -3,7 +3,7 @@ title: Parameter sweeps
 description: Run parameter grids, rank trials, and validate results with walk-forward folds.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 52b72b30370b9bec7dee106975da35399f20854f
+upstreamCommit: 9321f8599607d932c5fe46fd298cd895291a556d
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-18T12:07:55Z'
 ---
@@ -27,6 +27,10 @@ swept yet:
 | `GET` | `.../executeSweep/{requestId}/{sweepId}/sensitivity` | Marginals and heatmaps |
 | `GET` | `.../executeSweep/{requestId}/{sweepId}/runs/{runIx}/equityCurve` | A selected trial's curve — see the [shared equity-curve guide](equity_curves#sweeps-select-retain-and-fetch-curves) |
 
+To run one grid over several of your datasets at once and rank every parameter vector across all of them, see
+[Sweeping a collection of datasets](#sweeping-a-collection-of-datasets): it has its own three routes,
+`executeSweepGroup`, and each dataset in it is an ordinary sweep of the five above.
+
 ## Submitting a sweep
 
 `POST .../executeSweep/{requestId}`
@@ -46,6 +50,7 @@ swept yet:
 | `offset` | string | — | attach every trial late: a duration after the first data point or an ISO-8601 date-time, as a [backtest](backtest_execute#attaching-late-as-live-does) takes it |
 | `offsets` | array of string, 2–16 | — | run the grid at several late attaches in one sweep, each value as `offset` takes it, and rank every parameter vector by its worst one. Not with `offset` or `walkForward`; see [Several attach offsets in one sweep](#several-attach-offsets-in-one-sweep) |
 | `attachDelay` | string | `0s` | a duration from the notice to the first data point; adds to `offset`, or to each of `offsets` |
+| `attachContext` | object | — | text the strategy of every run reads in `onAttach`, as it reads a notice's `data` live: up to 32 entries, lower-case keys such as `risk.score` (at most 64 characters), string values of 1 to 256 characters. One map for the whole sweep, every offset and fold included. `{}` or `null` is the same as leaving it out. See [Notice data in a sweep](#notice-data-in-a-sweep) |
 
 #### `sweep` — `SweepSpecRequest`
 
@@ -198,9 +203,10 @@ it stays the size of the grid, and `walkForward.totalRuns` is what the sweep cos
 
 `queued: false` means an identical sweep already existed and this call did not enqueue a
 duplicate — prepare and execute requests are idempotent, keyed on their body. The `sweepId` depends
-on the engine too: after an engine upgrade the same body is a new sweep, computed again.
+on the engine too: after an engine upgrade the same body is a new sweep, computed again. A submit that
+carried an [`attachContext`](#notice-data-in-a-sweep) echoes it, as sent, at the top level of this answer.
 
-Errors: `400` invalid spec (an `offsets` list that cannot be taken included), a `type` that can't be swept yet
+Errors: `400` invalid spec (an `offsets` list or an `attachContext` that cannot be taken included), a `type` that can't be swept yet
 (`funding`), or the expanded grid, times its offsets, exceeds the server limit · `404` `requestId`
 not found or expired · `402` the strategy uses the pro indicators and your plan does not include them, see
 [the pro indicators and your plan](/docs/strategies/qtscript#the-pro-indicators-and-your-plan) · `409` the strategy, as it was
@@ -237,6 +243,8 @@ unadjusted ordering.
 | `leaderboard` | array of [`SweepRunRow`](#leaderboard-rows--sweeprunrow) |
 | `walkForward` | present only for a walk-forward sweep — see [below](#walk-forward-validation) |
 | `emulator` | the [execution emulator](#execution-emulator) as applied, only for a sweep that asked for one |
+| `attachContext` | the [notice data](#notice-data-in-a-sweep) every run of the sweep gave its strategy, as the submit carried it. Absent when it carried none |
+| `runInfo` | what produced the results: the engine, API and contract versions, the emulator, the funding and fees and a fingerprint of the configuration, see [Run info](#run-info). In every view of the result |
 | `view`, `offsets`, `gridSize`, `attaches` | only for a sweep submitted with [`offsets`](#several-attach-offsets-in-one-sweep): `view` is `robust` or, with `?offset=`, `offset`; `offsets` are the sweep's, sorted, in one spelling each; `gridSize` is the number of parameter vectors; `attaches` has one `{offset, attachedAt, pbo, pboSplits}` per offset, in the order of `offsets`, leaving out what is not known yet |
 | `state` | the same [`JobState`](backtest_execute#response--preparejobstate) shape a single execute's result carries — not a lookalike, the same type. See below for how it relates to `status` above |
 
@@ -472,6 +480,102 @@ Two other views:
 }
 ```
 
+### Notice data in a sweep
+
+Live, a notice can carry `data`, which the strategy reads in `onAttach`
+([What the strategy reads from a notice](signals#what-the-strategy-reads-from-a-notice)). A sweep has no notice, so, as
+for a [backtest](backtest_execute#notice-data-in-a-backtest), it takes the same text from its request:
+`attachContext`, a flat map of text to text that the strategy of every run reads in `onAttach` through `getData`, `hasData`,
+`getDataCount` and `getDataKey` ([Java](/docs/strategies/java/strategy_coding#notice-data-in-a-backtest-or-a-sweep),
+[QTScript](/docs/strategies/qtscript#notice-data-in-a-backtest-or-a-sweep)). A strategy that gates on `risk.score` is swept over its
+grid at the score a provider would have sent.
+
+```bash
+curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$PREPARE_JOB_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "strategyId": "2ul144qe9tlwzu5anhwvc6",
+    "sweep": {"sampler": "grid", "objective": "sharpe",
+              "params": {"maxRisk": {"from": 40, "to": 90, "step": 10}}},
+    "attachContext": {"risk.score": "72"}
+  }'
+```
+
+```json
+{
+  "sweepId": "swp_8a4d1f6c20b97e35",
+  "requestId": "5ikYAMIO...",
+  "totalRuns": 6,
+  "gridSize": 6,
+  "shards": 1,
+  "seed": 487221,
+  "queued": true,
+  "attachContext": {"risk.score": "72"}
+}
+```
+
+- **The limits are those of a notice's `data`.** Up to 32 entries; each key lower case, starting with a letter and made of
+  letters, digits and `_`, with parts separated by `.` (`risk.score`), up to 64 characters; each value a string of 1 to 256
+  characters with no control characters. A number is sent as text (`"72"`), and a value that is not a string is `400`. So
+  is a map outside any other limit: the message says what is wrong, and nothing is created.
+- **One map for the whole sweep.** Every parameter vector reads the same data. With
+  [`offsets`](#several-attach-offsets-in-one-sweep) every offset reads the same map, and the `runIx` layout does not change.
+  With [`walkForward`](#walk-forward-validation) every fold does, in-sample runs and the out-of-sample run alike. The data
+  of a run is not a parameter and cannot be an axis: to compare two scores, submit two sweeps.
+- **`{}` and `null` are the same as leaving it out.** The strategy reads no data, the `sweepId` is the one the sweep would
+  have without the field, and nothing is echoed.
+- **It is part of the sweep.** The same grid with another `attachContext` is another sweep, and the same entries in another
+  order are the same one. A sweep without `attachContext` keeps the `sweepId` it had before the field existed.
+- **Only what you send changes.** The other fields of the context the strategy is given (`getId()`, `getExchange()`,
+  `getSegment()`, its instrument) are what a sweep gives it today. A run of the sweep reads what a
+  [backtest](backtest_execute#notice-data-in-a-backtest) of the same vector reads with the same `attachContext`, and
+  the two agree.
+- **It is echoed.** The `202` of the submit and the [result](#polling-progress-and-the-leaderboard) carry `attachContext`
+  at the top level, as the submit sent it, and have none when the submit sent none.
+- **A group does not take it yet.** [`executeSweepGroup`](#what-a-group-does-not-combine-yet) answers `400`.
+
+### Run info
+
+Every result says what produced it, in `runInfo`. It is the same block in the result of a
+[backtest](backtest_execute#run-info), in every view of a sweep's result (the ranked list, `?offset=`, walk-forward) and
+in the result of a [group](#reading-a-group). A field that does not apply is left out; none is ever `null`.
+
+| Field | Notes |
+|---|---|
+| `engineVersions` | the versions of the engine that computed the result, always a list, each version once, in ascending order of version (a pre-release before its release, each part compared as a number). More than one when the runs of a sweep, or the sweeps of a group, were computed by more than one. An empty list for a sweep that has not produced a run yet. A version the engine cannot tell is `unknown`, and comes last |
+| `apiVersion` | the version of the API that accepted the request |
+| `contractVersion` | the version of this contract that the API implemented when it accepted the request |
+| `emulator` | the [execution emulator](#execution-emulator) the run traded on. Always there: `{"kind": "classic"}` when the request named none, which is the default execution. For a sweep it can be the emulator as the request named it until the first run has finished, and is the one the engine resolved, every default filled in, from then on |
+| `economy` | the funding and fees the run used, every default filled in: `funding`, `buyFee`, `sellFee`, `feeLeg` and `percentAmountToLock` (`100` when the request set none, which locks everything that is free). The fees are the ones charged. With the `classic` emulator (which `auto` with `venue: cex` stands for) and its default `feeModel`, `fixed`, they are its own `buyFeeRate` and `sellFeeRate` when its `params` give them, and otherwise the rate the run has for that side. With a `feeModel` that has no rate per side (`makerTaker`) there is no `buyFee` or `sellFee`: the `params` of the `emulator` hold the fees. An emulator that prices a pool brings its own fees, so it has no `buyFee` or `sellFee` and its `feeLeg` is `QUOTE`. In a sweep, a field that a parameter of the plan sets for each run (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) is left out: the runs differ in it |
+| `firstDataAt` | the instant of the first data point the strategy was given, epoch milliseconds like `attachedAt`. Only in the result of a [backtest](backtest_execute#run-info); a sweep and a group do not carry it |
+| `configHash` | a fingerprint of the configuration: `sha256:` and 64 lower case hexadecimal digits |
+
+```json
+"runInfo": {
+  "engineVersions": ["x.y.z"],
+  "apiVersion": "x.y.z",
+  "contractVersion": "x.y.z",
+  "emulator": {"kind": "classic"},
+  "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 100.0},
+  "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
+}
+```
+
+- **`configHash` says whether two results were asked the same question.** It is made of the strategy, the data and its
+  range, the emulator, the funding, fees and sizing, the plan, the seed and the minimum number of trades, the
+  [`attachContext`](#notice-data-in-a-sweep), the offset or `offsets`, and the walk-forward settings. For a group, the
+  datasets it froze (the dataset, its version and its range) stand in for the one set of data. It is made of the values the
+  run used and not of the text of the request: leaving out a setting that has a default and sending that default give the
+  same value, and so do two requests that differ in the order of the keys. The versions of the engine, the API and the
+  contract are not among its inputs, so an upgrade does not change it by itself: a different value after an upgrade means
+  that a value the run used changed, such as a default the platform fills in. `engineVersions` says which engine answered.
+  It does not depend on who asked. It is not a signature, and says nothing about the result itself.
+- **A result that predates the block does not have it.** A result that is read again does not change, except the
+  `engineVersions` and `emulator` of a sweep or a group while its runs finish.
+- **A group's block is the group's.** `engineVersions` lists every version that computed a run of any of its datasets.
+  Each dataset's own sweep, read with its `sweepId`, has its own `runInfo`.
+
 ### A strategy that detaches
 
 A trial whose strategy asks to leave its source with `detach` stops reading there, as a [backtest](backtest_execute#a-strategy-can-end-its-backtest-early)
@@ -647,6 +751,385 @@ So `CANCELLED` alone does not mean the leaderboard is complete. If you store the
 every run you do not have as "not run", keep reading until `progress.pendingShards` is `0`. The wait
 is bounded by how long a single run takes, so give it a generous limit rather than waiting forever.
 A sweep that ends `PARTIAL` is already terminal when it reports it; this applies to `CANCELLED`.
+
+## Sweeping a collection of datasets
+
+A parameter vector tuned on one dataset finds what suits that dataset. To learn whether it suits a kind
+of market, run the same grid over several of your [datasets](datasets) and read each vector on all of
+them together: in how many it traded, in how many it gained, and how those gains and losses add up.
+`executeSweepGroup` does it in one submit. It runs an ordinary sweep on each dataset, with the same grid,
+the same seed and the same `baseConfig`, and answers with one leaderboard that scores every parameter
+vector across the datasets.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/backtest/user/{type}/executeSweepGroup` | Submit a group |
+| `GET` | `/backtest/user/{type}/executeSweepGroup/{groupId}` | Poll progress and the leaderboard |
+| `DELETE` | `/backtest/user/{type}/executeSweepGroup/{groupId}` | Cancel the group |
+
+`{type}` is `ticker` or `kline`, as for a backtest of a dataset: a `kline` group needs every dataset to hold
+`klines`, and a `ticker` group takes either ([which datasets run under which
+`{type}`](datasets#which-datasets-run-under-which-type)). Nothing is prepared beforehand and the path has no
+`requestId`: the submit prepares each dataset itself, at its own cadence, over the whole span of its current
+version. The scopes are those of a sweep, see [Authentication and
+scopes](auth#the-scope-each-operation-requires).
+
+### Submitting a group
+
+`POST /backtest/user/{type}/executeSweepGroup`
+
+#### Request body — `ExecuteSweepGroupRequest`
+
+| Field | Type | Default | Notes |
+|---|---|---|---|
+| `strategyId` | string | — | required |
+| `sweep` | [`SweepSpecRequest`](#sweep--sweepspecrequest) | — | required — the grid, the same for every dataset, with one seed for all of them |
+| `baseConfig` | [`SweepBaseConfig`](#baseconfig--sweepbaseconfig) | — | backtest config shared by every trial of every dataset |
+| `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}` | which trials keep a curve, in the sweep of each dataset. `topN` and `topPct` choose the trials by each dataset's own ranking under `sweep.objective`, not by the group's [`rank`](#ranking) |
+| `minTradeFloor` | integer ≥ 0 | `30` | as for a sweep, in the sweep of each dataset |
+| `shards` | integer ≥ 0 | `0` | requested shard count of the sweep of each dataset; `0` selects automatically |
+| `collectionId` | string | — | run the datasets of this [collection](datasets#collections) that you have not deleted |
+| `excludeDatasetIds` | array of string | — | datasets of the collection to leave out. Only with `collectionId` |
+| `datasetIds` | array of string, at least 2 | — | the datasets to run, one by one |
+| `offset` | string | — | attach every trial of every dataset late, as a [sweep](#a-sweep-that-attaches-late) takes it |
+| `attachDelay` | string | `0s` | a duration from the notice to the first data point; adds to `offset` |
+
+Name the datasets in **exactly one** of two ways: `collectionId`, with `excludeDatasetIds` if you want some
+left out, or `datasetIds`. Sending both, or neither, is `400`.
+
+```bash
+curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweepGroup" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "strategyId": "2ul144qe9tlwzu5anhwvc6",
+    "sweep": {"sampler": "grid", "objective": "sharpe", "seed": 487221,
+              "params": {"rsiPeriod": {"from": 7, "to": 28, "step": 1},
+                         "useTrendFilter": {"values": [true, false]}}},
+    "collectionId": "dc_3f9a1c2e7b0d4a5f",
+    "excludeDatasetIds": ["ds_c41d07ab9e5f2638"],
+    "offset": "7m"
+  }'
+```
+
+```json
+{
+  "groupId": "grp_5d1e0b7c93a24f68",
+  "queued": true,
+  "datasets": [
+    {"datasetId": "ds_3f9a1c2e7b0d4a5f", "versionId": "dsv_8e2b4f19c6a03d7e", "name": "BTC 1m",
+     "instrument": "BTC/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "5ikYAMIO...", "sweepId": "swp_95e47a7f0966ce11"},
+    {"datasetId": "ds_8e2b4f19c6a03d7e", "versionId": "dsv_1c7a90d2e48b3f56", "name": "ETH 1m",
+     "instrument": "ETH/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "9fQb2LrD...", "sweepId": "swp_3c1b7e90a4d25f68"}
+  ],
+  "gridSize": 44,
+  "totalRuns": 88,
+  "seed": 487221,
+  "offset": "7m",
+  "attachDelay": "0s"
+}
+```
+
+| Field | Notes |
+|---|---|
+| `groupId` | names the group in the routes that read and cancel it |
+| `queued` | `false` when an identical group already existed and this call created nothing |
+| `datasets` | the [frozen list](#the-frozen-list-of-datasets) |
+| `gridSize` | the parameter vectors of the grid, the same in every dataset |
+| `totalRuns` | the runs of the whole group: `gridSize` times the number of datasets |
+| `seed` | the effective seed, the same for every dataset |
+| `offset`, `attachDelay` | the attach every dataset takes, in one spelling each. Present only when the submit carried them |
+
+The `groupId` follows from what the group runs: the datasets and their versions, the strategy, the grid
+and its seed, `baseConfig`, `minTradeFloor`, the attach, and the engine. The same submit again answers with
+the same `groupId` and `queued: false` and creates nothing. Naming the same datasets through a
+`collectionId` or through `datasetIds`, or listing the exclusions in another order, is the same group; one
+dataset more or fewer is another group. A submit without a `seed` is given a new one, so it is a new group
+every time: send back the `seed` the answer carried to repeat it. After an engine upgrade the same submit is
+a new group, computed again.
+
+#### Choosing the datasets
+
+- `collectionId` selects every dataset of the collection that you have not deleted. A dataset of the
+  collection that cannot be run is not skipped: the submit is `400` and names it, and you leave it out with
+  `excludeDatasetIds`.
+- An id in `excludeDatasetIds` that is not in the collection is `400`, so that a typo is not taken for an
+  exclusion.
+- A collection that does not exist, or is not yours, is `404`, as on every route that takes one.
+- A group needs at least two datasets once the exclusions are taken out. For one dataset, submit a
+  [sweep](#submitting-a-sweep).
+- Every dataset runs over the whole span of its current version: a group has no `from` and `to`.
+
+A dataset is refused, with a `400` that names **every** dataset that is, and why, when:
+
+- it does not exist, or is not yours;
+- it is deleted;
+- it has no ready current version;
+- it holds the wrong kind of data for `{type}`: a `kline` group over a dataset that is not `klines`;
+- its span is longer than the range your plan allows on a dataset, `maxRangeDays` in
+  [`GET /account`](account). Leave it out, or run it alone over a shorter range.
+
+Nothing is created when any dataset is refused.
+
+#### The frozen list of datasets
+
+The submit resolves the selection once and freezes it: each dataset as `{datasetId, versionId, name,
+instrument, from, to}`, where `versionId` is the dataset's current version at that moment and `from` and
+`to` are that version's whole span. The list is in ascending order of `datasetId`, whatever order you named
+the datasets in and whatever order the collection lists them, and every read of the group answers with the
+same list in the same order.
+
+It is echoed so that you know what the numbers cover. A collection keeps changing after a submit: datasets
+are added, moved out, uploaded again. The group does not. It runs the versions it froze, a dataset added to
+the collection later is not in it, and the same collection submitted again is a new group if its datasets
+are not the same.
+
+Each dataset in the list carries `requestId` and `sweepId`: the prepare the dataset's own sweep runs on and
+the sweep itself, an ordinary one over the whole grid. See [Drilling down into one
+dataset](#drilling-down-into-one-dataset).
+
+#### Attaching late
+
+`offset` and `attachDelay` apply to every dataset, each as a [sweep](#a-sweep-that-attaches-late) over that
+dataset alone takes them: a duration counts from the first data point of each dataset's own data, and a
+date-time is the same instant for all. An attach that falls outside the data of any dataset, a date-time before
+a dataset's data starts for one, is `400` and names that dataset; nothing is created. A group does not take `offsets` or
+`attachContext` yet, see [What a group does not combine yet](#what-a-group-does-not-combine-yet).
+
+Errors: `400` a selection that is not exactly one of the two forms, an `excludeDatasetIds` without a
+`collectionId` or with an id that is not in the collection, fewer than two datasets, a dataset that is
+refused (above), `offsets`, `walkForward` or `attachContext`, an invalid sweep spec or attach (one that falls outside the data of a
+dataset included), a `type` that can't be swept
+(`funding`), a grid over the limits of a sweep, or a group over the [limits of a group](#limits-of-a-group) ·
+`404` the collection does not exist or is not yours · `402` and `409` as for a [sweep](#submitting-a-sweep),
+for the strategy · `429` sweep capacity or your concurrency limit reached.
+
+### Reading a group
+
+`GET /backtest/user/{type}/executeSweepGroup/{groupId}`
+
+| Query param | Type | Default | Notes |
+|---|---|---|---|
+| `rank` | `winRate` \| `profitRatio` \| `total` | `winRate` | the [order](#ranking) of the leaderboard. Any other value is `400`, and the message lists these |
+
+It is the only query parameter: the leaderboard is ranked by the group's own figures, not by `sweep.objective`,
+which still orders each dataset's own sweep.
+
+#### Response — `ExecuteSweepGroupResult`
+
+| Field | Notes |
+|---|---|
+| `groupId` | |
+| `status` | `RUNNING` \| `COMPLETED` \| `PARTIAL` \| `CANCELLED`, see [Status](#status-of-a-group) |
+| `rank` | the order the leaderboard is in: the `rank` asked for, or `winRate` |
+| `datasets` | the [frozen list](#the-frozen-list-of-datasets), each dataset with the `status` of its own sweep (`RUNNING`, `COMPLETED`, `PARTIAL` or `CANCELLED`) and, when that sweep did not complete, its `failReason` |
+| `progress` | `{datasetsDone, datasets, runsDone, runs}`: the datasets whose sweep has ended, however it ended, out of all of them, and the runs finished out of the runs of the whole group |
+| `leaderboardSize` | the parameter vectors that have a result on at least one dataset, before the leaderboard is limited |
+| `truncated` | `true` when the leaderboard shows fewer vectors than `leaderboardSize`. It is limited as the ranked view of a sweep is; every row of a dataset is in that dataset's own sweep, with `order=natural` |
+| `leaderboard` | array of [vectors](#a-vector-across-the-datasets), in the order of `rank` |
+| `runInfo` | what produced the results of the group, see [Run info](#run-info) |
+| `failed` | only when `status` is `PARTIAL`: one `{datasetId, reason}` for each dataset whose sweep did not complete |
+
+A group that is unknown, has expired or is another user's is `404`.
+
+#### A vector across the datasets
+
+Each leaderboard entry is one parameter vector, scored over the datasets that have a result for it:
+
+| Field | Notes |
+|---|---|
+| `rank` | the vector's position in the order of the response, from 1 |
+| `gridIx` | the vector's position in the grid, from zero. The same in every dataset: it is the `runIx` of the vector's run in the sweep of each |
+| `params` | the vector's parameter values |
+| `datasets` | how many datasets have a result for the vector. Fewer than the group's while it runs, or when the sweep of a dataset ended without reaching the vector |
+| `entries` | how many of them it **entered**: the vector closed at least one trade and its run did not abort |
+| `wins` | how many entries gained: `pnlPct` above zero. An entry at exactly zero is neither a win nor a loss |
+| `winRate` | `wins` over `entries`. Absent when the vector has no entries (`entries: 0`) |
+| `profitRatio` | the sum of the `pnlPct` of the entries that gained over the absolute value of the sum of the `pnlPct` of the entries that lost. Absent when no entry lost, and when the vector has no entries (`entries: 0`) |
+| `totalPnlPct` | the sum of `pnlPct` over the entries, in percent |
+| `aborted` | `true` when the vector's run aborted on any dataset |
+| `byDataset` | the vector's result on each dataset that has one, in the order of `datasets`: `{datasetId, trades, entered, pnlPct, pnl, aborted}` |
+
+- **Entry.** A dataset counts for a vector only if the vector traded there. A position still open when the
+  data ends, never closed, is not a trade for this, and the row of a run does not say that it was there: a
+  run whose only position is still open at the end of the data has no entry on that dataset. A run that
+  aborted is not an entry either, whatever it traded before.
+- **`entered`** is that rule, one dataset at a time: `true` when the run did not abort and closed at least one trade, so
+  the cells of a vector with `entered: true` are its `entries`. With `entered: false` the cell's `pnlPct` and `pnl` are not
+  a gain or a loss of the vector: it did not trade on that dataset, or its run aborted.
+- **`winRate` here is not a row's `winRate`.** In a [sweep row](#leaderboard-rows--sweeprunrow) it is the
+  share of one run's trades that won. In a group it is the share of datasets where the vector gained.
+- **`profitRatio`** is the sum of the gains over the sum of the losses, in percent points, across the
+  entries. It is absent when no entry lost, because there is nothing to divide by: a vector that never lost
+  on any dataset it entered has no ratio, and it ranks as the best. A vector with no entry at all has no
+  ratio either, and it does not rank as the best: [vectors with an entry come
+  first](#ranking). `entries` tells the two apart.
+- **No field of an entry is ever `null`.** One that has no value is left out: `winRate` when `entries` is `0`, and
+  `profitRatio` when `entries` is `0` or no entry lost.
+- **`totalPnlPct`** adds `pnlPct` over the entries only, in percent points: it is not compounded.
+- **Why `pnlPct` and not `pnl`.** A collection mixes instruments, and `pnl` is in the currency each one is
+  quoted in, so it cannot be added up across datasets. `pnlPct` is a percentage of the funds the run started
+  with, and every dataset starts with the same `baseConfig`, so it can. Every sum in a group is of `pnlPct`.
+  `pnl` is in `byDataset`, to be read one dataset at a time.
+
+#### Ranking
+
+`rank` chooses the order of the leaderboard. Each order is a list of keys, all descending:
+
+| `rank` | Order |
+|---|---|
+| `winRate` (default) | `winRate`, then `profitRatio`, then `totalPnlPct` |
+| `profitRatio` | `profitRatio`, then `winRate`, then `totalPnlPct` |
+| `total` | `totalPnlPct`, then `winRate`, then `profitRatio` |
+
+In all three:
+
+- A vector with **at least one entry comes before one with none**.
+- A `profitRatio` that is absent because no entry lost counts as the highest value: the vector that never lost ranks above
+  every vector that has a finite ratio.
+- A vector that **aborted on any dataset goes last**, after every other vector and whatever its figures.
+  Those at the end keep the order of the keys among themselves.
+- `gridIx` ascending settles a tie on every key.
+
+#### Status of a group
+
+| `status` | When |
+|---|---|
+| `RUNNING` | the sweep of any dataset has not ended |
+| `COMPLETED` | every dataset's sweep completed |
+| `PARTIAL` | every dataset's sweep has ended and at least one did not complete. `failed` names each, with its reason |
+| `CANCELLED` | the group was cancelled |
+
+**A group that is running aggregates only the datasets that have finished.** The leaderboard counts a
+dataset once its sweep has ended, and not before: while the group is `RUNNING` the `datasets` of each entry
+and `progress.datasetsDone` grow as the datasets finish, and the order can change when the rest arrive. Poll
+until `status` is no longer `RUNNING` to read the leaderboard of the whole group. A dataset whose sweep ended
+`PARTIAL` counts with the runs it finished, so a vector it did not reach has one dataset fewer.
+
+```json
+{
+  "groupId": "grp_5d1e0b7c93a24f68",
+  "status": "COMPLETED",
+  "rank": "winRate",
+  "datasets": [
+    {"datasetId": "ds_3f9a1c2e7b0d4a5f", "versionId": "dsv_8e2b4f19c6a03d7e", "name": "BTC 1m",
+     "instrument": "BTC/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "5ikYAMIO...", "sweepId": "swp_95e47a7f0966ce11", "status": "COMPLETED"},
+    {"datasetId": "ds_8e2b4f19c6a03d7e", "versionId": "dsv_1c7a90d2e48b3f56", "name": "ETH 1m",
+     "instrument": "ETH/USDT", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "9fQb2LrD...", "sweepId": "swp_3c1b7e90a4d25f68", "status": "COMPLETED"},
+    {"datasetId": "ds_c41d07ab9e5f2638", "versionId": "dsv_5b2e8c71a0d94f36", "name": "SOL 1m",
+     "instrument": "SOL/USDC", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
+     "requestId": "c3VnT8xE...", "sweepId": "swp_a7d40e1b6c92f385", "status": "COMPLETED"}
+  ],
+  "progress": {"datasetsDone": 3, "datasets": 3, "runsDone": 132, "runs": 132},
+  "runInfo": {
+    "engineVersions": ["x.y.z"], "apiVersion": "x.y.z", "contractVersion": "x.y.z",
+    "emulator": {"kind": "classic"},
+    "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 100.0},
+    "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
+  },
+  "leaderboardSize": 44,
+  "truncated": false,
+  "leaderboard": [
+    {
+      "rank": 1, "gridIx": 30, "params": {"rsiPeriod": 22, "useTrendFilter": true},
+      "datasets": 3, "entries": 3, "wins": 3, "winRate": 1,
+      "totalPnlPct": 5.5, "aborted": false,
+      "byDataset": [
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 58, "entered": true, "pnlPct": 1.9, "pnl": 190.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 41, "entered": true, "pnlPct": 1.2, "pnl": 120.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 73, "entered": true, "pnlPct": 2.4, "pnl": 240.0, "aborted": false}
+      ]
+    },
+    {
+      "rank": 2, "gridIx": 12, "params": {"rsiPeriod": 13, "useTrendFilter": true},
+      "datasets": 3, "entries": 3, "wins": 2, "winRate": 0.667, "profitRatio": 3.75,
+      "totalPnlPct": 3.3, "aborted": false,
+      "byDataset": [
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 64, "entered": true, "pnlPct": 3.0, "pnl": 300.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 37, "entered": true, "pnlPct": -1.2, "pnl": -120.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 52, "entered": true, "pnlPct": 1.5, "pnl": 150.0, "aborted": false}
+      ]
+    },
+    {
+      "rank": 3, "gridIx": 7, "params": {"rsiPeriod": 10, "useTrendFilter": false},
+      "datasets": 3, "entries": 2, "wins": 1, "winRate": 0.5, "profitRatio": 2.25,
+      "totalPnlPct": 0.5, "aborted": false,
+      "byDataset": [
+        {"datasetId": "ds_3f9a1c2e7b0d4a5f", "trades": 0, "entered": false, "pnlPct": 0.0, "pnl": 0.0, "aborted": false},
+        {"datasetId": "ds_8e2b4f19c6a03d7e", "trades": 33, "entered": true, "pnlPct": 0.9, "pnl": 90.0, "aborted": false},
+        {"datasetId": "ds_c41d07ab9e5f2638", "trades": 29, "entered": true, "pnlPct": -0.4, "pnl": -40.0, "aborted": false}
+      ]
+    }
+  ]
+}
+```
+
+The example shows three of the 44 entries of the leaderboard. In the last one the vector never traded on the
+first dataset, so that dataset is not an entry: it counts in `datasets` and `byDataset` but not in `entries`.
+
+### Drilling down into one dataset
+
+The group's leaderboard says which vectors hold across the datasets, and nothing about the curve of any one
+run. For that, each dataset has its own ordinary sweep, and `requestId` and `sweepId` in its entry of
+`datasets` open it with the routes of a [sweep](#polling-progress-and-the-leaderboard):
+
+```bash
+curl "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$REQUEST_ID/$SWEEP_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+That is the dataset's whole leaderboard, with its plateau scores, `pbo`, `deflatedSharpe` and every other
+field of the [result of a sweep](#response--executesweepresult), `order=natural` for every row, its
+[sensitivity](#parameter-sensitivity) and, for the trials that kept one, its [equity
+curve](equity_curves#sweeps-select-retain-and-fetch-curves).
+
+The grid and the seed are the same in every dataset, so a vector keeps its place: the `gridIx` of an entry
+of the group is the `runIx` of that vector's row in the sweep of each dataset, and
+`.../executeSweep/{requestId}/{sweepId}/runs/{gridIx}/equityCurve` is its curve on that dataset, where one
+was kept.
+
+### Cancelling a group
+
+`DELETE /backtest/user/{type}/executeSweepGroup/{groupId}`
+
+Cancels the group and the sweep of every dataset in it. The group reports `status: CANCELLED` at once.
+
+```json
+{"status": "cancelling", "groupId": "grp_5d1e0b7c93a24f68"}
+```
+
+As for a [single sweep](#cancelled-comes-before-the-sweep-has-drained), cancelling is a request, not a stop:
+runs already in flight keep going until they finish. The datasets whose sweep had already finished stay in
+the leaderboard, and the ones that were cut short add nothing to it. Errors: `404` group not found, expired
+or not yours.
+
+### Limits of a group
+
+- **Each dataset's grid** is held to the limits of a sweep: your plan's grid limit
+  ([How large a grid may be](#how-large-a-grid-may-be)) and the platform's ceiling on the runs of one sweep.
+  The grid is the same for every dataset, so it is checked once.
+- **The datasets in one group**, and **the runs of the whole group**, the datasets times the grid, each have
+  a ceiling of the platform. A group over either is `400`, and the message says how many datasets, how large
+  the grid and what product it asked for.
+- **A dataset's span** is held to your plan's `maxRangeDays`, since a group runs every dataset whole.
+- **Concurrency.** A group counts as one of your running executions (`maxExecute` in
+  [`GET /account`](account)), however many datasets it holds; the sweeps of its datasets are not counted
+  one by one. It stops counting when a read of the group shows it has ended, or when you cancel it, so read
+  a group through to the end.
+
+### What a group does not combine yet
+
+`offsets`, `walkForward` and `attachContext` are `400` on a group: a group is one grid, at one attach, over several
+datasets, and one [`attachContext`](#notice-data-in-a-sweep) would be the same text for all of them.
+`offset` and `attachDelay` are taken and apply to every dataset. To read one dataset at several attaches, to validate it
+out of sample, or with the text its notice carried, submit a [sweep](#submitting-a-sweep) of that dataset alone.
+
+The group computes the figures above and nothing more. Plateau scores, `pbo` and `deflatedSharpe` stay in
+each dataset's own sweep.
 
 ## Visualizing a winner: equity curve
 

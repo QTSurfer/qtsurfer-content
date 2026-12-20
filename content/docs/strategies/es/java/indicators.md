@@ -4,7 +4,7 @@ description: Configura, compón y amplía el pipeline de indicadores en tiempo r
 order: 3
 lastUpdated: '2026-12-11T16:14:22Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/references/indicators.md
 ---
 
@@ -142,16 +142,24 @@ que da mientras se calienta: el `min` de un RSI es 0 desde el inicio.
 // Si indicador == coef → entoncesInd si no sinoInd
 .equal("seleccionado", "senal", 1, "emaRapida", "emaLenta")
 .conditional("salida", "bandera", ind -> ind.getValue() > 0, entoncesInd, sinoInd)
+.conditional("salida", "bandera", ind -> ind.getValue() > 0, entoncesInd)   // sin rama alternativa: conserva su valor mientras el predicado es false
 ```
+
+`entoncesInd` y `sinoInd` son instancias de `RTIndicator`, no nombres, así que un `conditional` se escribe en Java: QTScript no tiene forma para él.
 
 ## Transformaciones
 
 ```java
-.clamp("price", 0.0, 100.0)          // limita el valor a [min, max]
-.clamp("price", v -> v < 0, 0.0)     // aplica el clamp cuando el predicado es true
-.round("price", 2)                    // redondea a N decimales
+.clamp("price", 0.0, 100.0)               // limita el valor a [min, max] → "clmpprice"
+.clamp("limitado", "price", 0.0, 100.0)   // lo mismo, con un nombre propio
+.clamp("price", v -> v < 0, 0.0)          // aplica el clamp cuando el predicado es true: el valor pasa a ser 0.0 → "clmpprice"
+.clamp("conSuelo", "price", v -> v < 0, 0.0)   // lo mismo, con un nombre propio
+.round("price", 2)                        // redondea a N decimales
 .decorate("price", "price", ind -> new MiEnvoltorio(ind))
 ```
+
+`clamp` no tiene forma con predicado en QTScript: sus formas son `clamp(String, Number, Number)` y
+`clamp(String, String, Number, Number)`; las formas con predicado son solo de Java.
 
 ## Window listeners
 
@@ -259,8 +267,8 @@ nombra la clase. El estado, el cuerpo y el `upgradeUrl` son los que describe
 
 ## Catálogo de indicadores avanzado (estadística y pro)
 
-Más allá de los métodos del builder fluido de arriba, el motor incluye unas 150 clases de
-indicadores en dos niveles, un subpaquete por categoría: `com.wualabs.qtsurfer.engine.indicators.<category>`
+Más allá de los métodos del builder fluido de arriba, el motor incluye más clases de
+indicadores, en dos niveles, un subpaquete por categoría: `com.wualabs.qtsurfer.engine.indicators.<category>`
 para los indicadores de todos los planes (`averages`, `momentum`, `distance`, `bollinger`, `statistics`, …) y
 `com.wualabs.qtsurfer.engine.indicators.<category>.pro` para el nivel **pro**
 (`averages.pro`, `trend.pro`, `momentum.pro`, `volatility.pro`, `volume.pro`,
@@ -321,6 +329,9 @@ que quieras:
 Compón estas clases alimentando la vista de solo lectura de un indicador al constructor
 `(RTIndicator, …)` de otro (por ejemplo, un `ZScore` de una `Sma`). Así se hacen estadísticas
 móviles o agregaciones **sin reinventar la rueda** en `update()`.
+
+Seis clases pro, `Beta`, `Correlation`, `Covariance`, `InformationRatio`, `Smma` y `TreynorRatio`, no tienen llamada en `Pro` ni
+forma en QTScript: en Java, añádelas por clase, como arriba; un fichero QTScript no puede usarlas.
 
 ## Escribir un `RTIndicator` personalizado
 

@@ -4,7 +4,7 @@ description: Usa estrategias Java completas que muestran el ciclo de vida admiti
 order: 5
 lastUpdated: '2026-12-11T16:14:22Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/references/examples.md
 ---
 
@@ -29,13 +29,14 @@ public class EmaCrossoverStrategy extends AbstractTickerStrategy {
 
     @Override
     public void update(Ticker ticker) {
+        super.update(ticker);        // avanza los indicadores y publica sus señales
         Instrument instr = ticker.instrument();
-        updateInstrument(instr, ticker.timestamp());
-        var ind = updateIndicators(instr, ticker);
 
-        if (!ind.getReadOnlyExisting("lenta").isReady()) return;
+        var rapida = getRTIndicator(instr, "rapida");
+        var lenta = getRTIndicator(instr, "lenta");
+        if (rapida.isEmpty() || lenta.isEmpty() || !lenta.get().isReady()) return;
 
-        boolean rapidaSobreActual = ind.getValue("rapida") > ind.getValue("lenta");
+        boolean rapidaSobreActual = rapida.get().getValue() > lenta.get().getValue();
         if (rapidaSobreLenta == null) { rapidaSobreLenta = rapidaSobreActual; return; }
 
         if (rapidaSobreActual && !rapidaSobreLenta)  emitBuy(instr, ticker.last());

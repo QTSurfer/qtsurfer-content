@@ -3,7 +3,7 @@ title: Strategy examples
 description: Use complete Java strategies that demonstrate the supported lifecycle.
 order: 5
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/references/examples.md
 lastUpdated: '2026-12-11T16:14:22Z'
 ---
@@ -29,13 +29,14 @@ public class EmaCrossoverStrategy extends AbstractTickerStrategy {
 
     @Override
     public void update(Ticker ticker) {
+        super.update(ticker);        // advances the indicators and publishes their signals
         Instrument inst = ticker.instrument();
-        updateInstrument(inst, ticker.timestamp());
-        var ind = updateIndicators(inst, ticker);
 
-        if (!ind.getReadOnlyExisting("slow").isReady()) return;
+        var fast = getRTIndicator(inst, "fast");
+        var slow = getRTIndicator(inst, "slow");
+        if (fast.isEmpty() || slow.isEmpty() || !slow.get().isReady()) return;
 
-        boolean currentFastAbove = ind.getValue("fast") > ind.getValue("slow");
+        boolean currentFastAbove = fast.get().getValue() > slow.get().getValue();
         if (fastAboveSlow == null) { fastAboveSlow = currentFastAbove; return; }
 
         if (currentFastAbove && !fastAboveSlow)  emitBuy(inst, ticker.last());

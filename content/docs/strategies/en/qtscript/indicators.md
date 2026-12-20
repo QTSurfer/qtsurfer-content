@@ -3,7 +3,7 @@ title: QTScript indicators
 description: Every indicator a QTScript strategy can call, pro ones included, grouped by kind.
 order: 8
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/indicators.md
 lastUpdated: '2026-12-11T16:14:22Z'
 ---
@@ -93,14 +93,14 @@ call by its bare name, like `ema(20)` or `atr(14)`.
 
 ## Arithmetic, transformations and comparisons
 
-| Name                                                                                    | What it is                                                                                   | Notes                                                                                                                                                                                     |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `add`                                                                                   | Sum of two indicators                                                                        |                                                                                                                                                                                           |
-| `diff`                                                                                  | First indicator minus the second                                                             |                                                                                                                                                                                           |
-| `mul`                                                                                   | An indicator scaled by a number, or two indicators multiplied                                |                                                                                                                                                                                           |
-| `clamp`                                                                                 | An indicator held to a range                                                                 |                                                                                                                                                                                           |
-| `round`                                                                                 | An indicator rounded to a number of decimals                                                 |                                                                                                                                                                                           |
-| `equal`, `notEqual`, `greatThan`, `greatOrEqual`, `lessThan`, `lessOrEqual`             | An indicator compared with a number, as a boolean indicator                                  | The five-argument forms choose between two indicators: `equal("selected", "signal", 1, "emaFast", "emaSlow")` gives `emaFast` while `signal` equals 1 and `emaSlow` otherwise             |
+| Name | What it is | Notes |
+|---|---|---|
+| `add` | Sum of two indicators | |
+| `diff` | First indicator minus the second | |
+| `mul` | An indicator scaled by a number, or two indicators multiplied | |
+| `clamp` | An indicator held to a range | No form with a predicate: those are Java only |
+| `round` | An indicator rounded to a number of decimals | |
+| `equal`, `notEqual`, `greatThan`, `greatOrEqual`, `lessThan`, `lessOrEqual` | An indicator compared with a number, as a boolean indicator | The five-argument forms choose between two indicators: `equal("selected", "signal", 1, "emaFast", "emaSlow")` gives `emaFast` while `signal` equals 1 and `emaSlow` otherwise |
 | `isEqual`, `isNotEqual`, `isGreatThan`, `isGreatOrEqual`, `isLessThan`, `isLessOrEqual` | An indicator compared with a number, as a condition that a body reads with `isValue("name")` | Three arguments: the name it registers, the indicator it reads, the number. `isValue` is `false` until the indicator it reads has a value. `isTrue`, which takes a function, is Java only |
 
 ## The pro indicators
@@ -111,7 +111,7 @@ add up. A plan without them can register the strategy but not run it (`402`).
 Thirty-six of the seventy-six read whole bars, not a single value, so they belong in a `kline` strategy: on a `ticker` strategy
 their values are not the bar's and mean nothing. The other forty read one value, the price of the group (the close on a
 kline), so they mean something on a `ticker` strategy and raise no notice. The last column of the table in
-[SKILL.md](../SKILL.md) says which are which.
+[the QTScript guide](/docs/strategies/qtscript#the-pro-indicators-uses) says which are which.
 
 ### Trend
 
@@ -150,6 +150,11 @@ Each takes an annualization factor as its last, optional argument.
 ## What QTScript cannot call
 
 The builder methods that take a function (`predicate`, `fun`, `decorate`, `periodCount`) and `conditional` can only be written
-in a Java strategy. So can the indicator classes that are not builder names: the Java engine has many more, pro ones included (a
-z-score, Aroon, the Sharpe ratio and others), and the [Java indicator catalogue](/docs/strategies/java/indicators) lists them with the
-package each lives in.
+in a Java strategy. So can the indicator classes that have no name here or in the pro table of [the QTScript guide](/docs/strategies/qtscript#the-pro-indicators-uses):
+the Java engine has more, and the [Java indicator catalogue](/docs/strategies/java/indicators) lists them with the package each lives in.
+
+`clamp` has no form with a predicate in QTScript: its forms are `clamp(String, Number, Number)` and
+`clamp(String, String, Number, Number)`; the forms with a predicate are Java only.
+
+Six pro classes, `Beta`, `Correlation`, `Covariance`, `InformationRatio`, `Smma` and `TreynorRatio`, have no call on `Pro` and
+no QTScript form: in Java, add them by class; a QTScript file cannot use them.

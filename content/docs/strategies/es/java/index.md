@@ -4,7 +4,7 @@ description: Construye estrategias QTSurfer con indicadores, window listeners, e
 order: 2
 lastUpdated: '2026-12-20T12:28:46Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: f0e0c034158bf597f1ca6875867e938ecaf69b73
+upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
 ---
 
@@ -530,11 +530,20 @@ la quite y vuelva a adjuntar (`POST` y `DELETE /live/{runId}/attachments`). Una 
 dos métodos de `Strategy`, vacíos a menos que los sobrescribas:
 
 ```java
+import com.wualabs.qtsurfer.engine.core.KlineInterval;
+import com.wualabs.qtsurfer.engine.strategy.AbstractKlineStrategy;
 import com.wualabs.qtsurfer.engine.strategy.StrategyContext;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Watcher extends AbstractKlineStrategy {
 
     private final Set<String> watching = new HashSet<>();
+
+    @Override
+    public KlineInterval getInterval() {
+        return KlineInterval.s1;
+    }
 
     @Override
     public void onAttach(StrategyContext context) {
@@ -556,15 +565,22 @@ public class Watcher extends AbstractKlineStrategy {
 sin segmentos); `getVenueType()` (el enum `VenueType`: `CEX`, `DEX`) y `getType()` (el enum `MarketDataSource`: `Ticker`,
 `KLine`, `FundingRate`), con `getVenueTypeName()` (`"cex"` o `"dex"`) y `getTypeName()` (`"ticker"`, `"kline"` o `"funding"`)
 como los mismos valores en texto; `getInstrumentCount()`, `getInstrument(int)` (el símbolo), `hasInstrument(String)` e
-`instrumentList()`; `isWarmingUp()`; `getData(String)` (el texto que llevaba bajo esa clave el aviso que hizo el adjuntado,
-`""` cuando no llevaba ninguno), `hasData(String)`, `getDataCount()` y `getDataKey(int)` (las claves, en orden alfabético), todos
+`instrumentList()`; `isWarmingUp()`; `getData(String)` (el texto que llevaba el aviso que hizo el adjuntado bajo esa clave
+exacta, mayúsculas y minúsculas incluidas, `""` cuando no llevaba ninguno), `hasData(String)`, `getDataCount()` y `getDataKey(int)` (las claves, en orden ascendente de sus caracteres, las mayúsculas antes que las minúsculas), todos
 vacíos en un adjuntado que no viene de un aviso; en un backtest o un barrido responden desde el `attachContext` de la petición, y están
 vacíos sin él (consulta «Datos del aviso en un backtest o un barrido» más abajo); y `getReason()`, nunca `null`: `""` en un adjuntado y, en un quitado, uno de
 `REASON_OWNER`, `REASON_REFUSED`, `REASON_POOL_GONE`, `REASON_CAPACITY`, `REASON_FUNDS` o `REASON_STRATEGY` (como texto: `"OWNER"`, ...). Una
 fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee, llegan como `REASON_REFUSED`.
 
 El `data` es lo que el proveedor de un canal de señales puso en el aviso que adjuntó la fuente: valores de texto, tal como se
-enviaron. Una estrategia que lee una puntuación que envía el proveedor, entra solo en las fuentes que pasan su umbral,
+enviaron.
+
+Una clave se encuentra por su texto exacto, mayúsculas y minúsculas incluidas: `hasData("delaySec")` no encuentra `delaysec`. El
+`data` de un aviso admite claves con letras de cualquier caja y guarda cada una tal como se envió; dos claves de un mismo aviso
+que solo se diferencian en la caja se rechazan con un `400`. Acuerda con el proveedor una sola grafía por campo (por ejemplo
+`delaySec`) y mantenla.
+
+Una estrategia que lee una puntuación que envía el proveedor, entra solo en las fuentes que pasan su umbral,
 dimensiona la entrada según la puntuación y sale por objetivo o por stop:
 
 ```java
@@ -699,11 +715,15 @@ Una estrategia QTScript hace lo mismo con `onAttach { }` y `onDetach { }` — co
 ### Datos del aviso en un backtest o un barrido
 
 Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa de texto con los límites del
-`data` de un aviso (hasta 32 entradas, claves como `risk.score`, valores de 1 a 256 caracteres). La estrategia lo lee en `onAttach`
+`data` de un aviso (hasta 32 entradas, claves como `risk.score` o `delaySec`, valores de 1 a 256 caracteres). La estrategia lo lee en `onAttach`
 con los mismos cuatro métodos que en vivo, `getData`, `hasData`, `getDataCount` y `getDataKey`, y un barrido da el mismo mapa
 a cada ejecución de su cuadrícula, en cada desfase y en cada pliegue (la guía de backtests, «Datos del aviso en un backtest»; la guía
 de barridos, «Datos del aviso en un barrido»). Sin `attachContext` responden `""`, `false` y `0`. Los demás campos del
 contexto (`getId()`, `getExchange()`, los instrumentos) son los que les da un backtest, con `attachContext` o sin él.
+
+Las claves de un `attachContext` siguen las mismas reglas que las de un aviso: letras de cualquier caja, guardadas tal como se
+enviaron, y dos claves que solo se diferencian en la caja son un `400`. La estrategia encuentra una clave por su texto exacto, así
+que la grafía de la petición es la que lee.
 
 Una estrategia que no opera una fuente que su proveedor puntuó como demasiado arriesgada lee `risk.score` y lo guarda por instrumento,
 entra una vez, y sale por objetivo o por stop. Una puntuación por encima de `riesgoMax` la deja fuera. Una petición sin `attachContext`, o con
@@ -857,6 +877,7 @@ Hay dos constructores, siguiendo la misma convención que `emitBuy`:
 - **Nivel de estrategia (`update()`) — `createInfoStrategySignal(instrument)`**, instrumento explícito:
 
 ```java
+// en update(Ticker ticker), con instrument = ticker.instrument() y con z y vwap leídos de los indicadores
 var signal = createInfoStrategySignal(instrument);  // de AbstractTickerStrategy
 signal.set("interval", "1m");
 signal.set("zscore", z);
@@ -867,6 +888,8 @@ emitSignal(signal);
 - **Dentro de un window listener (`AbstractWindowListener.onChange`) — `createInfoSignal()`**, instrumento implícito:
 
 ```java
+// en el onChange de un listener que extiende AbstractWindowListener,
+// con z y vwap leídos de los indicadores
 var signal = createInfoSignal();  // el listener ya conoce su instrumento
 signal.set("interval", "1m");
 signal.set("zscore", z);
@@ -918,9 +941,10 @@ que dos ventas de 50 cierran la mitad y luego la mitad del resto, tres cuartos e
 venta cierra la posición sea cual sea el tamaño que lleve.
 
 Dónde se da depende de la ejecución: `baseConfig` en un backtest o un barrido, el bloque `paper` en una ejecución
-en vivo en papel. Si se omite, un backtest pone todo el saldo libre en cada entrada y la cuenta en papel de una
-ejecución en vivo bloquea el 10 %. Para ver cómo se comporta una estrategia con otro tamaño, vuelve a ejecutarla
-con otro `percentAmountToLock`; la clase no cambia.
+en vivo en papel. Si se omite, un backtest pone todo el saldo libre en cada entrada, y la cuenta en papel de una
+ejecución en vivo bloquea el 10 % cuando sus pares comparten una cuenta (`accounts: currency`) y todo el saldo libre con una
+cuenta por instrumento (`accounts: instrument`), como hace un backtest. Para ver cómo se comporta una estrategia con otro tamaño,
+vuelve a ejecutarla con otro `percentAmountToLock`; la clase no cambia.
 
 ## Helper de detección de cruces
 
@@ -1008,9 +1032,18 @@ Hay tres accesores disponibles sin necesidad de importar nada, tanto en la estra
 de un window listener:
 
 ```java
+private boolean versionRecorded;
+
 @Override
 public void update(Ticker ticker) {
-    log.info("running on engine {}", getEngineVersion());  // p. ej. "1.0.81"
+    super.update(ticker);
+
+    if (!versionRecorded) {                                // una vez, en el primer tick
+        versionRecorded = true;
+        var signal = createInfoStrategySignal(ticker.instrument());
+        signal.set("engineVersion", getEngineVersion());   // la versión, como texto
+        emitSignal(signal);
+    }
 
     if (getEngineVersionMajor() >= 1) { /* ... */ }        // también getEngineVersionMinor()
 }
@@ -1033,7 +1066,7 @@ import com.wualabs.qtsurfer.engine.EngineVersion;
 int patch = EngineVersion.getPatch();  // 81
 ```
 
-Merece la pena emitirla (en un `InfoStrategySignal`, o registrarla en el primer tick) en
+Merece la pena emitirla (en un `InfoStrategySignal`, como arriba, en el primer tick) en
 estrategias que se almacenan y se vuelven a ejecutar más tarde: las API del motor sí cambian entre
 versiones, y una estrategia guardada que de repente se comporta mal es mucho más fácil de
 diagnosticar cuando el motor sobre el que corrió queda registrado junto al resultado.

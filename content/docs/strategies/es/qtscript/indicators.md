@@ -3,7 +3,7 @@ title: Indicadores de QTScript
 description: Todos los indicadores que puede llamar una estrategia QTScript, pro incluidos, agrupados por tipo.
 order: 8
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/indicators.md
 lastUpdated: '2026-12-11T16:14:22Z'
 ---
@@ -99,7 +99,7 @@ Todos los indicadores que puede llamar un fichero `.qtscript`, agrupados por tip
 | `add`                                                                       | Suma de dos indicadores                                              |                                                                                                                                                                                         |
 | `diff`                                                                      | El primer indicador menos el segundo                                 |                                                                                                                                                                                         |
 | `mul`                                                                       | Un indicador escalado por un número, o dos indicadores multiplicados |                                                                                                                                                                                         |
-| `clamp`                                                                     | Un indicador limitado a un rango                                     |                                                                                                                                                                                         |
+| `clamp`                                                                     | Un indicador limitado a un rango                                     | Sin forma con predicado: son solo de Java                                                                                                                                               |
 | `round`                                                                     | Un indicador redondeado a un número de decimales                     |                                                                                                                                                                                         |
 | `equal`, `notEqual`, `greatThan`, `greatOrEqual`, `lessThan`, `lessOrEqual` | Un indicador comparado con un número, como indicador booleano        | Las formas de cinco argumentos eligen entre dos indicadores: `equal("selected", "signal", 1, "emaFast", "emaSlow")` da `emaFast` mientras `signal` vale 1 y `emaSlow` en caso contrario |
 | `isEqual`, `isNotEqual`, `isGreatThan`, `isGreatOrEqual`, `isLessThan`, `isLessOrEqual` | Un indicador comparado con un número, como una condición que un cuerpo lee con `isValue("nombre")` | Tres argumentos: el nombre que registra, el indicador que lee y el número. `isValue` es `false` hasta que el indicador que lee tiene un valor. `isTrue`, que recibe una función, es solo de Java |
@@ -147,6 +147,11 @@ Cada uno recibe un factor de anualización como último argumento, opcional.
 ## Lo que QTScript no puede llamar
 
 Los métodos del builder que reciben una función (`predicate`, `fun`, `decorate`, `periodCount`) y `conditional` solo se pueden
-escribir en una estrategia Java. También las clases de indicadores que no son nombres del builder: el motor Java tiene muchas
-más, pro incluidas (un z-score, Aroon, el ratio de Sharpe y otras), y el
-[catálogo de indicadores Java](/docs/strategies/java/indicators) las lista con el paquete de cada una.
+escribir en una estrategia Java. También las clases de indicadores que no tienen nombre aquí ni en la tabla pro de [la guía de QTScript](/docs/strategies/qtscript#the-pro-indicators-uses):
+el motor Java tiene más, y el [catálogo de indicadores Java](/docs/strategies/java/indicators) las lista con el paquete de cada una.
+
+`clamp` no tiene forma con predicado en QTScript: sus formas son `clamp(String, Number, Number)` y
+`clamp(String, String, Number, Number)`; las formas con predicado son solo de Java.
+
+Seis clases pro, `Beta`, `Correlation`, `Covariance`, `InformationRatio`, `Smma` y `TreynorRatio`, no tienen llamada en `Pro` ni
+forma en QTScript: en Java, añádelas por clase; un fichero QTScript no puede usarlas.

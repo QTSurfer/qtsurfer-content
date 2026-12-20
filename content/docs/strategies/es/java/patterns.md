@@ -4,7 +4,7 @@ description: Aplica filtros, salidas, transiciones de estado y cálculos a nivel
 order: 4
 lastUpdated: '2026-12-11T16:14:22Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
 upstreamPath: skills/qtsurfer-java-strategy/references/patterns.md
 ---
 
@@ -69,12 +69,24 @@ listener en cada cambio (`GainRTIndicator` está en `com.wualabs.qtsurfer.engine
 
 ## Variantes de salida con trailing
 
+Cada variante es el cuerpo de `onChange` en un listener que extiende `AbstractWindowListener` (`store` es su primer parámetro,
+`indicators` es un campo propio del listener). La entrada guarda en el `store`, al comprar, lo que necesita la salida, como dice
+la primera línea de cada variante.
+
 ### Trailing al punto medio
 
 ```java
-// En onChange:
+// La entrada guardó store.setState("precioCompra", precio) y store.setState("pctGananciaMax", 0.0) al comprar.
+double pctGananciaMin = 0.5;                       // ganancia por debajo de la cual no se aplica el trailing (porcentaje)
+double precio = indicators.getValue("price");
+double precioCompra = store.getState("precioCompra", precio);
+double pctGananciaMax = store.getState("pctGananciaMax", 0.0);
+
 double pctGanancia = (precio - precioCompra) / precioCompra * 100;
-if (pctGanancia > pctGananciaMax) pctGananciaMax = pctGanancia;
+if (pctGanancia > pctGananciaMax) {
+    pctGananciaMax = pctGanancia;
+    store.setState("pctGananciaMax", pctGananciaMax);
+}
 double disparador = pctGananciaMax - (pctGananciaMax - pctGananciaMin) / 2;
 if (pctGanancia > pctGananciaMin && pctGanancia <= disparador) {
     emitSell(precio);
@@ -87,8 +99,13 @@ máxima. Se autocalibra a la magnitud del movimiento.
 ### Trailing al pico
 
 ```java
-// En onChange:
-if (precio > precioMax) precioMax = precio;
+// La entrada guardó store.setState("precioMax", precio) al comprar.
+double precio = indicators.getValue("price");
+double precioMax = store.getState("precioMax", precio);
+if (precio > precioMax) {
+    precioMax = precio;
+    store.setState("precioMax", precioMax);
+}
 double caidaDesdePico = (precioMax - precio) / precioMax * 100;
 if (caidaDesdePico >= 1.0) emitSell(precio); // caída del 1% desde el pico
 ```
@@ -98,8 +115,10 @@ Más simple. Bueno para operaciones rápidas de scalping.
 ### Reinicio por ganancia de EMA
 
 ```java
-// En onChange:
-if (gananciaEmaSalida.getPeriodCount() == 0) emitSell(precio);
+// setupIndicators registró:  .ema("emaSalida", 50).gain("gananciaSalida", "emaSalida")
+// y el fichero importa com.wualabs.qtsurfer.engine.indicators.helpers.GainRTIndicator
+GainRTIndicator gananciaEmaSalida = (GainRTIndicator) indicators.getExisting("gananciaSalida");
+if (gananciaEmaSalida.getPeriodCount() == 0) emitSell(indicators.getValue("price"));
 ```
 
 Vende cuando la EMA de salida deja de subir (el momento se ha agotado). Requiere un
@@ -112,7 +131,12 @@ Vende cuando la EMA de salida deja de subir (el momento se ha agotado). Requiere
 Un stop-loss consciente del macro contexto que evita saltar durante caídas saludables:
 
 ```java
-// En onChange:
+// En onChange. La entrada guardó store.setState("precioCompra", precio) al comprar; "distLarga" es la
+// distancia a medio plazo de «Análisis de distancia entre EMA» más arriba, registrada en setupIndicators.
+double precio = indicators.getValue("price");
+double precioCompra = store.getState("precioCompra", precio);
+double distLarga = indicators.getValue("distLarga");
+
 double pctGanancia = (precio - precioCompra) / precioCompra * 100;
 if (pctGanancia < 0
         && Math.abs(pctGanancia) >= 0.5            // pérdida > 0.5%
@@ -133,11 +157,14 @@ Bloquea nuevas entradas tras una operación perdedora hasta que el contexto macr
 completo:
 
 ```java
-// Listener de entrada:
+// Listener de entrada, en onChange:
 if (store.is("fallido")) return;  // bloquea hasta que se reinicie el macro
 // ...condiciones de entrada...
 
-// Comprobación de reinicio macro aparte (en otra ventana o update):
+// Comprobación de reinicio macro aparte, en el onChange de otra ventana del mismo grupo
+// ("ema200" y "ema1000" registradas en setupIndicators):
+double emaLargaValor = indicators.getValue("ema200");
+double emaMuyLargaValor = indicators.getValue("ema1000");
 if (store.is("fallido") && emaLargaValor < emaMuyLargaValor) {
     store.unset("fallido");
 }
@@ -151,19 +178,33 @@ asegura que se complete un ciclo macro entero antes de permitir la reentrada.
 ## Actividad de instrumento basada en OPS
 
 Rastrea las operaciones por segundo de cada instrumento para identificar monedas dormidas que
-despiertan:
+despiertan. El reloj es el tiempo de evento del tick (`ticker.timestamp()`, en milisegundos), que también es el reloj virtual
+de un backtest; `System` no está disponible para una estrategia.
 
 ```java
-// En update():
-long now = System.currentTimeMillis();
-long currentOps = opsCounter.incrementAndGet();
-if (now - lastOpsWindow > 1000) {
-    double ops = (double) currentOps / ((now - lastOpsWindow) / 1000.0);
-    lastOps = ops;
-    lastOpsWindow = now;
-    opsCounter.set(0);
+import com.wualabs.qtsurfer.engine.core.Ticker;
+import java.util.HashMap;
+import java.util.Map;
+
+// Campos de la estrategia, por símbolo del instrumento
+private final Map<String, long[]> ventanaOps = new HashMap<>();   // { inicio de la ventana en ms, ticks contados en ella }
+private final Map<String, Double> ultimasOps = new HashMap<>();   // operaciones por segundo de la última ventana
+
+@Override
+public void update(Ticker ticker) {
+    super.update(ticker);
+    String simbolo = ticker.instrument().symbol();
+    long ahora = ticker.timestamp();
+
+    long[] ventana = ventanaOps.computeIfAbsent(simbolo, s -> new long[] {ahora, 0});
+    ventana[1]++;
+    if (ahora - ventana[0] > 1000) {
+        ultimasOps.put(simbolo, ventana[1] / ((ahora - ventana[0]) / 1000.0));
+        ventana[0] = ahora;
+        ventana[1] = 0;
+    }
+    // ops bajas + pico repentino = candidata a pump
 }
-// ops bajas + pico repentino = candidata a pump
 ```
 
 **Patrón:** ordena todos los instrumentos por ops ascendente. Las monedas con &lt; 0,1 ops/s que
@@ -212,9 +253,15 @@ indicators
 Evita entradas durante periodos de baja actividad:
 
 ```java
+import com.wualabs.qtsurfer.engine.indicators.averages.SmaRTIndicator;
+import com.wualabs.qtsurfer.engine.indicators.helpers.VolatilityRTIndicator;
+
+int smaPeriods = 30;       // actualizaciones que abarca la media dentro de la volatilidad
+int warmupPeriods = 120;   // actualizaciones que se dan como 0 mientras esa media se asienta
+
 indicators
     .addPrice()
-    .add("vlts", new VolatilityRTIndicator(smaPeriods).clampUpdates(warmupPeriods))
+    .add("vlts", new VolatilityRTIndicator(new SmaRTIndicator(smaPeriods)).clampUpdates(warmupPeriods))
     // ...otros indicadores...
 
 // En el listener de entrada:
@@ -222,8 +269,8 @@ double volatilidad = indicators.getValue("vlts");
 if (volatilidad < 50.0) return; // mercado sin actividad suficiente
 ```
 
-`clampUpdates(n)` suprime las primeras N actualizaciones (devuelve 0) para dejar que la SMA
-subyacente se caliente antes de que los valores de volatilidad tengan sentido.
+`VolatilityRTIndicator` recibe el indicador de media al que alimenta. `clampUpdates(n)` suprime las primeras N actualizaciones
+(devuelve 0) para dejar que esa media se caliente antes de que los valores de volatilidad tengan sentido.
 
 ---
 

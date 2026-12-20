@@ -5,7 +5,7 @@ order: 5.5
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/equity_curves.md
-lastUpdated: '2026-12-09T17:08:28Z'
+lastUpdated: '2026-12-20T12:55:17Z'
 ---
 
 Una curva de equity describe el valor de la cuenta a lo largo de un backtest, o de una cuenta de paper

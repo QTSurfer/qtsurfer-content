@@ -5,7 +5,7 @@ order: 5.7
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
 upstreamPath: docs/market_data.md
-lastUpdated: '2026-11-23T00:30:55Z'
+lastUpdated: '2026-12-20T12:55:17Z'
 ---
 
 All market-data routes require a bearer JWT obtained from [authentication](auth).

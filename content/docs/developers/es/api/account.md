@@ -3,7 +3,7 @@ title: Cuenta
 description: Consulta los límites de tu plan y tu uso de almacenamiento en vivo frente a ellos.
 order: 5.8
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 30018775dfbedde74b9333f488a05723ef59c7f1
+upstreamCommit: 08680666d5bdd02690068e0be8bd6394702fc4cf
 upstreamPath: docs/account.md
 lastUpdated: '2026-12-12T12:57:10Z'
 ---
@@ -46,6 +46,12 @@ curl https://api.qtsurfer.net/v1/account \
   "listingDelaySeconds": 3600,
   "maxDatasetBytes": 52428800,
   "maxTotalStorageBytes": 104857600,
+  "maxLiveRuns": 0,
+  "maxDetachedRuns": 0,
+  "sandboxMinMinutes": 240,
+  "maxDexPools": 0,
+  "liveInstrumentWildcard": false,
+  "maxLiveInstrumentsPerRun": 0,
   "_links": {
     "self": { "href": "/v1/account" },
     "usage": { "href": "/v1/account/usage" }
@@ -71,6 +77,33 @@ curl https://api.qtsurfer.net/v1/account \
 | `maxDatasetBytes` | tamaño máximo, en bytes, de una sola versión de un conjunto de datos **tal como se almacena** (los `bytes` de su versión lista: para una subida CSV, el fichero convertido, no el que subes). Consulta [Límites de tamaño](datasets#size-limits) |
 | `maxLiveInstrumentsPerRun` | número máximo de instrumentos que una ejecución en vivo puede leer a la vez en tu plan. Arrancar o adjuntar por encima se rechaza, con un mensaje que dice el número. Ausente cuando tu plan no fija tope |
 | `maxTotalStorageBytes` | almacenamiento combinado máximo, en bytes, entre todos los conjuntos de datos, señales de ejecución de estrategia y estrategias registradas de tu cuenta — ver abajo |
+| `maxLiveRuns` | número máximo de [ejecuciones en vivo](live) que tu plan te deja tener corriendo a la vez, las pruebas del sandbox incluidas. Arrancar una por encima de él se rechaza con `429`, `reason: PLAN_LIMIT`. `0` cuando tu plan no incluye ejecuciones en vivo |
+| `maxDetachedRuns` | número máximo de ejecuciones en vivo que tu plan te deja tener arrancadas sin fuente, esperando una. `0` cuando tu plan no las incluye |
+| `sandboxMinMinutes` | la prueba de sandbox más corta de tu plan, en minutos: la que recibe una ejecución cuando su arranque no pide ninguna, y lo mínimo que puede pedir `sandboxMinutes`. Consulta [Cuánto dura el sandbox](live#how-long-the-sandbox-lasts-sandboxminutes) |
+| `maxDexPools` | número máximo de pools de exchanges descentralizados que tus ejecuciones en vivo pueden leer a la vez, entre todas ellas. `0` cuando tu plan no incluye ninguna. Consulta [Pools DEX](live#dex-pools) |
+| `liveInstrumentWildcard` | si una ejecución en vivo de tu plan puede listar los instrumentos `["*"]`; cuando es `true` no hay `maxLiveInstrumentsPerRun` |
+
+## Comparar planes
+
+`GET /plans` lista todos los planes de la plataforma con sus límites, del más pequeño al más grande, para
+que veas qué te daría un cambio de plan antes de hacerlo. No necesita ninguna credencial. Cada plan tiene
+su `id` (lo que nombra `tier`) y los límites de arriba, con el mismo significado:
+
+```bash
+curl https://api.qtsurfer.net/v1/plans
+```
+
+```json
+{
+  "plans": [
+    {"id": "free", "maxExecute": 10, "maxRangeDays": 7, "maxSweepCartesian": 100, "maxDatasets": 3, "maxLiveRuns": 0, "liveInstrumentWildcard": false, "...": "..."},
+    {"id": "basic", "...": "..."}
+  ]
+}
+```
+
+Un límite igual al mayor número entero significa que el plan no fija tope. La respuesta puede guardarse en caché
+un minuto y lleva un `ETag`: envíalo de vuelta en `If-None-Match` y la respuesta es `304` mientras nada haya cambiado.
 
 ## Obtener tu uso en vivo
 

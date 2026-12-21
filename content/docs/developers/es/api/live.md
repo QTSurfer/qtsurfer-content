@@ -3,7 +3,7 @@ title: Ejecución en vivo
 description: Ejecuta una estrategia de forma continua contra un flujo de mercado en vivo — recibe sus señales y actualiza parámetros por WebSocket.
 order: 5.45
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: 08680666d5bdd02690068e0be8bd6394702fc4cf
 upstreamPath: docs/live.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -769,6 +769,27 @@ Ese valor solo avanza, así que si mantienes tu propia copia de una ejecución, 
 `updatedAtMs` es mayor que el que ya tienes. Una ejecución que no es tuya, o que no existe, responde `404`; una
 ejecución que otra persona ha hecho pública se encuentra con `GET /live/public`, no aquí. Para saber cuándo volver a leerla,
 sin leerla cada cierto tiempo, consulta [Saber cuándo cambia una ejecución](#knowing-when-a-run-changes-the-runrunid-channel).
+
+### Qué alimenta una ejecución: `feed`
+
+`GET /live/{runId}` y `GET /strategy/{strategyId}/live` llevan `feed`, que dice si la ejecución tiene algo que leer
+y cuáles de tus suscripciones a [canales de señales](signals) le entregan fuentes:
+
+```json
+"feed": {
+  "fed": true,
+  "subscriptions": [
+    {"subscriptionId": "7Qw2eRt5yUi8oPa1sDf4Gh", "channelId": "1Zx9cVb3nMq6wEr8tYu2Io", "channelName": "alpha", "maxRuns": 3, "runsFed": 1, "slotsLeft": 2}
+  ]
+}
+```
+
+`fed` es `true` cuando una suscripción alimenta la ejecución o esta tiene una fuente propia. `subscriptions` lista
+tus suscripciones activas que la alimentan, la más antigua primero, cada una con las ejecuciones que puede alimentar
+a la vez (`maxRuns`), las que alimenta ahora, esta incluida (`runsFed`), y las que aún puede admitir (`slotsLeft`).
+Una ejecución que espera una fuente (`state: WAITING`) y a la que nada alimenta lleva además un `warning`: seguirá
+esperando hasta que una suscripción le entregue algo o se le adjunte una fuente. `feed` está ausente cuando no se
+puede leer en ese momento, lo cual no altera la ejecución.
 
 ## Visibilidad
 

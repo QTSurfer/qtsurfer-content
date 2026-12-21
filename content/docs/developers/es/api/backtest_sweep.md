@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: 08680666d5bdd02690068e0be8bd6394702fc4cf
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -22,6 +22,7 @@ barrer:
 | Método | Ruta | Propósito |
 |---|---|---|
 | `POST` | `.../executeSweep/{requestId}` | Enviar un barrido |
+| `POST` | `.../executeSweep/{requestId}/validate` | Comprobar un barrido sin ejecutarlo — consulta [Comprobar un barrido antes de ejecutarlo](#checking-a-sweep-before-running-it) |
 | `GET` | `.../executeSweep/{requestId}/{sweepId}` | Sondear el progreso y la clasificación |
 | `DELETE` | `.../executeSweep/{requestId}/{sweepId}` | Cancelar un barrido en curso |
 | `GET` | `.../executeSweep/{requestId}/{sweepId}/sensitivity` | Marginales y mapas de calor |
@@ -29,7 +30,7 @@ barrer:
 
 Para ejecutar una misma cuadrícula sobre varios de tus conjuntos de datos a la vez y clasificar cada vector de parámetros teniendo en cuenta
 todos ellos, consulta [Barrer una colección de conjuntos de datos](#sweeping-a-collection-of-datasets): tiene sus propias tres rutas,
-`executeSweepGroup`, y cada conjunto de datos de un grupo es un barrido corriente, el de las cinco rutas anteriores.
+`executeSweepGroup`, y cada conjunto de datos de un grupo es un barrido corriente, el de las rutas anteriores.
 
 ## Enviar un barrido
 
@@ -215,6 +216,37 @@ compiló, ya no funciona con la versión actual de la plataforma (una versión q
 nada; registra la estrategia de nuevo y envíala otra vez · `429` capacidad de barridos o límite de concurrencia por
 usuario alcanzado.
 
+### Comprobar un barrido antes de ejecutarlo
+
+`POST .../executeSweep/{requestId}/validate` toma el mismo cuerpo que el barrido y lo comprueba de la misma
+manera, sin poner nada en marcha: no se encola nada y nada cuenta contra tu plan. Un cuerpo que el barrido
+rechazaría se rechaza aquí con el mismo código de estado y el mismo mensaje. En caso contrario responde lo que el
+barrido ejecutaría:
+
+```json
+{
+  "totalRuns": 6,
+  "gridSize": 3,
+  "shards": 1,
+  "offsets": ["10m", "20d"],
+  "outOfRange": [
+    {"offset": "20d", "reason": "The strategy would attach at 2026-11-21T00:00:00Z, after the data ends at 2026-11-11T00:00:00Z."}
+  ]
+}
+```
+
+| Campo | Notas |
+|---|---|
+| `totalRuns` | las ejecuciones que haría el barrido: la cuadrícula por sus desfases |
+| `gridSize` | los vectores de parámetros de la cuadrícula |
+| `shards` | las partes en que se dividiría para ejecutarse en paralelo (los pliegues, en un barrido walk-forward), tal como las informa `progress.shardCount` |
+| `offsets` | los [desfases](#several-attach-offsets-in-one-sweep) del barrido, del menor al mayor; solo aparece cuando el cuerpo envía `offsets` |
+| `outOfRange` | cada desfase que no deja nada que ejecutar, con el motivo que daría el barrido; vacío cuando no hay ninguno |
+
+El barrido se detiene en el primer desfase fuera de los datos; esto los lista todos, para poder ajustarlos
+de una vez. Un `200` no promete que el barrido vaya a ser aceptado: la capacidad y las ejecuciones que ya
+tienes en marcha se cuentan solo cuando se envía.
+
 ## Sondear el progreso y la clasificación
 
 `GET .../executeSweep/{requestId}/{sweepId}`
@@ -276,6 +308,7 @@ fallida, reintentándose, o aún sin empezar.
 |---|---|
 | `done`, `total` | filas/unidades completadas frente al total |
 | `aborted` | **ejecuciones** individuales que se ejecutaron y abortaron (a nivel de fila) |
+| `completed`, `failed`, `cancelled` | cómo terminó el barrido, ejecución por ejecución: las ejecuciones con resultado (lo mismo que `done`), las que fallaron (abortaron, o estaban en un shard que falló; en un barrido `PARTIAL`, toda ejecución sin resultado) y las que no se ejecutaron porque el barrido se canceló (`0` hasta que un barrido cancelado se haya drenado). En un barrido terminado suman `total`. Ausentes en un barrido walk-forward |
 | `shardCount`, `pendingShards` | total de shards y los que aún quedan pendientes. En un barrido cancelado, `pendingShards: 0` es lo que indica que las ejecuciones en curso han terminado — consulta [`CANCELLED` llega antes de que el barrido se haya drenado](#cancelled-comes-before-the-sweep-has-drained) |
 | `failedShards` | shards/pliegues completos que fallaron y **no** se reintentarán — distinto de `aborted`, que cuenta ejecuciones malas, no unidades ausentes |
 | `retrying` | unidades cuyo último intento tuvo un error transitorio y están en cola para reintentar — todavía no es un fallo |
@@ -748,7 +781,14 @@ legibles.
 {"status": "cancelling", "sweepId": "swp_95e47a7f0966ce11"}
 ```
 
-Errores: `404` barrido no encontrado.
+Solo se cancela un barrido en curso. Un barrido que ya terminó se deja como terminó, y la respuesta lleva
+cómo terminó, así que enviar la petición dos veces, o después de que el barrido acabara, no cambia nada:
+
+```json
+{"status": "COMPLETED", "sweepId": "swp_95e47a7f0966ce11"}
+```
+
+Errores: `404` barrido no encontrado o expirado, o enviado por otra cuenta.
 
 ### `CANCELLED` llega antes de que el barrido se haya drenado
 
@@ -930,7 +970,7 @@ ordenando el barrido propio de cada conjunto de datos.
 | `status` | `RUNNING` \| `COMPLETED` \| `PARTIAL` \| `CANCELLED`, consulta [Estado de un grupo](#status-of-a-group) |
 | `rank` | el orden en que está la clasificación: el `rank` pedido, o `winRate` |
 | `datasets` | la [lista congelada](#the-frozen-list-of-datasets), y en cada conjunto de datos el `status` de su propio barrido (`RUNNING`, `COMPLETED`, `PARTIAL` o `CANCELLED`) y, cuando ese barrido no se completó, su `failReason` |
-| `progress` | `{datasetsDone, datasets, runsDone, runs}`: los conjuntos de datos cuyo barrido ha terminado, de cualquier manera, sobre el total de ellos, y las ejecuciones terminadas sobre las de todo el grupo |
+| `progress` | `{datasetsDone, datasets, runsDone, runsCompleted, runsFailed, runsCancelled, runs}`: los conjuntos de datos cuyo barrido ha terminado, de cualquier manera, sobre el total de ellos, y las ejecuciones terminadas sobre las de todo el grupo. `runsCompleted`, `runsFailed` y `runsCancelled` dicen cómo acabaron las ejecuciones de los conjuntos de datos cuyo barrido ha terminado: con resultado, fallidas, o no ejecutadas porque el barrido de ese conjunto de datos se canceló (todas sus ejecuciones). Cuando el barrido de todos los conjuntos de datos ha terminado, suman `runs` |
 | `leaderboardSize` | los vectores de parámetros que tienen resultado en al menos un conjunto de datos, antes de limitar la clasificación |
 | `truncated` | `true` cuando la clasificación muestra menos vectores que `leaderboardSize`. Se limita como la vista clasificada de un barrido; todas las filas de un conjunto de datos están en el barrido propio de ese conjunto de datos, con `order=natural` |
 | `leaderboard` | array de [vectores](#a-vector-across-the-datasets), en el orden de `rank` |
@@ -1028,7 +1068,7 @@ un vector al que no llegó tiene un conjunto de datos menos.
      "instrument": "SOL/USDC", "from": "2026-03-01T00:00:00Z", "to": "2026-03-07T00:00:00Z",
      "requestId": "c3VnT8xE...", "sweepId": "swp_a7d40e1b6c92f385", "status": "COMPLETED"}
   ],
-  "progress": {"datasetsDone": 3, "datasets": 3, "runsDone": 132, "runs": 132},
+  "progress": {"datasetsDone": 3, "datasets": 3, "runsDone": 132, "runsCompleted": 132, "runsFailed": 0, "runsCancelled": 0, "runs": 132},
   "runInfo": {
     "engineVersions": ["x.y.z"], "apiVersion": "x.y.z", "contractVersion": "x.y.z",
     "emulator": {"kind": "classic"},

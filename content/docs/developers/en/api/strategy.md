@@ -3,7 +3,7 @@ title: Strategy API
 description: Compile, validate, inspect, retrieve, and delete Java or QTScript (beta) strategies through the REST API.
 order: 5.2
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: 08680666d5bdd02690068e0be8bd6394702fc4cf
 upstreamPath: docs/strategy.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -155,7 +155,7 @@ read or compiled, and the message names the cap:
 |---|---|
 | `POST /strategy` — the source | 32 KiB |
 | `POST /backtest/user/{type}/executeSweepGroup` | 16 KiB |
-| `POST /backtest/{exchangeId}/{type}/execute`, `POST /backtest/{exchangeId}/{type}/executeSweep/{requestId}`, `POST /strategy/{strategyId}/live`, `POST /datasets/imports`, `POST /signals/channels/{channelId}/notices`, `POST /signals/hook/{hookKey}` | 8 KiB |
+| `POST /backtest/{exchangeId}/{type}/execute`, `POST /backtest/{exchangeId}/{type}/executeSweep/{requestId}`, `POST /backtest/{exchangeId}/{type}/executeSweep/{requestId}/validate`, `POST /strategy/{strategyId}/live`, `POST /datasets/imports`, `POST /signals/channels/{channelId}/notices`, `POST /signals/hook/{hookKey}` | 8 KiB |
 | `POST /backtest/{exchangeId}/{type}/prepare`, `PATCH /live/{runId}`, `PUT /live/{runId}/params`, `POST /live/{runId}/attachments`, `POST /collections`, `PATCH /collections/{collectionId}` | 4 KiB |
 | `POST /live/{runId}/commands`, `POST /signals/channels`, `PATCH /signals/channels/{channelId}` | 2 KiB |
 | `POST /datasets`, `PATCH /datasets/{datasetId}`, `POST /signals/channels/{channelId}/offers`, `POST /signals/subscriptions/{subscriptionId}/runs` | 1 KiB |

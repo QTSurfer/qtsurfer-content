@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -257,6 +257,7 @@ tienes en marcha se cuentan solo cuando se envía.
 | `order` | `ranked` \| `natural` | `ranked` | `natural` devuelve todas las filas, sin truncar, en orden estable por `runIx` — úsalo para materializar filas de ensayo duraderas |
 | `ranking` | `plateau` \| `raw` | `plateau` | cómo se ordena la vista `ranked`; se ignora cuando `order=natural` |
 | `offset` | string | — | solo para un barrido enviado con [`offsets`](#several-attach-offsets-in-one-sweep): lee el barrido en este único desfase. Un valor que no es ninguno de los desfases del barrido es `400`. Sin efecto en un barrido enviado sin `offsets` |
+| `rank` | métricas, separadas por comas | — | solo para un barrido enviado con `offsets`: ordena los vectores por [lo que hicieron a lo largo de sus desfases](#ranking-across-the-offsets) en lugar de por el peor de ellos |
 
 `ranking=plateau` ordena por **puntuación de meseta** — el objetivo de la ejecución *peor* en el
 vecindario inmediato de un punto de parámetros — en lugar del objetivo bruto, de modo que un pico
@@ -277,7 +278,7 @@ que no sobrevive a un pequeño desplazamiento de los parámetros ya no gana por 
 | `leaderboard` | array de [`SweepRunRow`](#leaderboard-rows--sweeprunrow) |
 | `walkForward` | presente solo para un barrido walk-forward — consulta [más abajo](#walk-forward-validation) |
 | `emulator` | el [emulador de ejecución](#execution-emulator) tal como se aplicó, solo en un barrido que pidió uno |
-| `attachContext` | los [datos del aviso](#notice-data-in-a-sweep) que cada ejecución del barrido dio a su estrategia, tal como los llevó el envío. Ausente cuando no llevaba ninguno |
+| `attachContext` | los [datos del aviso](#notice-data-in-a-sweep) que cada ejecución del barrido dio a su estrategia, con cada valor como texto. Ausente cuando no llevaba ninguno |
 | `runInfo` | qué produjo los resultados: las versiones del motor, de la API y del contrato, el emulador, el capital y las comisiones y una huella de la configuración, consulta [Información de la ejecución](#run-info). En todas las vistas del resultado |
 | `view`, `offsets`, `gridSize`, `attaches` | solo para un barrido enviado con [`offsets`](#several-attach-offsets-in-one-sweep): `view` es `robust` o, con `?offset=`, `offset`; `offsets` son los del barrido, ordenados, cada uno escrito de una única forma; `gridSize` es el número de vectores de parámetros; `attaches` tiene un `{offset, attachedAt, pbo, pboSplits}` por desfase, en el orden de `offsets`, sin lo que aún no se conoce |
 | `state` | la misma forma [`JobState`](backtest_execute#response--preparejobstate) que lleva el resultado de una ejecución simple — no una imitación, el mismo tipo. Ver más abajo cómo se relaciona con el `status` de arriba |
@@ -456,6 +457,30 @@ Por defecto el resultado es la vista `robust` (`view: "robust"`), que clasifica 
   `pboSplits`: el PBO se calcula sobre las ejecuciones de un solo desfase cada vez. El `pbo` de nivel superior es el más alto de ellos.
 - `equityCurve` con `topN` o `topPct` elige vectores según esta clasificación, y un vector elegido conserva la curva de cada uno de sus
   desfases: el `runIx` de una fila de `byOffset` la abre, como [para cualquier ensayo](equity_curves#sweeps-select-retain-and-fetch-curves).
+
+##### Clasificar a lo largo de los desfases
+
+El peor desfase pregunta cuán mal le puede ir a un vector. `?rank=` pregunta en cambio cómo le fue en todos ellos, con las métricas y
+las reglas que [aplica un grupo a lo largo de los conjuntos de datos](#ranking):
+
+`GET .../executeSweep/{requestId}/{sweepId}?rank=winRate,totalPnlPct,profitRatio`
+
+- `rank` nombra una métrica o varias, la más importante primero. `winRate` es la proporción, entre los desfases en los que operó, de
+  aquellos en los que ganó, `profitRatio` la suma de sus ganancias dividida por la suma de sus pérdidas, y `totalPnlPct` (o `total`) la suma de su
+  `pnlPct`. Todas son descendentes, y las que quedan fuera resuelven los empates en ese orden. Cualquier otro nombre, o una métrica
+  nombrada dos veces, es `400`.
+- Los tres grupos de entradas se mantienen: un vector al que aún le falta un desfase, o abortado en alguno, no encabeza la
+  clasificación por los desfases que sí tiene. Dentro de cada grupo, un vector que no operó en ningún desfase va el último.
+- Cada entrada lleva las cifras en `acrossOffsets`: `{entries, wins, winRate, profitRatio, totalPnlPct}`. `winRate` se omite cuando no
+  hay ninguna entrada, y `profitRatio` también cuando ninguna entrada perdió. Los campos propios de la entrada siguen siendo la fila de
+  su peor desfase, así que su `winRate` de nivel superior sigue refiriéndose a las operaciones de esa ejecución.
+- La respuesta devuelve `rank`, y `ranking` es `raw`: no se aplica ninguna puntuación de meseta sobre el orden que pediste.
+- Se calcula al leer, así que no necesita nada en el envío. No tiene efecto con `?offset=`, con `order=natural` ni en un barrido
+  enviado sin `offsets`, y en esos casos `rank` no está en la respuesta.
+- Los desfases leen los mismos datos desde momentos distintos. `totalPnlPct` a lo largo de ellos compara vectores; no es la
+  rentabilidad de una cartera.
+
+##### Otras vistas
 
 Otras dos vistas:
 
@@ -959,7 +984,7 @@ estrategia · `429` capacidad de barridos o tu límite de concurrencia alcanzado
 
 | Parámetro de consulta | Tipo | Por defecto | Notas |
 |---|---|---|---|
-| `rank` | `winRate` \| `profitRatio` \| `total` | `winRate` | el [orden](#ranking) de la clasificación. Cualquier otro valor es `400`, y el mensaje lista estos |
+| `rank` | métricas, separadas por comas: `winRate`, `profitRatio`, `totalPnlPct` (o `total`) | `winRate` | el [orden](#ranking) de la clasificación, con la métrica más importante primero. Cualquier otro nombre, o una métrica nombrada dos veces, es `400` |
 
 Es el único parámetro de consulta: la clasificación se ordena por las cifras propias del grupo, no por `sweep.objective`, que sigue
 ordenando el barrido propio de cada conjunto de datos.
@@ -1022,15 +1047,17 @@ Cada entrada de la clasificación es un vector de parámetros, puntuado sobre lo
 
 #### Orden de la clasificación
 
-`rank` elige el orden de la clasificación. Cada orden es una lista de claves, todas descendentes:
+`rank` elige el orden de la clasificación. Nombra una métrica o varias separadas por comas, la más importante primero, todas
+descendentes. Las métricas que deja fuera resuelven los empates, en el orden `winRate`, `profitRatio`, `totalPnlPct`:
 
 | `rank` | Orden |
 |---|---|
 | `winRate` (por defecto) | `winRate`, luego `profitRatio`, luego `totalPnlPct` |
 | `profitRatio` | `profitRatio`, luego `winRate`, luego `totalPnlPct` |
-| `total` | `totalPnlPct`, luego `winRate`, luego `profitRatio` |
+| `total` o `totalPnlPct` | `totalPnlPct`, luego `winRate`, luego `profitRatio` |
+| `winRate,totalPnlPct` | `winRate`, luego `totalPnlPct`, luego `profitRatio` |
 
-En los tres:
+En todos los órdenes:
 
 - Un vector con **al menos una entrada va antes que uno sin ninguna**.
 - Un `profitRatio` ausente porque ninguna entrada perdió cuenta como el valor más alto: el vector que nunca perdió se clasifica por encima de

@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -19,6 +19,7 @@ parámetros en su lugar, consulta [`docs/backtest_sweep.md`](backtest_sweep).
 | `POST` | `/backtest/{exchangeId}/{type}/execute` | Ejecutar una estrategia contra un conjunto preparado |
 | `GET` | `/backtest/{exchangeId}/{type}/execute/{jobId}` | Sondear el resultado de la ejecución |
 | `DELETE` | `/backtest/{exchangeId}/{type}/execute/{jobId}` | Cancelar una ejecución en curso |
+| `GET` | `/backtests` | [Listar](#listing-your-backtests-and-sweeps) tus backtests, barridos y grupos de barridos |
 
 `{type}` es el [`DataSourceType`](/docs/api): `ticker`, `kline` o `funding`.
 
@@ -520,6 +521,50 @@ petición junto a ellos. Un campo que no aplica se omite; ninguno es nunca `null
 
 Solicita la cancelación; el estado pasa a `Aborted` una vez procesado — asíncrono, así que sondea
 con `GET` para confirmarlo. `200` `{"status": "cancelling", "jobId": "..."}` · `404` no encontrado.
+
+## Listar tus backtests y barridos
+
+`GET /backtests`
+
+Tus propios backtests, [barridos](backtest_sweep) y [grupos de barridos](backtest_sweep#reading-a-group) cuyo resultado todavía se
+puede leer, el último enviado primero. No hace falta que guardes los ids para volver a encontrarlos.
+
+| Parámetro de consulta | Tipo | Por defecto | Notas |
+|---|---|---|---|
+| `kind` | `backtest` \| `sweep` \| `group` | — | solo los jobs de este tipo |
+| `strategyId` | string | — | solo los jobs de esta estrategia |
+| `limit` | integer, hasta 200 | 50 | cuántos por página |
+| `cursor` | string | — | dónde empieza la página; viene en `_links.next.href` |
+
+```bash
+curl -s "https://api.qtsurfer.net/v1/backtests?kind=sweep&limit=20" -H "Authorization: Bearer $TOKEN"
+```
+
+```json
+{
+  "backtests": [
+    {
+      "id": "swp_9f2b7c10", "kind": "sweep", "strategyId": "5f0c2f6e",
+      "createdAt": "2026-12-22T10:15:04.512Z", "status": "Completed",
+      "exchangeId": "binance", "type": "ticker", "instrument": "BTC/USDT",
+      "from": "2026-12-01T00:00:00Z", "to": "2026-12-08T00:00:00Z",
+      "_links": {"result": {"href": "/v1/backtest/binance/ticker/executeSweep/5ikYAMIO/swp_9f2b7c10"}}
+    }
+  ],
+  "_links": {"next": {"href": "/v1/backtests?limit=20&kind=sweep&cursor=1797934504512-swp_9f2b7c10"}}
+}
+```
+
+- **Una entrada por envío.** Los barridos que crea un grupo, uno por conjunto de datos, se leen a través del grupo y no se listan. Las
+  peticiones `prepare` no se listan.
+- **Un job sale de la lista cuando su resultado caduca**, así que lo que aparece en la lista se puede abrir. Los jobs enviados antes de
+  que existiera la lista no están en ella.
+- **Volver a enviar la misma petición** mientras su job sigue ahí devuelve el mismo id y no cambia nada en la lista. Si el job había
+  fallado o caducado, se ejecuta de nuevo y pasa a su nuevo `createdAt`.
+- **`status`** usa el vocabulario de [`state.status`](#where-a-jobs-status-lives) en los tres tipos. Un barrido o un grupo que
+  terminó en `PARTIAL` o `CANCELLED` es `Aborted` aquí; su propio resultado dice cuál de los dos.
+- Un `group` tiene `datasets`, sobre cuántos se ejecuta, en lugar de `instrument`, `from` y `to`.
+- Sigue `_links.next.href` para la página siguiente. La última página no tiene `_links`.
 
 ## Visualizar la curva de equity
 

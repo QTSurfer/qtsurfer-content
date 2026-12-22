@@ -3,7 +3,7 @@ title: Programar estrategias en Java
 description: Emite señales de operación e información, configura órdenes y adjunta metadatos de gráfico.
 order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/strategy_coding.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -601,8 +601,8 @@ y `getReason()`, nunca `null`: `""` en un adjuntado y, en un quitado, uno de
 `REASON_OWNER`, `REASON_REFUSED`, `REASON_POOL_GONE`, `REASON_CAPACITY`, `REASON_FUNDS` o `REASON_STRATEGY` (como texto: `"OWNER"`, ...). Una
 fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee (`SAME_PAIR` en el adjuntado), llegan como `REASON_REFUSED`.
 
-El `data` es lo que el proveedor de un [canal de señales](/docs/developers/api/signals) puso en el aviso que adjuntó la fuente: valores de
-texto, tal como se enviaron. Una estrategia que lee una puntuación que envía el proveedor, entra solo en las fuentes que pasan
+El `data` es lo que el proveedor de un [canal de señales](/docs/developers/api/signals) puso en el aviso que adjuntó la fuente: valores que
+se leen como texto, también un número o un booleano ([cómo se escriben](/docs/developers/api/signals#the-values-of-data)). Una estrategia que lee una puntuación que envía el proveedor, entra solo en las fuentes que pasan
 su umbral, dimensiona la entrada según la puntuación y sale por objetivo o por stop:
 
 ```java

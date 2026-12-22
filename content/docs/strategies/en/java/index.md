@@ -5,7 +5,7 @@ order: 2
 upstreamRepository: QTSurfer/strategy-skills
 upstreamCommit: 81681ef7e6df0e7e872d27fd17d8e5c0fa4f8350
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
-lastUpdated: '2026-12-20T13:18:26Z'
+lastUpdated: '2026-12-22T13:38:38Z'
 ---
 
 A QTSurfer strategy is a plain Java class (no framework annotations required) that extends a strategy base class — most commonly `AbstractTickerStrategy` (see [Strategy base classes](#strategy-base-classes) for the kline, funding-rate, and multi-source siblings). It receives real-time market data, configures technical indicators, and emits buy/sell signals. The engine compiles strategies server-side — no local toolchain needed.

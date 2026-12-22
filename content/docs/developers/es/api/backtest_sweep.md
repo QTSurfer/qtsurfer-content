@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 08680666d5bdd02690068e0be8bd6394702fc4cf
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-22T10:48:40Z'
 ---
@@ -12,7 +12,7 @@ Ejecuta una estrategia sobre una cuadrícula de parámetros en lugar de un únic
 valores, sondea una clasificación ordenada, valida opcionalmente al ganador fuera de muestra con
 pliegues walk-forward, e inspecciona qué parámetros movieron realmente el objetivo.
 
-Los cinco endpoints comparten `{exchangeId}/{type}/executeSweep/{requestId}` (`requestId` es el
+Los seis endpoints comparten `{exchangeId}/{type}/executeSweep/{requestId}` (`requestId` es el
 `jobId` de `POST /backtest/{exchangeId}/{type}/prepare` — un barrido reutiliza el mismo conjunto
 de datos preparado, nunca uno nuevo). `{type}` es `ticker` o `kline`; un barrido kline, walk-forward
 incluido, corre sobre barras de la cadencia con la que se preparó la petición (consulta
@@ -45,13 +45,13 @@ todos ellos, consulta [Barrer una colección de conjuntos de datos](#sweeping-a-
 | `baseConfig` | [`SweepBaseConfig`](#baseconfig--sweepbaseconfig) | — | configuración de backtest compartida por todos los ensayos |
 | `walkForward` | [`WalkForwardRequest`](#walk-forward-validation) | — | activa la validación fuera de muestra en lugar de un barrido plano |
 | `equityCurve` | [`EquityCurveRequest`](equity_curves#sweeps-select-retain-and-fetch-curves) | `{mode: "auto"}`, que no retiene ninguna curva | selecciona las curvas de ensayo retenidas y su transformación de respuesta por defecto. Lo que conserva curvas es `topN` o `topPct`: con `auto`, igual que con `none`, ninguna fila tiene una |
-| `storeSignals` | boolean | `false` | almacena señales de cada ensayo; deja `false` para barridos normales |
+| `storeSignals` | boolean | `false` | hoy no tiene efecto: un barrido no conserva señales de sus ejecuciones. Para leer las señales de una, envía sus `params` a [`execute`](backtest_execute#executing-a-backtest) con `storeSignals: true` |
 | `shards` | entero ≥ 0 | `0` | número de shards horizontales solicitado; `0` lo elige automáticamente |
 | `minTradeFloor` | entero ≥ 0 | `30` | los ensayos por debajo de este número de operaciones se marcan (`belowTradeFloor`) pero permanecen en los resultados |
 | `offset` | string | — | adjunta todos los ensayos tarde: una duración después del primer punto de datos o una fecha y hora ISO-8601, tal como la admite un [backtest](backtest_execute#attaching-late-as-live-does) |
 | `offsets` | array de string, 2–16 | — | ejecuta la cuadrícula en varios adjuntados tardíos en un solo barrido, cada valor tal como lo admite `offset`, y clasifica cada vector de parámetros por el peor de ellos. No con `offset` ni con `walkForward`; consulta [Varios desfases de adjuntado en un barrido](#several-attach-offsets-in-one-sweep) |
 | `attachDelay` | string | `0s` | una duración desde el aviso hasta el primer punto de datos; se suma a `offset`, o a cada uno de `offsets` |
-| `attachContext` | object | — | texto que la estrategia de cada ejecución lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves como `risk.score` o `delaySec` (de hasta 64 caracteres, con las mayúsculas tal como se envían), valores de tipo cadena de 1 a 256 caracteres. Un solo mapa para todo el barrido, con todos sus desfases y pliegues. `{}` o `null` equivale a omitirlo. Consulta [Datos del aviso en un barrido](#notice-data-in-a-sweep) |
+| `attachContext` | object | — | datos que la estrategia de cada ejecución lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves como `risk.score` o `delaySec` (de hasta 64 caracteres, con las mayúsculas tal como se envían), valores que son un texto, un número o un booleano. Un solo mapa para todo el barrido, con todos sus desfases y pliegues. `{}` o `null` equivale a omitirlo. Consulta [Datos del aviso en un barrido](#notice-data-in-a-sweep) |
 
 #### `sweep` — `SweepSpecRequest`
 
@@ -143,7 +143,7 @@ El resultado trae `emulator` con todos los valores predeterminados rellenados; e
 | Parámetro | Por defecto | Significado |
 |---|---|---|
 | `pool` | — (obligatorio) | `pumpCurve` (la curva de bonding de pump.fun), `pumpSwap` o `constantProduct` |
-| `landing` | `nextClose` en un barrido y en `/execute`; `worstOfNext` en una ejecución paper | dónde se ejecuta una orden: el cierre de la barra siguiente; `worstOfNext`, el máximo de la barra siguiente para una compra y el mínimo para una venta, el peor precio que ofreció la barra siguiente; `nextOpen`; o `immediate`, al precio de la señal. Nómbralo para elegir otro; el emulador devuelto con el resultado lleva el valor con el que se ejecutó |
+| `landing` | `nextClose`, en un barrido, en `/execute` y en una ejecución paper | dónde se ejecuta una orden: el cierre de la barra siguiente; `worstOfNext`, el máximo de la barra siguiente para una compra y el mínimo para una venta, el peor precio que ofreció la barra siguiente; `nextOpen`; o `immediate`, al precio de la señal. Nómbralo para elegir otro; el emulador devuelto con el resultado lleva el valor con el que se ejecutó |
 | `maxSlippagePct` | sin límite | una orden cuyo precio medio sea peor que el de la señal en más de esto se rechaza y solo paga la comisión de red |
 | `networkFee` | `0.000005` | comisión fija por orden, en SOL |
 | `barPrice` | `average` | qué es el cierre de una barra: el precio medio de su último intercambio, o `spot` |
@@ -205,7 +205,7 @@ número de desfases. En un barrido [walk-forward](#walk-forward-validation) sigu
 `queued: false` significa que ya existía un barrido idéntico y esta llamada no encoló un
 duplicado — las peticiones de preparación y ejecución son idempotentes, indexadas por su cuerpo. El
 `sweepId` también depende del motor: tras una actualización del motor el mismo cuerpo es un barrido
-nuevo, que se calcula de nuevo. Un envío que llevaba un [`attachContext`](#notice-data-in-a-sweep) lo devuelve, tal como se envió, en el
+nuevo, que se calcula de nuevo. Un envío que llevaba un [`attachContext`](#notice-data-in-a-sweep) lo devuelve, con cada valor como texto, en el
 primer nivel de esta respuesta.
 
 Errores: `400` especificación inválida (incluida una lista `offsets` o un `attachContext` que no se pueden admitir), un `type` que aún no se puede barrer
@@ -522,8 +522,8 @@ Otras dos vistas:
 
 En vivo, un aviso puede llevar `data`, que la estrategia lee en `onAttach`
 ([Qué lee la estrategia de un aviso](signals#what-the-strategy-reads-from-a-notice)). Un barrido no tiene aviso, así que, como un
-[backtest](backtest_execute#notice-data-in-a-backtest), toma el mismo texto de su petición:
-`attachContext`, un mapa plano de texto a texto que la estrategia de cada ejecución lee en `onAttach` con `getData`, `hasData`,
+[backtest](backtest_execute#notice-data-in-a-backtest), toma los mismos datos de su petición:
+`attachContext`, un mapa plano de una clave a un texto, un número o un booleano que la estrategia de cada ejecución lee en `onAttach` con `getData`, `hasData`,
 `getDataCount` y `getDataKey` ([Java](/docs/strategies/java/strategy_coding#notice-data-in-a-backtest-or-a-sweep),
 [QTScript](/docs/strategies/qtscript#notice-data-in-a-backtest-or-a-sweep)). Una estrategia que decide según `risk.score` se barre sobre su
 cuadrícula con la puntuación que habría enviado un proveedor.
@@ -536,7 +536,7 @@ curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$PRE
     "strategyId": "2ul144qe9tlwzu5anhwvc6",
     "sweep": {"sampler": "grid", "objective": "sharpe",
               "params": {"riesgoMax": {"from": 40, "to": 90, "step": 10}}},
-    "attachContext": {"risk.score": "72"}
+    "attachContext": {"risk.score": 72}
   }'
 ```
 
@@ -555,9 +555,11 @@ curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$PRE
 
 - **Los límites son los del `data` de un aviso.** Hasta 32 entradas; cada clave empieza por una letra y se compone
   de letras en mayúscula o minúscula, dígitos y `_`, con las partes separadas por `.` (`risk.score`, `delaySec`), de hasta 64 caracteres, y se conserva
-  tal como se envió (dos claves que solo se distinguen por las mayúsculas, como `delaySec` y `delaysec`, son `400`); cada valor, una cadena de 1 a 256
-  caracteres sin caracteres de control. Un número se envía como texto (`"72"`), y un valor que no es una cadena es `400`. También lo
-  es un mapa que se salga de cualquier otro límite: el mensaje dice qué falla y no se crea nada.
+  tal como se envió (dos claves que solo se distinguen por las mayúsculas, como `delaySec` y `delaysec`, son `400`); cada valor, un texto, un número o
+  un booleano, de 1 a 256 caracteres una vez escrito como texto. Un mapa que se salga de cualquier límite es `400`: el mensaje dice
+  qué falla y no se crea nada.
+- **La estrategia lee texto, y la respuesta devuelve texto.** `72` y `72.0` son `"72"`, `true` es `"true"`: consulta
+  [Los valores de `data`](signals#the-values-of-data). Así que `72` y `"72"` son el mismo barrido.
 - **Un solo mapa para todo el barrido.** Todos los vectores de parámetros leen los mismos datos. Con
   [`offsets`](#several-attach-offsets-in-one-sweep) todos los desfases leen el mismo mapa, y la disposición de `runIx` no cambia.
   Con [`walkForward`](#walk-forward-validation) lo leen todos los pliegues, las ejecuciones dentro de muestra y la de fuera de muestra
@@ -570,7 +572,7 @@ curl -X POST "https://api.qtsurfer.net/v1/backtest/user/ticker/executeSweep/$PRE
   `getSegment()`, su instrumento) son los que un barrido le da hoy. Una ejecución del barrido lee lo que lee un
   [backtest](backtest_execute#notice-data-in-a-backtest) del mismo vector con el mismo `attachContext`, y los dos coinciden.
 - **Se devuelve.** El `202` del envío y el [resultado](#polling-progress-and-the-leaderboard) llevan `attachContext` en el primer nivel,
-  tal como se envió, y no llevan ninguno cuando el envío no llevaba ninguno.
+  con cada valor como texto, y no llevan ninguno cuando el envío no llevaba ninguno.
 - **Un grupo aún no lo admite.** [`executeSweepGroup`](#what-a-group-does-not-combine-yet) responde `400`.
 
 ### Información de la ejecución

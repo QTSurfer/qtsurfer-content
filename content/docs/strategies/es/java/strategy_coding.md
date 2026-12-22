@@ -3,7 +3,7 @@ title: Programar estrategias en Java
 description: Emite señales de operación e información, configura órdenes y adjunta metadatos de gráfico.
 order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/strategy_coding.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -719,8 +719,9 @@ aplicado el comando.
 
 ### Datos del aviso en un backtest o un barrido
 
-Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa de texto con los límites del
-`data` de un aviso (hasta 32 entradas, claves como `risk.score`, valores de 1 a 256 caracteres). La estrategia lo lee en `onAttach`
+Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa con las reglas del
+`data` de un aviso (hasta 32 entradas, claves como `risk.score`; un valor enviado como número o booleano se
+[lee como texto](/docs/developers/api/signals#the-values-of-data)). La estrategia lo lee en `onAttach`
 con los mismos cuatro métodos que en vivo, `getData`, `hasData`, `getDataCount` y `getDataKey`, y un barrido da el mismo mapa
 a cada ejecución de su cuadrícula, en cada desfase y en cada pliegue ([un backtest](/docs/developers/api/backtest_execute#notice-data-in-a-backtest),
 [un barrido](/docs/developers/api/backtest_sweep#notice-data-in-a-sweep)). Sin `attachContext` responden `""`, `false` y `0`. Los demás campos del

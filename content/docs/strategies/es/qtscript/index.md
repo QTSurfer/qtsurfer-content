@@ -3,7 +3,7 @@ title: QTScript (beta)
 description: Un lenguaje compacto para escribir estrategias — cada sección, las ventanas, qué hay en su ámbito, y cómo compila igual que Java.
 order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/qtscript.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -758,8 +758,9 @@ comando](#handling-a-command)) y detén la ejecución una vez aplicado el comand
 
 ### Datos del aviso en un backtest o un barrido
 
-Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa de texto con los límites del
-`data` de un aviso (hasta 32 entradas, claves como `risk.score`, valores de 1 a 256 caracteres). La estrategia lo lee en `onAttach`
+Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa con las reglas del
+`data` de un aviso (hasta 32 entradas, claves como `risk.score`; un valor enviado como número o booleano se
+[lee como texto](/docs/developers/api/signals#the-values-of-data)). La estrategia lo lee en `onAttach`
 con los mismos cuatro accesores que en vivo, `$context.getData`, `$context.hasData`, `$context.getDataCount` y
 `$context.getDataKey`, y un barrido da el mismo mapa a cada ejecución de su cuadrícula, en cada desfase y en cada pliegue
 ([un backtest](/docs/developers/api/backtest_execute#notice-data-in-a-backtest), [un barrido](/docs/developers/api/backtest_sweep#notice-data-in-a-sweep)). Sin

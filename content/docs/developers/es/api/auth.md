@@ -3,7 +3,7 @@ title: Autenticación y alcances
 description: Cambia tu clave de API por un token y consulta qué permiten los alcances de tu clave.
 order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/auth.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -54,6 +54,30 @@ Una clave ausente, desconocida, revocada o caducada se responde con `401` y `{"e
 que lee la caducidad de tu clave con antelación, [más abajo](#when-your-key-expires), y no a partir de esta respuesta.
 Una clave que no lleva ningún alcance se responde con `403` con el código
 `apikey_without_scopes` y sin token (`AuthTokenError`): crea en la aplicación web una clave con al menos un alcance.
+
+## Con qué frecuencia puedes llamar
+
+Las peticiones se cuentan sobre una ventana corta de unos segundos, por la dirección de la que vienen. Cada respuesta dice dónde
+estás:
+
+| Cabecera | Significado |
+|---|---|
+| `X-RateLimit-Limit` | las peticiones que admite la ventana |
+| `X-RateLimit-Remaining` | las que quedan en la ventana actual |
+| `X-RateLimit-Reset` | los segundos hasta que la ventana vuelve a empezar |
+
+Pasado el límite, la respuesta es `429` con `Retry-After`, en segundos. Lee los límites de las cabeceras, no de un número escrito
+en tu código: pueden cambiar. El cuerpo de este `429` no es el `ResponseError` habitual, así que decide por el estado y la cabecera.
+
+Un `429` de una operación trata de la capacidad o de tu plan, y `Retry-After` distingue los dos:
+
+- **Con `Retry-After`**, espera esos segundos y envía de nuevo la misma petición.
+- **Sin él**, esperar no sirve: has llegado a un límite de tu plan o de tu cuenta (`reason: PLAN_LIMIT`, por ejemplo), y antes
+  tiene que terminar o cambiar algo.
+
+Volver a enviar es seguro en las peticiones que calculan algo. Un `prepare`, un `execute`, un barrido o un grupo de barridos con
+el mismo cuerpo responde con el job que ya hizo, con el mismo id, así que un reintento tras una respuesta perdida no lo ejecuta
+dos veces y no hace falta ninguna clave de idempotencia. Para un aviso, envía un [`ref`](signals#publishing-a-notice).
 
 ## Cuándo caduca tu clave
 

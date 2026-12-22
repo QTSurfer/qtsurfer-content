@@ -3,7 +3,7 @@ title: Conjuntos de datos
 description: Sube datos históricos de ticker y úsalos en el flujo estándar de backtesting.
 order: 5.6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/datasets.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -585,6 +585,12 @@ en [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload)) una ve
 actual está `ready`, más `_links.self`. El listado masivo no los emite nunca — una URL de descarga
 prefirmada para cada conjunto de datos en una pantalla que no dibuja ninguna gráfica no compensa
 la exposición.
+
+**Lo que puedes saber sin descargar el fichero.** `from` y `to` son los instantes de la primera y la última fila de la versión
+actual, así que saber si un adjuntado tardío cabe en todos los conjuntos de datos de una colección es una comparación: `from`
+más el `offset` tiene que quedar antes de `to`. `gaps` y `largestGapSteps` dicen lo completas que están las filas, y la moneda de
+cotización es la segunda parte de `instrument` (`SOL` en `TOKEN/SOL`). No se guardan los decimales de un token ni el instante en
+que se completó una curva de pump.fun.
 
 ### `meta` — cómo nació un conjunto de datos
 

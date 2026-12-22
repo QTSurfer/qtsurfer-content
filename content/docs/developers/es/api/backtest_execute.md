@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -255,6 +255,10 @@ son `400`.
 "baseConfig": {"initialFunding": 1, "emulator": {"kind": "amm", "params": {"pool": "pumpCurve"}}}
 ```
 
+La cuenta empieza con `initialFunding` y durante la ejecución no entra ni sale nada más: no hay ingresos ni retiradas, así que no
+se puede representar un plan que añade dinero cada mes. Aportar todo el plan desde el principio mide otra cosa, una cuenta
+financiada una sola vez.
+
 Las órdenes que quedan en reposo en el mercado (una orden límite, un stop, una orden a mercado que un emulador
 hace aterrizar en un dato posterior) se ejecutan contra los datos que siguen, como en un barrido.
 
@@ -319,9 +323,10 @@ curl -X POST https://api.qtsurfer.net/v1/backtest/user/ticker/execute \
 
 ### Datos del aviso en un backtest
 
-En vivo, un aviso puede llevar `data`: texto que su proveedor envía con la alerta, como una puntuación, y que la estrategia lee en
+En vivo, un aviso puede llevar `data`: lo que su proveedor envía con la alerta, como una puntuación, y que la estrategia lee en
 `onAttach` ([Qué lee la estrategia de un aviso](signals#what-the-strategy-reads-from-a-notice)). Un backtest no tiene aviso, así que
-toma el mismo texto de su petición. `attachContext` es un mapa plano de texto a texto, y la estrategia lo lee en `onAttach` con los
+toma los mismos datos de su petición. `attachContext` es un mapa plano de una clave a un texto, un número o un booleano, y la
+estrategia lo lee en `onAttach` con los
 accesores con los que lee el `data` de un aviso: `getData`, `hasData`, `getDataCount` y `getDataKey` en Java
 ([Datos del aviso en un backtest o un barrido](/docs/strategies/java/strategy_coding#notice-data-in-a-backtest-or-a-sweep)),
 `$context.getData(...)` y sus otros tres accesores en QTScript ([lo mismo, en QTScript](/docs/strategies/qtscript#notice-data-in-a-backtest-or-a-sweep)).
@@ -330,9 +335,11 @@ puntuación que habría enviado el proveedor, otra con otra, otra sin ella.
 
 - **Los límites son los del `data` de un aviso.** Hasta 32 entradas; cada clave empieza por una letra y se compone
   de letras en mayúscula o minúscula, dígitos y `_`, con las partes separadas por `.` (`risk.score`, `delaySec`), de hasta 64 caracteres, y se conserva
-  tal como se envió (dos claves que solo se distinguen por las mayúsculas, como `delaySec` y `delaysec`, son `400`); cada valor, una cadena de 1 a 256
-  caracteres sin caracteres de control. Un número se envía como texto (`"72"`), y un valor que no es una cadena es `400`. También lo
-  es un mapa que se salga de cualquier otro límite: el mensaje dice qué falla y no se crea nada.
+  tal como se envió (dos claves que solo se distinguen por las mayúsculas, como `delaySec` y `delaysec`, son `400`); cada valor, un texto, un número o
+  un booleano, de 1 a 256 caracteres una vez escrito como texto. Un mapa que se salga de cualquier límite es `400`: el mensaje dice
+  qué falla y no se crea nada.
+- **La estrategia lee texto, y la respuesta devuelve texto.** `72` y `72.0` son `"72"`, `true` es `"true"`: consulta
+  [Los valores de `data`](signals#the-values-of-data). Así que `72` y `"72"` son el mismo job.
 - **`{}` y `null` equivalen a omitirlo.** La estrategia no lee ningún dato, el `jobId` es el que tendría la petición sin el campo, y
   el resultado no lleva `attachContext`.
 - **Solo cambia lo que envías.** Los demás campos del contexto que recibe la estrategia (`getId()`, `getExchange()`,
@@ -340,14 +347,14 @@ puntuación que habría enviado el proveedor, otra con otra, otra sin ella.
 - **Es parte del job.** La misma petición con otro `attachContext` es otro job, y las mismas entradas en otro orden son el mismo. Una
   petición sin `attachContext` conserva el `jobId` que tenía antes de que existiera el campo.
 - **Funciona con un adjuntado tardío.** `onAttach` se ejecuta, con los datos, en el punto de datos en el que se adjunta la estrategia.
-- **El resultado dice qué recibió la estrategia.** `attachContext` vuelve en el resultado, tal como se envió, y está ausente cuando la
+- **El resultado dice qué recibió la estrategia.** `attachContext` vuelve en el resultado, con cada valor como texto, y está ausente cuando la
   petición no llevaba ninguno.
 
 ```bash
 curl -X POST https://api.qtsurfer.net/v1/backtest/user/ticker/execute \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"prepareJobId":"5ikYAMIO...","strategyId":"2ul144qe9tlwzu5anhwvc6","attachContext":{"risk.score":"72"}}'
+  -d '{"prepareJobId":"5ikYAMIO...","strategyId":"2ul144qe9tlwzu5anhwvc6","attachContext":{"risk.score":72}}'
 # → 202 {"jobId": "6dRw2Zk8..."}
 # results: {..., "attachContext": {"risk.score": "72"}}
 ```
@@ -366,7 +373,7 @@ Un [barrido](backtest_sweep#notice-data-in-a-sweep) acepta el mismo campo.
 | `params` | object | opcional, como máximo 64 entradas. Mapa plano de nombre de propiedad de estrategia → escalar (número, cadena o booleano). Las claves son el `name` declarado en `@StrategyProperty` (no necesariamente el campo Java que anota) — `GET`/`POST /strategy` devuelve `declaredProperties` con los nombres válidos. Una clave desconocida hace fallar el job en lugar de ejecutarse silenciosamente con los valores por defecto. Omite una clave para dejarla en su valor por defecto; `null` no es un valor. Los arrays se rechazan — una lista es un eje de barrido, este endpoint ejecuta exactamente un vector. `strategyId`, `storeSignals`, `equityCurve`, `backtestEnabled`, `backtestFakeExecution` están reservados (configuran el job, no la estrategia) |
 | `offset` | string | opcional — adjuntarse tarde: una duración después del primer punto de datos (`10m`, `1h30m`) o una fecha y hora ISO-8601. Consulta [adjuntarse tarde](#attaching-late-as-live-does) |
 | `attachDelay` | string | opcional, por defecto `0s` — una duración desde el aviso hasta el primer punto de datos; se suma a `offset` |
-| `attachContext` | object | opcional — texto que la estrategia lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves como `risk.score` o `delaySec` (de hasta 64 caracteres, con las mayúsculas tal como se envían), valores de tipo cadena de 1 a 256 caracteres. `{}` o `null` equivale a omitirlo. Consulta [datos del aviso en un backtest](#notice-data-in-a-backtest) |
+| `attachContext` | object | opcional — datos que la estrategia lee en `onAttach`, como lee en vivo el `data` de un aviso: hasta 32 entradas, claves como `risk.score` o `delaySec` (de hasta 64 caracteres, con las mayúsculas tal como se envían), valores que son un texto, un número o un booleano. `{}` o `null` equivale a omitirlo. Consulta [datos del aviso en un backtest](#notice-data-in-a-backtest) |
 
 ### Ejemplo
 
@@ -426,7 +433,7 @@ un bucle de sondeo debe fijarse en `200` más `state.status`, no en "ya no es 20
 | `equityCurve` | [`EquityCurveResult`](equity_curves) — presente bajo la misma condición que las métricas de rendimiento |
 | `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que operó la ejecución, con todos los valores por defecto rellenados. Ausente cuando la petición no nombró ninguno |
 | `params` | las propiedades de estrategia con las que se ejecutó esta ejecución, devueltas tal como se enviaron. Ausente cuando la petición no llevaba ninguna — su presencia es lo que distingue una ejecución parametrizada de una con los valores por defecto declarados |
-| `attachContext` | los [datos del aviso](#notice-data-in-a-backtest) que recibió la estrategia en `onAttach`, tal como se enviaron. Ausente cuando la petición no llevaba ninguno |
+| `attachContext` | los [datos del aviso](#notice-data-in-a-backtest) que recibió la estrategia en `onAttach`, con cada valor como texto. Ausente cuando la petición no llevaba ninguno |
 | `runInfo` | qué produjo el resultado: las versiones, el emulador, el capital y las comisiones, el instante del primer punto de datos y una huella de la configuración, consulta [Información de la ejecución](#run-info) |
 | `notices` | diagnósticos que emitió el motor, cada uno `{level, code, message, provenance: execute}`. **Su ausencia significa que no se emitió nada** — la única superficie donde el silencio es una respuesta real. También se emiten en ejecuciones fallidas o abortadas, y esas son las que más merece la pena leer: una ejecución sin operaciones a menudo explica aquí por qué |
 | `noticesTruncated` | cuántos avisos se descartaron por encima del límite de 50; ausente cuando no hubo ninguno |

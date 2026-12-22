@@ -3,7 +3,7 @@ title: Paper trading on live runs
 description: Execute a live run's signals in simulation — configure it, read its accounts, equity curve and KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-22T11:23:39Z'
 ---
@@ -47,8 +47,8 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
 
 The block takes the fields of a backtest's `baseConfig` and means the same by them, so the economics of a backtest
 move to a live run in one object, `emulator` included ([below](#execution-emulator)), plus `output` and `accounts`, which
-only a live run has. Four defaults and limits are a paper run's own, said where each field is described: the upper bound of
-`initialFunding`, the default of `percentAmountToLock`, what an omitted `emulator` does, and the default `landing` of `amm`:
+only a live run has. Three defaults and limits are a paper run's own, said where each field is described: the upper bound of
+`initialFunding`, the default of `percentAmountToLock`, and what an omitted `emulator` does:
 
 | field | default | meaning |
 |---|---|---|

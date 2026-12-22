@@ -3,7 +3,7 @@ title: Coding Java strategies
 description: Emit trades and information signals, configure orders, and attach chart metadata.
 order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/strategy_coding.md
 lastUpdated: '2026-12-22T11:23:39Z'
 ---
@@ -588,8 +588,8 @@ and `getReason()`, never `null`: `""` on an attach and, on
 a detach, one of `REASON_OWNER`, `REASON_REFUSED`, `REASON_POOL_GONE`, `REASON_CAPACITY`, `REASON_FUNDS` or `REASON_STRATEGY` (as text:
 `"OWNER"`, ...). A source dropped for lack of data, and a `dex` pool of a pair the run already reads (`SAME_PAIR` on the attachment), arrive as `REASON_REFUSED`.
 
-The `data` is what the provider of a [signal channel](/docs/developers/api/signals) put in the notice that attached the source: text values, as
-they were sent. A strategy that reads a score the provider sends, enters only the sources that pass its threshold, sizes
+The `data` is what the provider of a [signal channel](/docs/developers/api/signals) put in the notice that attached the source: values that
+are read as text, also a number or a boolean ([how they are written](/docs/developers/api/signals#the-values-of-data)). A strategy that reads a score the provider sends, enters only the sources that pass its threshold, sizes
 the entry by the score, and leaves on a target or a stop:
 
 ```java

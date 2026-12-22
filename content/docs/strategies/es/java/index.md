@@ -4,7 +4,7 @@ description: Construye estrategias QTSurfer con indicadores, window listeners, e
 order: 2
 lastUpdated: '2026-12-20T13:18:26Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: ff3263a86165d70cf31a346f97469046844d0e82
+upstreamCommit: 81681ef7e6df0e7e872d27fd17d8e5c0fa4f8350
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
 ---
 
@@ -572,8 +572,9 @@ vacíos sin él (consulta «Datos del aviso en un backtest o un barrido» más a
 `REASON_OWNER`, `REASON_REFUSED`, `REASON_POOL_GONE`, `REASON_CAPACITY`, `REASON_FUNDS` o `REASON_STRATEGY` (como texto: `"OWNER"`, ...). Una
 fuente retirada por falta de datos, y una pool `dex` de un par que la ejecución ya lee, llegan como `REASON_REFUSED`.
 
-El `data` es lo que el proveedor de un canal de señales puso en el aviso que adjuntó la fuente: valores de texto, tal como se
-enviaron.
+El `data` es lo que el proveedor de un canal de señales puso en el aviso que adjuntó la fuente: valores que
+siempre se leen como texto. El proveedor puede enviar un texto, un número o un booleano: `37` y `37.0` se leen como `"37"`, `1.50` como `"1.5"`,
+`true` como `"true"`, y un texto tal como se envió. Interpreta un número de forma defensiva, ya que un proveedor puede enviar cualquier texto en la clave.
 
 Una clave se encuentra por su texto exacto, mayúsculas y minúsculas incluidas: `hasData("delaySec")` no encuentra `delaysec`. El
 `data` de un aviso admite claves con letras de cualquier caja y guarda cada una tal como se envió; dos claves de un mismo aviso
@@ -714,8 +715,9 @@ Una estrategia QTScript hace lo mismo con `onAttach { }` y `onDetach { }` — co
 
 ### Datos del aviso en un backtest o un barrido
 
-Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa de texto con los límites del
-`data` de un aviso (hasta 32 entradas, claves como `risk.score` o `delaySec`, valores de 1 a 256 caracteres). La estrategia lo lee en `onAttach`
+Un backtest no tiene aviso, así que los datos salen de su petición: `attachContext`, un mapa con las reglas del
+`data` de un aviso (hasta 32 entradas, claves como `risk.score` o `delaySec`; cada valor un texto, un número o un booleano, leído como texto de 1 a
+256 caracteres). La estrategia lo lee en `onAttach`
 con los mismos cuatro métodos que en vivo, `getData`, `hasData`, `getDataCount` y `getDataKey`, y un barrido da el mismo mapa
 a cada ejecución de su cuadrícula, en cada desfase y en cada pliegue (la guía de backtests, «Datos del aviso en un backtest»; la guía
 de barridos, «Datos del aviso en un barrido»). Sin `attachContext` responden `""`, `false` y `0`. Los demás campos del
@@ -813,7 +815,7 @@ public class RiskGate extends AbstractKlineStrategy {
 }
 ```
 
-Ejecútala con `"attachContext": {"risk.score": "72"}` y nunca entra; con `"risk.score": "40"`, o sin
+Ejecútala con `"attachContext": {"risk.score": 72}` y nunca entra; con `"risk.score": 40`, o sin
 `attachContext`, opera. La misma estrategia en QTScript está en «Datos del aviso en un backtest o un barrido» de la skill
 `qtsurfer-qtscript-strategy`.
 

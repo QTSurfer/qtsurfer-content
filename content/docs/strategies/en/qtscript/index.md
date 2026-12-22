@@ -3,7 +3,7 @@ title: QTScript (beta)
 description: A compact language for writing strategies — every section, windows, what's in scope, and how it compiles the same as Java.
 order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/qtscript.md
 lastUpdated: '2026-12-22T11:23:39Z'
 ---
@@ -645,8 +645,8 @@ Inside either body `$context` is the attachment, with these accessors and nothin
 | `$context.hasData("signal.score")` | whether the notice (in a backtest or a sweep, the `attachContext`) carried that key |
 | `$context.getDataCount()`, `$context.getDataKey(i)` | how many entries the notice (or the `attachContext`) carried, and the `i`th key, in ascending order of its characters (upper case before lower case) |
 
-The `data` is what the provider of a [signal channel](/docs/developers/api/signals) put in the notice that attached the source: text values, as they
-were sent (see [What the strategy reads from a notice](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)). A strategy that
+The `data` is what the provider of a [signal channel](/docs/developers/api/signals) put in the notice that attached the source: values that are
+read as text, also a number or a boolean (see [What the strategy reads from a notice](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)). A strategy that
 reads a score the provider sends, enters only the sources that pass its threshold, sizes the entry by the score, and leaves
 on a target or a stop:
 

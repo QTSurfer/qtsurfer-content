@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -48,9 +48,9 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
 
 El bloque acepta los campos del `baseConfig` de un backtest y quiere decir lo mismo con ellos, así que la economía de un backtest
 pasa a una ejecución en vivo en un solo objeto, `emulator` incluido ([abajo](#execution-emulator)), más `output` y `accounts`, que
-solo tiene una ejecución en vivo. Cuatro valores por defecto y límites son propios de una ejecución con paper trading, y se dicen donde se
-describe cada campo: la cota superior de `initialFunding`, el valor por defecto de `percentAmountToLock`, lo que hace un `emulator` omitido
-y el `landing` por defecto de `amm`:
+solo tiene una ejecución en vivo. Tres valores por defecto y límites son propios de una ejecución con paper trading, y se dicen donde se
+describe cada campo: la cota superior de `initialFunding`, el valor por defecto de `percentAmountToLock` y lo que hace un `emulator`
+omitido:
 
 | campo | por defecto | significado |
 |---|---|---|

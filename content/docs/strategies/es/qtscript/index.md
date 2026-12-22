@@ -3,7 +3,7 @@ title: QTScript (beta)
 description: Un lenguaje compacto para escribir estrategias — cada sección, las ventanas, qué hay en su ámbito, y cómo compila igual que Java.
 order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/qtscript.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -659,8 +659,8 @@ Dentro de cualquiera de los dos cuerpos, `$context` es el adjuntado, con estos a
 | `$context.hasData("signal.score")` | si el aviso (en un backtest o un barrido, el `attachContext`) llevaba esa clave |
 | `$context.getDataCount()`, `$context.getDataKey(i)` | cuántas entradas llevaba el aviso (o el `attachContext`), y la `i`-ésima clave, en orden ascendente de sus caracteres (las mayúsculas antes que las minúsculas) |
 
-El `data` es lo que el proveedor de un [canal de señales](/docs/developers/api/signals) puso en el aviso que adjuntó la fuente: valores de
-texto, tal como se enviaron (consulta [Qué lee la estrategia de un aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)).
+El `data` es lo que el proveedor de un [canal de señales](/docs/developers/api/signals) puso en el aviso que adjuntó la fuente: valores que
+se leen como texto, también un número o un booleano (consulta [Qué lee la estrategia de un aviso](/docs/developers/api/signals#what-the-strategy-reads-from-a-notice)).
 Una estrategia que lee una puntuación que envía el proveedor, entra solo en las fuentes que pasan su umbral, dimensiona la
 entrada según la puntuación y sale por objetivo o por stop:
 

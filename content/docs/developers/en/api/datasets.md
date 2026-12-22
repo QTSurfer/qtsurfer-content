@@ -3,7 +3,7 @@ title: Datasets
 description: Upload historical ticker data and use it in the standard backtesting workflow.
 order: 5.6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/datasets.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -568,6 +568,11 @@ don't need a second call to see what a dataset covers.
 [`DatasetVersion`](#datasetversion--one-successfully-ingested-upload)) once the current version is
 `ready`, plus `_links.self`. The bulk listing never mints these — a presigned download URL for
 every dataset on a screen that renders no chart isn't worth the exposure.
+
+**What you can tell without downloading the file.** `from` and `to` are the instants of the first and the last row of
+the current version, so whether a late attach fits in every dataset of a collection is a comparison: `from` plus the `offset`
+has to fall before `to`. `gaps` and `largestGapSteps` say how complete the rows are, and the quote currency is the second
+part of `instrument` (`SOL` in `TOKEN/SOL`). The decimals of a token and the instant a pump.fun curve completed are not kept.
 
 ### `meta` — how a dataset came to be
 

@@ -3,7 +3,7 @@ title: Canales de señales
 description: Un proveedor vende los avisos de un canal como ofertas y códigos de un solo uso; las ejecuciones en vivo de una suscripción reciben el instrumento adjuntado, al instante o tras un retraso.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -170,7 +170,7 @@ POST /signals/channels/{channelId}/notices
 | `source` | Obligatorio. El instrumento: una fuente como la toma un arranque (consulta [Fuentes](live#sources)), sin `type` y con los instrumentos nombrados uno a uno. Para una fuente `cex`, de 1 a 10 pares, sin `*`. Para una fuente `dex`, exactamente una pool. |
 | `ref` | Opcional, hasta 64 caracteres. Nombra la alerta, no el instrumento: el instrumento ya está en `source`. El mismo `ref` al mismo canal devuelve el aviso que hizo mientras ese aviso no ha caducado (antes de su `expiresAtMs`), así que una petición reintentada o una alerta repetida es segura, y esa repetición no cuenta contra la tasa del canal. Cuando el aviso ha caducado, el mismo `ref` hace un aviso nuevo, que cuenta contra la tasa como cualquier otro: una alerta sobre el mismo instrumento un rato después se entrega. |
 | `expiresIn` | Opcional, de `1` a `3600` segundos, `300` por defecto. Una entrega no hecha para entonces queda `EXPIRED`. Una suscripción cuyo retraso es mayor que esto nunca recibe el aviso. |
-| `data` | Opcional. Texto para que lo lean los compradores junto al aviso: hasta 32 entradas. Las claves empiezan por una letra y son letras en mayúscula o minúscula, dígitos y `_`, en partes separadas por `.`, de hasta 64 caracteres; una clave se conserva tal como se envió, y dos claves que solo se distinguen por las mayúsculas (`delaySec` y `delaysec`) son `400`. Las reglas son las mismas que las del `attachContext` de un backtest. Los valores tienen de 1 a 256 caracteres, sin caracteres de control. La estrategia de una ejecución a la que alimenta el aviso los lee en `onAttach`: consulta [Qué lee la estrategia de un aviso](#what-the-strategy-reads-from-a-notice). |
+| `data` | Opcional. Lo que los compradores deben leer junto al aviso: hasta 32 entradas. Las claves empiezan por una letra y son letras en mayúscula o minúscula, dígitos y `_`, en partes separadas por `.`, de hasta 64 caracteres; una clave se conserva tal como se envió, y dos claves que solo se distinguen por las mayúsculas (`delaySec` y `delaysec`) son `400`. Las reglas son las mismas que las del `attachContext` de un backtest. Un valor es un texto, un número o `true`/`false`, y se guarda como texto: consulta [Los valores de `data`](#the-values-of-data). La estrategia de una ejecución a la que alimenta el aviso los lee en `onAttach`: consulta [Qué lee la estrategia de un aviso](#what-the-strategy-reads-from-a-notice). |
 
 `deliveries` es a cuántas ejecuciones va el aviso: las alimentadas, cuando se publica, por una suscripción activa y sin caducar.
 Lo que hizo cada entrega le toca leerlo al comprador; `GET /signals/channels/{channelId}/notices` te muestra los recuentos por
@@ -195,6 +195,24 @@ instrumento y el `ref` no lo es.
 
 Lo demás que un comprador deba leer junto a la alerta, como el nombre del token, va en `data`.
 
+### Los valores de `data`
+
+Envía cada valor como lo tengas, un texto, un número o un booleano. La plataforma lo guarda como texto, y ese texto es lo que
+muestran la estrategia, las entregas y el adjuntado:
+
+| Envías | Se lee como |
+|---|---|
+| `"up"` | `"up"`, tal como se envió |
+| `37`, `37.0` | `"37"` |
+| `1.50` | `"1.5"` |
+| `1.2e-5` | `"0.000012"` |
+| `true` | `"true"` |
+
+El texto tiene de 1 a 256 caracteres, sin caracteres de control. Un texto vacío, `null`, una lista o un objeto son `400` con la
+clave en `field` (`data.delaySec`), y el aviso no se publica: omite una clave para la que no tengas valor, como el nombre de un
+token que no tiene ninguno. Envía como texto un número con más cifras de las que admite un double, como un importe en la unidad más
+pequeña de un token.
+
 ### Qué lee la estrategia de un aviso
 
 Un aviso llega a una ejecución como una fuente adjuntada a ella, y a la estrategia de esa ejecución se le avisa del adjuntado en
@@ -205,7 +223,7 @@ llevaba; `$context.hasData(key)`, `$context.getDataCount()` y `$context.getDataK
 lee los mismos cuatro del `StrategyContext` que recibe. Una clave se encuentra por su texto exacto, mayúsculas incluidas, así que
 acuerda con los compradores del canal una sola grafía por campo (por ejemplo `delaySec`) y respétala.
 
-- **Los valores son texto, tal como se enviaron.** Qué es un número, y qué tiene que alcanzar una puntuación, lo decide la
+- **Los valores son texto**, también los enviados como número o booleano ([cómo se escriben](#the-values-of-data)). Qué es un número, y qué tiene que alcanzar una puntuación, lo decide la
   estrategia; un proveedor puede enviar cualquier cosa dentro de los límites de arriba, así que una estrategia interpreta con
   cuidado.
 - **Qué significa una clave lo dice el proveedor.** La plataforma no interpreta `data`: qué claves envía un canal, qué miden y el
@@ -213,8 +231,8 @@ acuerda con los compradores del canal una sola grafía por campo (por ejemplo `d
   estrategia que lee una clave sigue esa documentación.
 - **Solo un adjuntado hecho por un aviso lleva datos en una ejecución en vivo.** La fuente con la que arranca una ejecución y una
   adjuntada a mano (`POST /live/{runId}/attachments`) no tienen: los accesores responden `""` y `0`.
-- **Un backtest o un barrido no tiene aviso, así que lee los datos de su petición.** `attachContext` es un mapa de texto con los
-  límites del `data` de un aviso, y la estrategia lo lee en `onAttach` con los mismos accesores
+- **Un backtest o un barrido no tiene aviso, así que lee los datos de su petición.** `attachContext` es un mapa con las
+  reglas del `data` de un aviso, y la estrategia lo lee en `onAttach` con los mismos accesores
   ([Datos del aviso en un backtest](backtest_execute#notice-data-in-a-backtest), [en un barrido](backtest_sweep#notice-data-in-a-sweep)).
   Una estrategia que decide según `risk.score` se puede ejecutar sobre una captura con la puntuación que habría enviado un proveedor, y
   sin ella: sin `attachContext` los accesores responden `""` y `0`. El resultado devuelve lo que recibió la estrategia.

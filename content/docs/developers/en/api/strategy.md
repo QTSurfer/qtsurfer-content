@@ -5,7 +5,7 @@ order: 5.2
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 08680666d5bdd02690068e0be8bd6394702fc4cf
 upstreamPath: docs/strategy.md
-lastUpdated: '2026-12-20T12:55:17Z'
+lastUpdated: '2026-12-22T10:48:40Z'
 ---
 
 Compile a strategy (Java, or QTScript in beta), check it can actually run, list/inspect/delete

@@ -5,7 +5,7 @@ order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 1e879c18ebc1385f758fe90bc6e326c497090cfa
 upstreamPath: docs/auth.md
-lastUpdated: '2026-12-22T11:25:28Z'
+lastUpdated: '2026-12-23T11:22:45Z'
 ---
 
 Todas las rutas, salvo `POST /auth/token`, los catálogos públicos `GET /live/public` y `GET /signals/channels/public`, y

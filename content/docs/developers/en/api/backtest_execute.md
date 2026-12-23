@@ -5,7 +5,7 @@ order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
 upstreamPath: docs/backtest_execute.md
-lastUpdated: '2026-12-22T11:23:39Z'
+lastUpdated: '2026-12-23T11:22:45Z'
 ---
 
 Prepare historical data, run a compiled strategy against it once, poll the result, and plot the

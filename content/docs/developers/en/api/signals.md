@@ -3,7 +3,7 @@ title: Signal channels
 description: A provider sells the notices of a channel as offers and single-use codes; the live runs of a subscription get the instrument attached, at once or after a delay.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 1e879c18ebc1385f758fe90bc6e326c497090cfa
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-22T11:23:39Z'
 ---
@@ -225,6 +225,8 @@ agree on one spelling per field with the buyers of the channel (for example `del
 
 - **The values are text**, also the ones sent as a number or a boolean ([how they are written](#the-values-of-data)). What is a number, and what a score has to reach, is the strategy's to
   decide; a provider may send anything within the limits above, so a strategy parses defensively.
+- **A key may be missing or spelt another way.** Nothing checks that a notice carries the keys a strategy expects, so ask
+  `$context.hasData("delaySec")` before reading one that matters, and choose what the strategy does without it.
 - **What a key means is the provider's to say.** The platform does not interpret `data`: which keys a channel sends, what
   they measure and the direction of a scale (whether a higher number is better or worse) are for the provider to document
   to its buyers, and a strategy that reads a key follows that documentation.

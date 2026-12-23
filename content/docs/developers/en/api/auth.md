@@ -3,7 +3,7 @@ title: Authentication and scopes
 description: Exchange your API key for a token, and see what the scopes of your key allow.
 order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
+upstreamCommit: 1e879c18ebc1385f758fe90bc6e326c497090cfa
 upstreamPath: docs/auth.md
 lastUpdated: '2026-12-22T11:23:39Z'
 ---
@@ -150,7 +150,7 @@ A key carries scopes: a map from a resource to the actions it may take on it, in
 | Operation | Scope |
 |---|---|
 | `POST …/prepare`, `DELETE …/execute/{jobId}`, `DELETE …/executeSweep/{requestId}/{sweepId}`, `DELETE …/executeSweepGroup/{groupId}` | `backtests` : `write` |
-| `POST …/execute`, `POST …/executeSweep/{requestId}`, `POST …/executeSweepGroup` | `backtests` : `execute` |
+| `POST …/execute`, `POST …/executeSweep/{requestId}`, `POST …/executeSweepGroup`, and the `/validate` of either sweep | `backtests` : `execute` |
 | `GET /backtests`, `GET …/prepare/{jobId}`, `GET …/execute/{jobId}`, `GET …/executeSweep/…` (result, sensitivity, equity curve), `GET …/executeSweepGroup/{groupId}` | `backtests` : `read` |
 
 **Datasets** — [Datasets](datasets)

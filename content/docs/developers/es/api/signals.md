@@ -3,7 +3,7 @@ title: Canales de señales
 description: Un proveedor vende los avisos de un canal como ofertas y códigos de un solo uso; las ejecuciones en vivo de una suscripción reciben el instrumento adjuntado, al instante o tras un retraso.
 order: 5.47
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 1e879c18ebc1385f758fe90bc6e326c497090cfa
 upstreamPath: docs/signals.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -226,6 +226,8 @@ acuerda con los compradores del canal una sola grafía por campo (por ejemplo `d
 - **Los valores son texto**, también los enviados como número o booleano ([cómo se escriben](#the-values-of-data)). Qué es un número, y qué tiene que alcanzar una puntuación, lo decide la
   estrategia; un proveedor puede enviar cualquier cosa dentro de los límites de arriba, así que una estrategia interpreta con
   cuidado.
+- **Una clave puede faltar o ir escrita de otra manera.** Nada comprueba que un aviso lleve las claves que una estrategia
+  espera, así que pregunta `$context.hasData("delaySec")` antes de leer una que importe, y decide qué hace la estrategia sin ella.
 - **Qué significa una clave lo dice el proveedor.** La plataforma no interpreta `data`: qué claves envía un canal, qué miden y el
   sentido de una escala (si un número más alto es mejor o peor) le toca documentarlos al proveedor para sus compradores, y una
   estrategia que lee una clave sigue esa documentación.

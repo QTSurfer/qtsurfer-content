@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 1e879c18ebc1385f758fe90bc6e326c497090cfa
+upstreamCommit: ad9c1c32ac474ad47f07b7dba9ad1188d9d85cf3
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -983,8 +983,8 @@ de los momentos de adjuntado a la vez. Cuatro conjuntos de datos, cuatro vectore
 ```
 
 Cada ejecución de un vector, una por conjunto de datos y desfase, cuenta en sus [cifras](#a-vector-across-the-datasets) como cuenta un
-conjunto de datos en un grupo sin `offsets`: un vector que gana en los dos conjuntos de datos en `0s` y pierde en los dos en `7m` tiene
-4 entradas y 2 ganancias. El vector lleva entonces `runs`, sobre cuántas se puntúa, y `byDataset` tiene un elemento por conjunto de datos
+conjunto de datos en un grupo sin `offsets`: un vector que gana en los dos conjuntos de datos en `0s`, no cierra ninguna operación en `1m` y pierde en los dos en `7m` tiene
+4 entradas y 2 ganancias sobre 6 ejecuciones. El vector lleva entonces `runs`, sobre cuántas se puntúa (esas 6), y `byDataset` tiene un elemento por conjunto de datos
 y desfase, cada uno con su `offset`. `?offset=7m` en la lectura hace la clasificación solo de ese desfase. `progress` es siempre el del
 grupo entero.
 
@@ -1210,6 +1210,12 @@ y, para los ensayos que conservaron una, su [curva de equity](equity_curves#swee
 La cuadrícula y la semilla son las mismas en todos los conjuntos de datos, así que un vector conserva su sitio: el `gridIx` de una entrada
 del grupo es el `runIx` de la fila de ese vector en el barrido de cada conjunto de datos, y
 `.../executeSweep/{requestId}/{sweepId}/runs/{gridIx}/equityCurve` es su curva en ese conjunto de datos, cuando se conservó una.
+
+En un grupo con [`offsets`](#several-attaches-over-every-dataset) el vector tiene una fila por desfase en cada uno de esos barridos, y
+`gridIx` es su `vectorIx`. El `runIx` que va en esa ruta es `offsetIx × gridSize + gridIx`: `offsetIx` es la posición del
+desfase en `offsets` de la respuesta, desde cero, y `gridSize` está en la respuesta al envío. Con una cuadrícula de 4 y `offsets`
+`["0s", "1m", "7m"]`, el vector con `gridIx` 2 es la ejecución 2 a `0s`, la 6 a `1m` y la 10 a `7m`. Con `gridIx` a secas solo se llega al
+primer desfase.
 
 ### Cancelar un grupo
 

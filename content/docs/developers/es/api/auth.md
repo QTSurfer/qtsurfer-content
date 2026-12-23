@@ -3,7 +3,7 @@ title: Autenticación y alcances
 description: Cambia tu clave de API por un token y consulta qué permiten los alcances de tu clave.
 order: 5.05
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
+upstreamCommit: 1e879c18ebc1385f758fe90bc6e326c497090cfa
 upstreamPath: docs/auth.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -155,7 +155,7 @@ una ejecución: un backtest, un barrido, una ejecución en vivo.
 | Operación | Alcance |
 |---|---|
 | `POST …/prepare`, `DELETE …/execute/{jobId}`, `DELETE …/executeSweep/{requestId}/{sweepId}`, `DELETE …/executeSweepGroup/{groupId}` | `backtests` : `write` |
-| `POST …/execute`, `POST …/executeSweep/{requestId}`, `POST …/executeSweepGroup` | `backtests` : `execute` |
+| `POST …/execute`, `POST …/executeSweep/{requestId}`, `POST …/executeSweepGroup`, y el `/validate` de cualquiera de los dos barridos | `backtests` : `execute` |
 | `GET /backtests`, `GET …/prepare/{jobId}`, `GET …/execute/{jobId}`, `GET …/executeSweep/…` (resultado, sensibilidad, curva de equity), `GET …/executeSweepGroup/{groupId}` | `backtests` : `read` |
 
 **Conjuntos de datos** — [Conjuntos de datos](datasets)

@@ -5,7 +5,7 @@ order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
 upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/live_paper.md
-lastUpdated: '2026-12-23T11:22:45Z'
+lastUpdated: '2026-12-30T12:55:53Z'
 ---
 
 Start a [live run](live) with a `paper` block and its hints are executed in simulation from its

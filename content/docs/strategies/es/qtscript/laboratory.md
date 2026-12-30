@@ -3,7 +3,7 @@ title: QTScript en el Laboratorio
 description: Qué puede usar un fichero QTScript cuando corre en el navegador, y qué no se aplica allí.
 order: 11
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: 6e7d9191e2f5dbbe24b587f29f69db5a6f521249
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/laboratory.md
 lastUpdated: '2026-12-11T16:14:22Z'
 ---
@@ -64,6 +64,6 @@ los dos, y `sma("s", 20, false)` es la media deslizante en los dos. `rsi(14, tru
 
 El Laboratorio no tiene una API delante: no se registra, valida ni dimensiona nada a partir del fichero. Donde
 la guía habla de enviar una estrategia, `POST /strategy`, validarla, el plan y el `402`,
-`percentAmountToLock`, o enviar un comando a una ejecución en vivo, eso es la plataforma, no el Laboratorio. Los
+`entryPct`, o enviar un comando a una ejecución en vivo, eso es la plataforma, no el Laboratorio. Los
 ajustes de una ejecución están en el Laboratorio, no en el fichero, y un error se muestra en el editor, en su línea, en
 cuanto el fichero compila.

@@ -3,7 +3,7 @@ title: Java strategies
 description: Build QTSurfer strategies with indicators, window listeners, state, and signals.
 order: 2
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 81681ef7e6df0e7e872d27fd17d8e5c0fa4f8350
+upstreamCommit: 6e7d9191e2f5dbbe24b587f29f69db5a6f521249
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
 lastUpdated: '2026-12-22T13:38:38Z'
 ---
@@ -884,13 +884,13 @@ Subscribers read the fields with `signal.get("key")` / `signal.has("key")` and
 
 A strategy says when and which way, and may say how much of the account an entry takes. `emitBuy(price)` and
 `emitSell(price)` carry a price and nothing else, and then the size of each entry is a setting of the run,
-`percentAmountToLock`: the share of the account's funds that an entry locks, in percent, above 0 and up to 100, and
-never more than the balance that is free. Entries opened on one account lock the same share each: with `10` on an
-account of 100, two open entries lock 10 each.
+`entryPct` (formerly `percentAmountToLock`, still accepted): the share of the account's funds that an entry locks, in
+percent, above 0 and up to 100, and never more than the balance that is free. Entries opened on one account lock the
+same share each: with `10` on an account of 100, two open entries lock 10 each.
 
 Inside a window listener, `emitBuy(price, sizePercent)` is the same call with a size of its own for that entry, in
 percent of the account's funds, above 0 and up to 100 (a value outside that range throws an `IllegalArgumentException`).
-It wins over `percentAmountToLock` for that entry, and it never locks more than the balance that is free:
+It wins over `entryPct` for that entry, and it never locks more than the balance that is free:
 
 ```java
 emitBuy(price, 5);   // this entry takes 5% of the account's funds
@@ -907,7 +907,7 @@ the default long execution a sell closes the position whatever size it carries.
 Where it is given depends on the run: `baseConfig` for a backtest or a sweep, the `paper` block for a paper live
 run. Left out, a backtest puts the whole free balance into each entry (all-in), and a live run's paper account locks
 10% when its pairs share one account (`accounts: currency`) and the whole free balance with an account per instrument
-(`accounts: instrument`), as a backtest does. To see how a strategy behaves at another size, run it again with another `percentAmountToLock`; the class does
+(`accounts: instrument`), as a backtest does. To see how a strategy behaves at another size, run it again with another `entryPct`; the class does
 not change.
 
 ## Crossover detection helper

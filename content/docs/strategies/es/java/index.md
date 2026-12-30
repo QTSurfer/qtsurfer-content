@@ -4,7 +4,7 @@ description: Construye estrategias QTSurfer con indicadores, window listeners, e
 order: 2
 lastUpdated: '2026-12-22T13:38:38Z'
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 81681ef7e6df0e7e872d27fd17d8e5c0fa4f8350
+upstreamCommit: 6e7d9191e2f5dbbe24b587f29f69db5a6f521249
 upstreamPath: skills/qtsurfer-java-strategy/SKILL.md
 ---
 
@@ -922,13 +922,13 @@ metadatos de reporte.
 
 Una estrategia dice cuándo y en qué sentido, y puede decir cuánto de la cuenta toma una entrada. `emitBuy(price)` y
 `emitSell(price)` llevan un precio y nada más, y entonces el tamaño de cada entrada es un ajuste de la ejecución,
-`percentAmountToLock`: la parte de los fondos de la cuenta que bloquea una entrada, en porcentaje, por encima de 0 y hasta
-100, y nunca más que el saldo que está libre. Las entradas abiertas en una cuenta bloquean la misma parte cada una: con `10`
+`entryPct` (antes `percentAmountToLock`, que se sigue aceptando): la parte de los fondos de la cuenta que bloquea una
+entrada, en porcentaje, por encima de 0 y hasta 100, y nunca más que el saldo que está libre. Las entradas abiertas en una cuenta bloquean la misma parte cada una: con `10`
 en una cuenta de 100, dos entradas abiertas bloquean 10 cada una.
 
 Dentro de un listener de ventana, `emitBuy(price, sizePercent)` es la misma llamada con un tamaño propio para esa entrada, en
 porcentaje de los fondos de la cuenta, por encima de 0 y hasta 100 (un valor fuera de ese rango lanza una
-`IllegalArgumentException`). Gana a `percentAmountToLock` para esa entrada, y nunca bloquea más que el saldo que está libre:
+`IllegalArgumentException`). Gana a `entryPct` para esa entrada, y nunca bloquea más que el saldo que está libre:
 
 ```java
 emitBuy(price, 5);   // esta entrada toma el 5 % de los fondos de la cuenta
@@ -946,7 +946,7 @@ Dónde se da depende de la ejecución: `baseConfig` en un backtest o un barrido,
 en vivo en papel. Si se omite, un backtest pone todo el saldo libre en cada entrada, y la cuenta en papel de una
 ejecución en vivo bloquea el 10 % cuando sus pares comparten una cuenta (`accounts: currency`) y todo el saldo libre con una
 cuenta por instrumento (`accounts: instrument`), como hace un backtest. Para ver cómo se comporta una estrategia con otro tamaño,
-vuelve a ejecutarla con otro `percentAmountToLock`; la clase no cambia.
+vuelve a ejecutarla con otro `entryPct`; la clase no cambia.
 
 ## Helper de detección de cruces
 

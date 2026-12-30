@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ad9c1c32ac474ad47f07b7dba9ad1188d9d85cf3
+upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-23T11:22:45Z'
 ---
@@ -103,7 +103,7 @@ Se aplica de forma idéntica a todos los ensayos del barrido.
 | `feeRate` | número ≥ 0 | `0.001` | |
 | `buyFeeRate` / `sellFeeRate` | número ≥ 0 | — | sobrescribe `feeRate` por lado |
 | `feeLeg` | `RECEIVED` \| `QUOTE` \| `BASE` | `RECEIVED` | |
-| `percentAmountToLock` | número, 0 &lt; n ≤ 100 | — | parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje. Omitido, una entrada bloquea todo lo que está libre. El [bloque `paper`](live_paper#starting-a-run-with-paper-trading) de una ejecución en vivo tiene un valor por defecto propio |
+| `entryPct` | número, 0 &lt; n ≤ 100 | — | parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje. Omitido, una entrada bloquea todo lo que está libre. Un `lockPcnt` en los ejes del barrido, o en los `params` de un backtest individual, gana a este campo. `percentAmountToLock` es su nombre anterior, que se sigue aceptando; enviar los dos es un `400`. El [bloque `paper`](live_paper#starting-a-run-with-paper-trading) de una ejecución en vivo tiene un valor por defecto propio |
 | `emulator` | objeto `{kind, params}` | — | cómo se ejecutan las órdenes, consulta [Emulador de ejecución](#execution-emulator) |
 
 #### Emulador de ejecución
@@ -612,7 +612,7 @@ todas las vistas del resultado de un barrido (la lista clasificada, `?offset=`, 
 | `apiVersion` | la versión de la API que aceptó la petición |
 | `contractVersion` | la versión de este contrato que implementaba la API cuando aceptó la petición |
 | `emulator` | el [emulador de ejecución](#execution-emulator) con el que operó la ejecución. Siempre presente: `{"kind": "classic"}` cuando la petición no nombró ninguno, que es la ejecución por defecto. En un barrido puede ser el emulador tal como lo nombró la petición hasta que ha terminado la primera ejecución, y desde entonces es el que resolvió el motor, con todos los valores por defecto rellenados |
-| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE`. En un barrido, un campo que fija para cada ejecución un parámetro del plan del barrido (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) se omite: las ejecuciones difieren en él |
+| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`), `buyFee`, `sellFee`, `feeLeg` y `entryPct` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE`. En un barrido, un campo que fija para cada ejecución un parámetro del plan del barrido (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) se omite: las ejecuciones difieren en él |
 | `firstDataAt` | el instante del primer punto de datos que recibió la estrategia, en milisegundos epoch como `attachedAt`. Solo en el resultado de un [backtest](backtest_execute#run-info); un barrido y un grupo no lo llevan |
 | `configHash` | una huella de la configuración: `sha256:` y 64 dígitos hexadecimales en minúsculas |
 
@@ -622,7 +622,7 @@ todas las vistas del resultado de un barrido (la lista clasificada, `?offset=`, 
   "apiVersion": "x.y.z",
   "contractVersion": "x.y.z",
   "emulator": {"kind": "classic"},
-  "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 100.0},
+  "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "entryPct": 100.0},
   "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
 }
 ```
@@ -1149,7 +1149,7 @@ un vector al que no llegó tiene un conjunto de datos menos.
   "runInfo": {
     "engineVersions": ["x.y.z"], "apiVersion": "x.y.z", "contractVersion": "x.y.z",
     "emulator": {"kind": "classic"},
-    "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 100.0},
+    "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "entryPct": 100.0},
     "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
   },
   "leaderboardSize": 44,

@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
+upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-23T11:22:45Z'
 ---
@@ -31,7 +31,7 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
 {
   "sources": [{"venueType": "cex", "exchange": "binance", "segment": "spot", "type": "ticker",
                "instruments": ["BTC/USDT", "ETH/USDT"]}],
-  "paper": {"initialFunding": 1000, "feeRate": 0.001, "percentAmountToLock": 20}
+  "paper": {"initialFunding": 1000, "feeRate": 0.001, "entryPct": 20}
 }
 
 201
@@ -42,14 +42,14 @@ POST /v1/strategy/6bsh31ikwkuivhtgcoa6s4/live
   "state": "STARTING",
   …
   "paper": {"initialFunding": 1000.0, "buyFeeRate": 0.001, "sellFeeRate": 0.001, "feeLeg": "RECEIVED",
-            "percentAmountToLock": 20.0, "output": "separate"}
+            "entryPct": 20.0, "output": "separate"}
 }
 ```
 
 El bloque acepta los campos del `baseConfig` de un backtest y quiere decir lo mismo con ellos, así que la economía de un backtest
 pasa a una ejecución en vivo en un solo objeto, `emulator` incluido ([abajo](#execution-emulator)), más `output` y `accounts`, que
 solo tiene una ejecución en vivo. Tres valores por defecto y límites son propios de una ejecución con paper trading, y se dicen donde se
-describe cada campo: la cota superior de `initialFunding`, el valor por defecto de `percentAmountToLock` y lo que hace un `emulator`
+describe cada campo: la cota superior de `initialFunding`, el valor por defecto de `entryPct` y lo que hace un `emulator`
 omitido:
 
 | campo | por defecto | significado |
@@ -58,7 +58,7 @@ omitido:
 | `feeRate` | `0.001` | Comisión de ambos lados (0.001 = 0,1 %). |
 | `buyFeeRate` / `sellFeeRate` | `feeRate` | Comisiones por lado; sustituyen a `feeRate`. |
 | `feeLeg` | `RECEIVED` | En qué activo se cobran las comisiones: `RECEIVED`, `QUOTE` o `BASE`. |
-| `percentAmountToLock` | `10` con `accounts: currency`; `100` con `accounts: instrument` | Parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje (0–100], nunca más que el saldo que está libre. Omitido, se aplica el tamaño propio de la estrategia cuando lo fija, y si no el valor por defecto del modo de cuenta: una cuenta compartida reserva la mayor parte de sus fondos para los demás pares, una cuenta por instrumento bloquea todo lo libre, como hace un backtest (consulta [Dimensionado](#starting-a-run-with-paper-trading) y [Una cuenta por instrumento](#one-account-per-instrument)). |
+| `entryPct` | `10` con `accounts: currency`; `100` con `accounts: instrument` | Parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje (0–100], nunca más que el saldo que está libre. Omitido, se aplica el tamaño propio de la estrategia cuando lo fija, y si no el valor por defecto del modo de cuenta: una cuenta compartida reserva la mayor parte de sus fondos para los demás pares, una cuenta por instrumento bloquea todo lo libre, como hace un backtest (consulta [Dimensionado](#starting-a-run-with-paper-trading) y [Una cuenta por instrumento](#one-account-per-instrument)). |
 | `output` | `separate` | `separate`, o `mix` para escribir además los elementos paper en las señales de la ejecución (ver [abajo](#output-separate-or-mix)). |
 | `accounts` | `currency` | `currency`: una cuenta compartida por moneda de cotización. `instrument`: una cuenta aislada por instrumento, cada una con su propio `initialFunding` (ver [Una cuenta por instrumento](#one-account-per-instrument)). |
 | `emulator` | ninguno | Cómo ejecutan sus órdenes las cuentas: `{kind, params}`, el mismo objeto que el [`baseConfig.emulator`](backtest_sweep#execution-emulator) de un barrido. Omitido: la curva de una pool para una ejecución sobre pools de Solana, la ejecución por defecto en otro caso (ver [abajo](#execution-emulator)), mientras que un backtest sin ninguno tiene siempre la ejecución por defecto. |
@@ -124,19 +124,22 @@ amable para una pool DEX, donde el tamaño de una orden mueve el precio que obti
 - Un tipo o parámetro desconocido, o un valor fuera de rango, es `400` nombrándolo, antes de que
   arranque la ejecución.
 
-**Dimensionado.** Sin `percentAmountToLock`, cada entrada bloquea el 10 % de los fondos de la
+**Dimensionado.** Sin `entryPct`, cada entrada bloquea el 10 % de los fondos de la
 cuenta, salvo que la estrategia fije el suyo (`emitBuy(price, sizePercent)`, consulta [Dimensionado](/docs/strategies/qtscript#sizing)).
 Un backtest usa por defecto todo el saldo, pero una ejecución en vivo opera varios pares a la vez, y usar todo el saldo dejaría
 que el primero se quedara con toda la cuenta. Con `20`, como arriba, la primera entrada bloquea 200 de los 1000, y una segunda
 entrada abierta mientras la primera sigue abierta bloquea también 200: cada entrada toma esa parte de los fondos, y nunca más
 que el saldo que está libre.
 
+`paper.entryPct` gana a un `lockPcnt` dado en los `params` de la estrategia. En un backtest y en un barrido es al
+revés: ahí el `lockPcnt` gana a `baseConfig.entryPct`.
+
 ### Qué se rechaza
 
 Todo lo inválido es un `400`, nunca se ajusta en silencio:
 
 ```json
-{"code": 400, "message": "paper.slippage is not a known field (known: [initialFunding, feeRate, buyFeeRate, sellFeeRate, feeLeg, percentAmountToLock, output, accounts, emulator])"}
+{"code": 400, "message": "paper.slippage is not a known field (known: [initialFunding, feeRate, buyFeeRate, sellFeeRate, feeLeg, entryPct, output, accounts, emulator])"}
 {"code": 400, "message": "paper.initialFunding must be > 0"}
 {"code": 400, "message": "paper.output must be one of [separate, mix]"}
 {"code": 400, "message": "paper.accounts must be one of [currency, instrument]"}
@@ -187,7 +190,7 @@ Tres cosas que conviene saber:
   cuenta compartida, una ejecución `*/USDT` al 25 % por entrada puede mantener cuatro instrumentos desde una cartera
   de USDT, y lo que vende vuelve como USDT. Usa el modo aislado para preguntar «cómo le habría ido a esta estrategia
   solo con este instrumento»; usa el compartido para preguntar cómo se comporta la ejecución con una sola cartera.
-- **Sin `percentAmountToLock`, una entrada bloquea todo el saldo libre**, como hace un backtest, porque nada se
+- **Sin `entryPct`, una entrada bloquea todo el saldo libre**, como hace un backtest, porque nada se
   comparte. La cuenta compartida conserva su 10 % por defecto. Un valor que des gana en ambos.
 
 Los instrumentos hay que nombrarlos: `"instruments": ["*"]`, o un par con `*` en un lado, se rechaza sea cual sea el
@@ -227,7 +230,7 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
     "gaps": 0,
     "effective": {
       "emulator": {"kind": "classic"},
-      "economy": {"funding": 1000.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 20.0}
+      "economy": {"funding": 1000.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "entryPct": 20.0}
     },
     "openPositions": [{
       "instrument": "ETH/USDT", "base": 0.05948, "cost": 160.0,
@@ -318,7 +321,7 @@ mantiene una posición ahora, en orden de instrumento. Para una ejecución con B
 
 **Qué es el desglose, y qué no.** Es exacto para lo que se realizó. No es cómo le habría ido al instrumento por su
 cuenta: sus entradas dependieron de lo que los demás ya habían bloqueado de la misma cuenta (con
-`percentAmountToLock: 20`, una entrada bloquea el 20 % de los fondos pero nunca más que lo que las otras dejaron libre, así que
+`entryPct: 20`, una entrada bloquea el 20 % de los fondos pero nunca más que lo que las otras dejaron libre, así que
 una cuenta llena la dimensiona más pequeña), así que otra
 combinación de instrumentos lo habría dimensionado de otra manera. Responde qué instrumento suma a la cuenta y
 cuál resta.
@@ -394,7 +397,7 @@ un instrumento, no lo tiene: suma ejecuciones y no dice nada de lo que las produ
   [bloque `paper`](#starting-a-run-with-paper-trading) con el que arrancó. Se compone de los valores y no del texto de la petición:
   omitir un ajuste que tiene un valor por defecto y enviar ese valor por defecto dan el mismo valor (`initialFunding`, las tasas de
   comisión, `feeLeg`, `accounts` y `emulator`, donde omitirlo es `auto`), y también dos peticiones que difieren en el orden de las
-  claves. La excepción es `percentAmountToLock`: omitido, el tamaño de una entrada depende de la estrategia y del modo de cuenta, así
+  claves. La excepción es `entryPct`: omitido, el tamaño de una entrada depende de la estrategia y del modo de cuenta, así
   que no es lo mismo que enviar un valor cualquiera. Los instrumentos y las fuentes que lee la ejecución no entran en él: adjuntarlos
   o quitarlos nunca lo cambia, y es el mismo durante toda la vida de la ejecución, ya esté en espera o lea instrumentos. Los `params`
   de la estrategia de la ejecución, su nombre, su visibilidad, su etapa y el `output` de su bloque `paper` no entran en él, y
@@ -414,7 +417,7 @@ lo que pediste; `effective` dice lo que hace la cuenta.
 | Campo | Notas |
 |---|---|
 | `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que opera la cuenta, con todos los valores por defecto rellenados. Para una ejecución que no nombró ninguno, o que lo dejó a cargo de sus fuentes (`auto`), el tipo que se eligió para esta cuenta cuando se abrió: `{"kind": "classic"}`, la ejecución por defecto, en un exchange, y el de la pool en una pool |
-| `economy` | `funding` (el `initialFunding` propio de la cuenta, en su moneda de cotización), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock`: la parte de la cuenta que bloquea cada entrada cuando la estrategia no la dimensiona ella misma, que es la del bloque `paper`, y sin ella el valor por defecto del modo de cuenta (10 en una cuenta compartida, `100` con una cuenta por instrumento, consulta [Dimensionado](#starting-a-run-with-paper-trading)). `buyFee` y `sellFee` son las comisiones que se cobran a la cuenta: con el emulador `classic` y su `feeModel` por defecto, `fixed`, sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
+| `economy` | `funding` (el `initialFunding` propio de la cuenta, en su moneda de cotización), `buyFee`, `sellFee`, `feeLeg` y `entryPct`: la parte de la cuenta que bloquea cada entrada cuando la estrategia no la dimensiona ella misma, que es la del bloque `paper`, y sin ella el valor por defecto del modo de cuenta (10 en una cuenta compartida, `100` con una cuenta por instrumento, consulta [Dimensionado](#starting-a-run-with-paper-trading)). `buyFee` y `sellFee` son las comisiones que se cobran a la cuenta: con el emulador `classic` y su `feeModel` por defecto, `fixed`, sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
 
 Con una cuenta por instrumento, cada cuenta tiene su propio `effective`.
 

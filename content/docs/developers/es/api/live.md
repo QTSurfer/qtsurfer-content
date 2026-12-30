@@ -3,7 +3,7 @@ title: Ejecución en vivo
 description: Ejecuta una estrategia de forma continua contra un flujo de mercado en vivo — recibe sus señales y actualiza parámetros por WebSocket.
 order: 5.45
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 08680666d5bdd02690068e0be8bd6394702fc4cf
+upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/live.md
 lastUpdated: '2026-12-22T10:48:40Z'
 ---
@@ -1343,7 +1343,7 @@ tick, como los ejecutaría un backtest — fills, operaciones cerradas, equity y
 reporta un backtest:
 
 ```json
-"paper": {"initialFunding": 1000, "feeRate": 0.001, "percentAmountToLock": 20}
+"paper": {"initialFunding": 1000, "feeRate": 0.001, "entryPct": 20}
 ```
 
 Léelo con `GET /live/{runId}/paper` y `GET /live/{runId}/paper/equity`, y las operaciones que cerró, de la más nueva a la más

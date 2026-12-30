@@ -3,7 +3,7 @@ title: QTScript in the Laboratory
 description: What a QTScript file can use when it runs in the browser, and what does not apply there.
 order: 11
 upstreamRepository: QTSurfer/strategy-skills
-upstreamCommit: 2457fa02d12fb4d24f40698c48bff9a12ee9ed22
+upstreamCommit: 6e7d9191e2f5dbbe24b587f29f69db5a6f521249
 upstreamPath: skills/qtsurfer-qtscript-strategy/references/laboratory.md
 lastUpdated: '2026-12-11T16:14:22Z'
 ---
@@ -64,6 +64,6 @@ The Laboratory runs its own copy of the indicators, which still has the earlier 
 
 The Laboratory has no API in front of it: nothing is registered, validated or sized from the file. Where
 the guide talks about submitting a strategy, `POST /strategy`, validating it, the plan and `402`,
-`percentAmountToLock`, or sending a command to a live run, that is the platform, not the Laboratory. The
+`entryPct`, or sending a command to a live run, that is the platform, not the Laboratory. The
 settings of a run are in the Laboratory, not in the file, and an error shows in the editor, on its line, as
 soon as the file compiles.

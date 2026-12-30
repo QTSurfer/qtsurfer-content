@@ -3,7 +3,7 @@ title: Coding Java strategies
 description: Emit trades and information signals, configure orders, and attach chart metadata.
 order: 6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
+upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/strategy_coding.md
 lastUpdated: '2026-12-23T11:22:45Z'
 ---
@@ -172,13 +172,13 @@ strategy logic, not serializable signal data.
 
 A strategy says when and which way, and may say how much of the account an entry takes. `emitBuy(price)` and
 `emitSell(price)` carry a price and nothing else, and then the size of each entry is a setting of the run,
-`percentAmountToLock`: the share of the account's funds that an entry locks, in percent, above 0 and up to 100, and
+`entryPct`: the share of the account's funds that an entry locks, in percent, above 0 and up to 100, and
 never more than the balance that is free. Entries opened on one account lock the same share each: with `10` on an
 account of 100, two open entries lock 10 each.
 
 Inside a window listener, `emitBuy(price, sizePercent)` is the same call with a size of its own for that entry, in
 percent of the account's funds, above 0 and up to 100 (a value outside that range throws an `IllegalArgumentException`).
-It wins over `percentAmountToLock` for that entry, and it never locks more than the balance that is free:
+It wins over `entryPct` for that entry, and it never locks more than the balance that is free:
 
 ```java
 emitBuy(price, 5);   // this entry takes 5% of the account's funds
@@ -195,7 +195,7 @@ the default long execution a sell closes the position whatever size it carries.
 Where you give it depends on the run: `baseConfig` for a [backtest](/docs/developers/api/backtest_execute) or a
 [sweep](/docs/developers/api/backtest_sweep), the `paper` block for a [paper live run](/docs/developers/api/live_paper). Left out, a backtest puts the
 whole free balance into each entry (all-in) and a live run's paper account locks 10%. To see how a strategy behaves
-at another size, run it again with another `percentAmountToLock`; the class does not change.
+at another size, run it again with another `entryPct`; the class does not change.
 
 ## Information and chart metadata
 

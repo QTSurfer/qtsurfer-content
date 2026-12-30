@@ -3,7 +3,7 @@ title: QTScript (beta)
 description: Un lenguaje compacto para escribir estrategias — cada sección, las ventanas, qué hay en su ámbito, y cómo compila igual que Java.
 order: 7
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
+upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/qtscript.md
 lastUpdated: '2026-12-23T11:22:45Z'
 ---
@@ -868,12 +868,12 @@ Java](/docs/strategies/java/strategy_coding#attaching-and-detaching-a-source).
 
 Una estrategia dice cuándo y en qué sentido, y puede decir cuánto de la cuenta toma una entrada. `emitBuy(price)` y
 `emitSell(price)` llevan un precio y nada más, y entonces el tamaño de cada entrada es un ajuste de la ejecución,
-`percentAmountToLock`: la parte de los fondos de la cuenta que bloquea una entrada, en porcentaje, por encima de 0 y hasta
+`entryPct`: la parte de los fondos de la cuenta que bloquea una entrada, en porcentaje, por encima de 0 y hasta
 100, y nunca más que el saldo que está libre. Las entradas abiertas en una cuenta bloquean la misma parte cada una: con `10`
 en una cuenta de 100, dos entradas abiertas bloquean 10 cada una.
 
 `emitBuy(price, sizePercent)` es la misma llamada con un tamaño propio para esa entrada, en porcentaje de los fondos de la
-cuenta, por encima de 0 y hasta 100 (un valor fuera de ese rango es un error de la estrategia). Gana a `percentAmountToLock`
+cuenta, por encima de 0 y hasta 100 (un valor fuera de ese rango es un error de la estrategia). Gana a `entryPct`
 para esa entrada, y nunca bloquea más que el saldo que está libre:
 
 ```
@@ -888,7 +888,7 @@ venta cierra la posición sea cual sea el tamaño que lleve.
 Dónde se da depende de la ejecución: `baseConfig` en un [backtest](/docs/developers/api/backtest_execute) o un
 [barrido](/docs/developers/api/backtest_sweep), el bloque `paper` en una [ejecución en vivo en papel](/docs/developers/api/live_paper). Si se omite, un
 backtest pone todo el saldo libre en cada entrada y la cuenta en papel de una ejecución en vivo bloquea el 10 %.
-Para ver cómo se comporta una estrategia con otro tamaño, vuelve a ejecutarla con otro `percentAmountToLock`; el
+Para ver cómo se comporta una estrategia con otro tamaño, vuelve a ejecutarla con otro `entryPct`; el
 fichero no cambia.
 
 ## Ejecutarla

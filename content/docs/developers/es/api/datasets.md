@@ -3,7 +3,7 @@ title: Conjuntos de datos
 description: Sube datos históricos de ticker y úsalos en el flujo estándar de backtesting.
 order: 5.6
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: ea0cb68f7b5b679971632fe579bbf7944ddb3d61
+upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/datasets.md
 lastUpdated: '2026-12-22T11:25:28Z'
 ---
@@ -451,7 +451,8 @@ bytes en el fichero guardado y 88 en memoria. Solo cambia el bloque que dice qu�
 
 `cadence` es opcional y admite las mismas etiquetas que la cadencia de una preparación de backtest,
 tanto para tickers como para klines: `1s`, `5s`, `1m`, `3m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`,
-`8h`, `12h`, `1d`, `1w` o `1q`. Cualquier otra etiqueta es `400`, y una que tu plan no incluye es `402`.
+`8h`, `12h`, `1d`, `1w` o `1q`. Cualquier otra etiqueta es `400`, y una que tu plan no incluye es `402`. Las barras `1w` y
+`1q` [se abren un lunes](backtest_execute#kline-you-choose-the-bar-width).
 Si se omite, el conjunto de datos recibe la de por defecto del plan; un plan que incluye la tasa nativa de una fuente
 recibe en su lugar la cadencia más fina que contienen **todas las partes** del rango. Las barras se
 construyen a partir de los datos más finos que contienen todas las partes del rango, así que, cuando decide el rango, un

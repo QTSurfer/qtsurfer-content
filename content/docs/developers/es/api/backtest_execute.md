@@ -3,7 +3,7 @@ title: Backtests
 description: Prepara datos históricos, ejecuta una estrategia, sondea su resultado e inspecciona su curva de equity.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 5ba18c757205847724d6e68eb2dad3646807f3eb
+upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-23T11:22:45Z'
 ---
@@ -65,6 +65,10 @@ Una ejecución kline lee barras exactamente de la `cadence` con la que preparast
 `1w`) — sea lo que sea que sugiera la propia estrategia. Por eso la misma estrategia se puede
 ejecutar a varias cadencias preparando el rango una vez por cadencia. Una etiqueta que no sea un
 número entero de segundos es `400` al preparar.
+
+Las barras `1w` y `1q` se abren un lunes a las 00:00 UTC, dondequiera que la plataforma las construya: en una
+ejecución sobre un exchange o sobre tus propios datos, y en una importación de velas. Una barra `1w` cubre la
+semana que cubre la vela semanal de un exchange; `1q` son 13 de esas semanas (91 días), no un trimestre natural.
 
 ```bash
 curl -X POST https://api.qtsurfer.net/v1/backtest/binance/kline/prepare \
@@ -403,7 +407,7 @@ de la plataforma):
 curl -X POST https://api.qtsurfer.net/v1/backtest/binance/ticker/execute \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"prepareJobId":"5ikYAMIO...","strategyId":"2ul144qe9tlwzu5anhwvc6","baseConfig":{"initialFunding":1000,"percentAmountToLock":10}}'
+  -d '{"prepareJobId":"5ikYAMIO...","strategyId":"2ul144qe9tlwzu5anhwvc6","baseConfig":{"initialFunding":1000,"entryPct":10}}'
 # → 202 {"jobId": "7pQx91Ab..."}
 ```
 
@@ -486,7 +490,7 @@ petición junto a ellos. Un campo que no aplica se omite; ninguno es nunca `null
 | `apiVersion` | la versión de la API que aceptó la petición |
 | `contractVersion` | la versión de este contrato que implementaba la API cuando aceptó la petición |
 | `emulator` | el [emulador de ejecución](backtest_sweep#execution-emulator) con el que operó la ejecución. Siempre presente: `{"kind": "classic"}` cuando la petición no nombró ninguno, que es la ejecución por defecto. El `emulator` de primer nivel es el mismo objeto y está ausente cuando la petición no nombró ninguno |
-| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`), `buyFee`, `sellFee`, `feeLeg` y `percentAmountToLock` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
+| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`), `buyFee`, `sellFee`, `feeLeg` y `entryPct` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool (`amm`, o `auto` con `venue: dex`) trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE` |
 | `firstDataAt` | el instante del primer punto de datos que recibió la estrategia, en milisegundos epoch como `attachedAt`. Con un [adjuntado tardío](#attaching-late-as-live-does) es el primer punto en el corte o después. Ausente mientras la ejecución no ha leído datos |
 | `configHash` | una huella de la configuración: `sha256:` y 64 dígitos hexadecimales en minúsculas |
 
@@ -496,7 +500,7 @@ petición junto a ellos. Un campo que no aplica se omite; ninguno es nunca `null
   "apiVersion": "x.y.z",
   "contractVersion": "x.y.z",
   "emulator": {"kind": "classic"},
-  "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "percentAmountToLock": 100.0},
+  "economy": {"funding": 100.0, "buyFee": 0.001, "sellFee": 0.001, "feeLeg": "RECEIVED", "entryPct": 100.0},
   "firstDataAt": 1765967042000,
   "configHash": "sha256:0f2b8c6e4a1d93b7c5e0a8f4d2b6c1e97a3f5d8b0c2e4a6f8b1d3c5e7a9f0b24"
 }

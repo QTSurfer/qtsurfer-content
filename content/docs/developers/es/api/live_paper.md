@@ -3,7 +3,7 @@ title: Paper trading en ejecuciones en vivo
 description: Ejecuta en simulación las señales de una ejecución en vivo — configúralo, y lee sus cuentas, su curva de equity y sus KPIs.
 order: 5.46
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
+upstreamCommit: a621fd7e89098259fae199b1071fc33163f5156f
 upstreamPath: docs/live_paper.md
 lastUpdated: '2026-12-30T12:55:53Z'
 ---
@@ -54,7 +54,7 @@ omitido:
 
 | campo | por defecto | significado |
 |---|---|---|
-| `initialFunding` | `100` | Capital inicial de cada cuenta, en la moneda de cotización de esa cuenta. Como máximo 1.000.000.000, una cota que el `baseConfig.initialFunding` de un backtest no tiene. Con `accounts: instrument` es el capital de CADA cuenta de instrumento, nunca el total de la ejecución. |
+| `initialFunding` | `100` | Capital inicial de cada cuenta, en la moneda de cotización de esa cuenta: un número, o [un importe por moneda](#funds-by-currency). Como máximo 1.000.000.000, una cota que el `baseConfig.initialFunding` de un backtest no tiene. Con `accounts: instrument` es el capital de CADA cuenta de instrumento, nunca el total de la ejecución. |
 | `feeRate` | `0.001` | Comisión de ambos lados (0.001 = 0,1 %). |
 | `buyFeeRate` / `sellFeeRate` | `feeRate` | Comisiones por lado; sustituyen a `feeRate`. |
 | `feeLeg` | `RECEIVED` | En qué activo se cobran las comisiones: `RECEIVED`, `QUOTE` o `BASE`. |
@@ -169,6 +169,35 @@ nunca se suman: no hay conversión entre monedas.
 Los pares que comparten cuenta comparten su saldo: el dimensionado siempre es un porcentaje de lo
 que a esa cuenta aún le queda libre.
 
+### Importes por moneda
+
+El mismo número es un capital muy distinto en dos monedas, así que `initialFunding` también puede dar un
+importe para cada moneda de cotización:
+
+```json
+"paper": {"initialFunding": {"USDT": 1000, "BTC": 0.02}}
+```
+
+Con `["BTC/USDT", "ETH/BTC"]` la cuenta `USDT` se abre con 1000 USDT y la cuenta `BTC` con
+0.02 BTC. No se convierte nada. Funciona igual con `"accounts": "instrument"`: cada cuenta toma
+el importe de su propia moneda de cotización.
+
+- **Cada instrumento nombrado necesita un importe**, al arrancar y al
+  [adjuntar una fuente](live#attaching-and-detaching-a-source), o la petición es un `400` que nombra la moneda. Una
+  fuente de un exchange centralizado con `*` no nombra ningún instrumento, así que se rechaza con importes por moneda.
+- **Una pool solo dice su moneda de cotización cuando responde**, así que una ejecución sobre pools no se comprueba
+  al arrancar. Un instrumento cotizado en una moneda sin importe queda fuera de la simulación: no se le abre
+  ninguna cuenta, no se llena nada y los demás siguen. Nombra todas las monedas de cotización que puedan tener tus pools.
+
+Lo que quedó fuera se enumera en la ejecución, desde su primer hint `BUY` o `SELL`, lo más nuevo primero y como máximo 100:
+
+```json
+"unfunded": [{"instrument": "WETH/USDG", "currency": "USDG", "sinceMs": 1758330010000}]
+```
+
+No aparece cuando no quedó nada fuera. Con [`output: mix`](#output-separate-or-mix) cada hint `BUY` o `SELL` de
+un instrumento así recibe además un elemento `refused`.
+
 ### Una cuenta por instrumento
 
 Con `"accounts": "instrument"` en el bloque `paper`, cada instrumento tiene en cambio una cuenta propia, abierta con
@@ -255,7 +284,8 @@ GET /v1/live/6TzAPiPpsOWwBLdLBZCxwH/paper
 | `unrealisedPnl` | Lo que valen sus posiciones abiertas sobre su coste en la última marca, en la moneda de la cuenta: la suma de los `unrealisedPnl` de `openPositions`. `0` cuando no mantiene nada. Ausente mientras alguna de sus posiciones no tiene marca vigente. |
 | `totalPnl` | `realisedPnl` más `unrealisedPnl`; ausente cuando lo está `unrealisedPnl`. Cuando `equityKind` es `mark` y está presente, es `equity` menos `initialFunding`. |
 | `trades` | Operaciones cerradas. |
-| `gaps` | Veces que se perdieron posiciones abiertas porque la ejecución se reinició, o se promovió del sandbox a `live`, con ellas abiertas (ver [Huecos](#gaps)). |
+| `gaps` | Posiciones abiertas que se perdieron porque la ejecución se reinició, o se promovió del sandbox a `live`, con ellas abiertas: una por instrumento cada vez (ver [Huecos](#gaps)). |
+| `lostPositions` | Esas posiciones con su nombre, las más nuevas primero, como máximo 100: `instrument`, `base`, `cost` y `lostAtMs`. No aparece cuando no hay ninguna que nombrar. |
 | `openPositions` | Lo que se mantiene ahora: `base` en el activo base, `cost` en la moneda de la cuenta. Se valora tal como está al precio de su instrumento en la última marca de la cuenta: `markPrice` (ese precio), `markedAtMs` (cuándo) y `unrealisedPnl` (`base` por `markPrice`, menos `cost`). Solo una posición cuyo instrumento no estaba en esa marca (abierta después) no tiene ninguno de los tres, hasta la siguiente. |
 | `kpi` | Los mismos KPIs que reporta un backtest, sobre las operaciones cerradas hasta ahora; ausente hasta la primera. |
 | `effective` | Con qué opera la cuenta, con todos los valores por defecto rellenados: su `emulator` y su `economy`. Consulta [Información de la ejecución](#run-info). Ausente en una cuenta que no lo ha registrado. |
@@ -398,7 +428,8 @@ un instrumento, no lo tiene: suma ejecuciones y no dice nada de lo que las produ
   omitir un ajuste que tiene un valor por defecto y enviar ese valor por defecto dan el mismo valor (`initialFunding`, las tasas de
   comisión, `feeLeg`, `accounts` y `emulator`, donde omitirlo es `auto`), y también dos peticiones que difieren en el orden de las
   claves. La excepción es `entryPct`: omitido, el tamaño de una entrada depende de la estrategia y del modo de cuenta, así
-  que no es lo mismo que enviar un valor cualquiera. Los instrumentos y las fuentes que lee la ejecución no entran en él: adjuntarlos
+  que no es lo mismo que enviar un valor cualquiera. Un `initialFunding` dado [por moneda](#funds-by-currency) no es la misma
+  configuración que un número, aunque a todas las cuentas les toque ese número. Los instrumentos y las fuentes que lee la ejecución no entran en él: adjuntarlos
   o quitarlos nunca lo cambia, y es el mismo durante toda la vida de la ejecución, ya esté en espera o lea instrumentos. Los `params`
   de la estrategia de la ejecución, su nombre, su visibilidad, su etapa y el `output` de su bloque `paper` no entran en él, y
   tampoco las versiones del motor, de la API y del contrato, así que una actualización no lo cambia por sí sola. No es una firma, y no
@@ -919,10 +950,11 @@ Cada entrada tiene la forma completa de señal descrita en [Ejecución en vivo](
 | `kpi` | tras cada operación cerrada | `null` | `currency` y los KPIs de [Leer una cuenta](#reading-an-account) |
 | `mark` | periódicamente mientras hay posiciones abiertas | `null` | `currency`, `equity`, `realisedPnl`, `unrealisedPnl`, `openPositions` (cuántas) y `positions`, una entrada por posición abierta: `instrument`, `base`, `cost`, `markPrice`, `unrealisedPnl` (sus `unrealisedPnl` suman el de la marca) |
 | `gap` | posiciones abiertas perdidas en un reinicio o en una promoción | el par | `currency`, `base`, `cost` |
+| `refused` | un hint `BUY` o `SELL` de un instrumento cuya moneda de cotización no tiene [importe](#funds-by-currency) | el par | `side` (`buy`/`sell`), `currency`, `reason` (`NO_FUNDING`) |
 
 `equity`, `kpi` y `mark` tratan de una cuenta entera, así que su `instrument` es `null` y
 `data.currency` nombra la cuenta. `type` se combina con `instrument`:
-`?type=paper&instrument=ETH/USDT` devuelve solo los fills, operaciones y huecos de ese par.
+`?type=paper&instrument=ETH/USDT` devuelve solo los fills, operaciones, huecos y hints rechazados de ese par.
 
 Los elementos paper se conservan junto con las señales de la ejecución, bajo la misma ventana móvil,
 pero **nunca se empujan por el canal WebSocket**, diga lo que diga `relay`. Para el registro completo
@@ -933,18 +965,30 @@ y permanente usa las rutas paper.
 La plataforma puede reiniciar una ejecución, por ejemplo al desplegar una versión nueva. Su paper
 trading continúa desde su registro: las operaciones cerradas, el PnL realizado, la curva de equity y
 los KPIs se conservan, y nada se cuenta dos veces. Las posiciones que estaban **abiertas** en el
-reinicio, y cualquier orden pendiente, no se pueden trasladar: cada posición abierta se reporta como
-un `gap`, con lo que mantenía, y deja de contarse.
+reinicio, y cualquier orden pendiente, **pueden perderse**. La plataforma las conserva cuando puede
+reconstruirlas con exactitud, volviendo a ejecutar la estrategia sobre los datos desde que arrancó la
+ejecución, lo que solo es posible en una ejecución que arrancó hace poco y no ha tenido ningún hueco.
+Cuando no se conservan, cada posición abierta se reporta como un `gap`, con lo que mantenía, y deja de
+contarse.
 
 ```json
 "gaps": [1758333600000]
 ```
 
 Un hueco no es un punto de la curva: la curva enumera su momento en `gaps`, y el `gaps` de la cuenta los
-cuenta. **En una cuenta compartida, a qué instrumento afectó solo se dice en una ejecución `mix`.** Con `output: separate` y
-`accounts: currency`, `gaps` lleva el recuento y los momentos de la cuenta y ningún instrumento: nada
-en `GET /live/{runId}/paper` ni en la curva nombra el par, y la curva de un instrumento tiene un `gaps` vacío. Con
-`output: mix` la señal correspondiente nombra el par y lo que se mantenía:
+cuenta.
+
+**La cuenta nombra lo que se perdió** en `lostPositions`: una entrada por posición, las más nuevas primero, con el
+`instrument`, lo que mantenía (`base`), lo que había costado (`cost`) y cuándo (`lostAtMs`):
+
+```json
+"lostPositions": [{"instrument": "ETH/USDT", "base": 0.05948, "cost": 160.0, "lostAtMs": 1758333600000}]
+```
+
+Solo aparece cuando hay algo que nombrar, guarda las 100 más recientes (`gaps` las cuenta todas) y las posiciones
+perdidas antes de que la plataforma empezara a conservar este dato no se nombran. La curva no nombra ningún par: en una
+cuenta compartida, la curva de un instrumento tiene un `gaps` vacío. Con `output: mix` la señal correspondiente
+nombra además el par y lo que se mantenía:
 
 ```json
 {"type": "paper", "kind": "gap", "instrument": {"exchange": "binance", "segment": "spot", "symbol": "ETH/USDT"},
@@ -960,7 +1004,8 @@ hecho lo uno o lo otro.
 ejecutó una cuenta. Un hint `BUY` seguido de un hint `SELL`, sin ninguna operación cerrada ni posición abierta detrás, puede venir
 de una posición perdida en un hueco: el `SELL` entonces no encuentra nada que cerrar, no produce ningún elemento paper, y el hint se
 publica igualmente. Compara el `eventTsMs` de los hints con los momentos de los `gaps` de la cuenta, que también son horas de mercado. Una
-orden que rechaza la pool de un emulador `amm` tampoco se reporta, como [arriba](#execution-emulator).
+orden que rechaza la pool de un emulador `amm` tampoco se reporta, como [arriba](#execution-emulator). Un hint sobre un
+instrumento [que quedó fuera por falta de importe](#funds-by-currency) no se ejecuta, y ese sí se reporta.
 
 Una fuente que se [quita](live#attaching-and-detaching-a-source) mientras la ejecución sigue informa de un hueco de la misma
 manera: cada posición que estaba abierta en uno de los instrumentos de esa fuente es un `gap` y deja de contarse, y las demás

@@ -3,7 +3,7 @@ title: Curvas de equity
 description: Transforma, retén, recupera y traza curvas de equity de backtests y barridos.
 order: 5.5
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 56307c133898b5d06367b7c628e286dbfbdfd2df
+upstreamCommit: a621fd7e89098259fae199b1071fc33163f5156f
 upstreamPath: docs/equity_curves.md
 lastUpdated: '2026-12-20T12:55:17Z'
 ---
@@ -250,7 +250,8 @@ que cambia es que la curva es en vivo y lo que viaja a su lado:
   mientras haya posiciones abiertas, el valor marcado a mercado.
 - **`currency` y `gaps` vienen junto a la curva.** `currency` es la cuenta (las cuentas nunca se suman; se puede
   omitir solo cuando la ejecución tiene una única cuenta). `gaps` enumera, como milisegundos de época, los
-  momentos en que se perdieron posiciones abiertas porque la ejecución se reinició o se promovió con ellas abiertas. Un hueco
+  momentos en que se perdieron posiciones abiertas porque la ejecución se reinició o se promovió con ellas abiertas, uno
+  por posición perdida, así que un momento se repite cuando se perdieron varias a la vez. Un hueco
   no es un punto de la curva y `meta` no lo cuenta.
 - **La curva propia de un instrumento.** `?instrument=BTC/USDT` responde el PnL realizado acumulado de ese
   instrumento desde 0, con un punto en cada una de sus operaciones cerradas, con esta misma forma y las mismas

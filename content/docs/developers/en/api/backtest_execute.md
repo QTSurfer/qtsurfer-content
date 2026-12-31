@@ -3,7 +3,7 @@ title: Backtests
 description: Prepare historical data, execute a strategy, poll its result, and inspect its equity curve.
 order: 5.3
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
+upstreamCommit: a621fd7e89098259fae199b1071fc33163f5156f
 upstreamPath: docs/backtest_execute.md
 lastUpdated: '2026-12-30T12:55:53Z'
 ---
@@ -251,6 +251,9 @@ are `400`.
 ```json
 "baseConfig": {"initialFunding": 1, "emulator": {"kind": "amm", "params": {"pool": "pumpCurve"}}}
 ```
+
+`initialFunding` can also be [an amount per quote currency](backtest_sweep#funds-by-currency), and the run
+takes the one of its instrument.
 
 The account starts with `initialFunding` and nothing else enters or leaves it during the run: there are no deposits and no
 withdrawals, so a plan that adds money every month cannot be represented. Funding the whole plan from the start measures

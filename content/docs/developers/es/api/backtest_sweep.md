@@ -3,7 +3,7 @@ title: Barridos de parámetros
 description: Ejecuta cuadrículas de parámetros, clasifica ensayos y valida resultados con pliegues walk-forward.
 order: 5.4
 upstreamRepository: QTSurfer/qtsurfer-api
-upstreamCommit: 08179a49bb99bd71f4e67dc1a58b85499c502a3d
+upstreamCommit: a621fd7e89098259fae199b1071fc33163f5156f
 upstreamPath: docs/backtest_sweep.md
 lastUpdated: '2026-12-30T12:55:53Z'
 ---
@@ -99,12 +99,28 @@ Se aplica de forma idéntica a todos los ensayos del barrido.
 
 | Campo | Tipo | Por defecto | Notas |
 |---|---|---|---|
-| `initialFunding` | número > 0 | `100` | |
+| `initialFunding` | número > 0, o un objeto | `100` | [por moneda](#funds-by-currency) |
 | `feeRate` | número ≥ 0 | `0.001` | |
 | `buyFeeRate` / `sellFeeRate` | número ≥ 0 | — | sobrescribe `feeRate` por lado |
 | `feeLeg` | `RECEIVED` \| `QUOTE` \| `BASE` | `RECEIVED` | |
 | `entryPct` | número, 0 &lt; n ≤ 100 | — | parte de los fondos de la cuenta que bloquea cada entrada, en porcentaje. Omitido, una entrada bloquea todo lo que está libre. Un `lockPcnt` en los ejes del barrido, o en los `params` de un backtest individual, gana a este campo. `percentAmountToLock` es su nombre anterior, que se sigue aceptando; enviar los dos es un `400`. El [bloque `paper`](live_paper#starting-a-run-with-paper-trading) de una ejecución en vivo tiene un valor por defecto propio |
 | `emulator` | objeto `{kind, params}` | — | cómo se ejecutan las órdenes, consulta [Emulador de ejecución](#execution-emulator) |
+
+#### Importes por moneda
+
+El mismo número es un capital muy distinto en instrumentos que cotizan en monedas distintas, así que `initialFunding`
+también puede dar un importe para cada moneda de cotización, en la `baseConfig` de un backtest, de un barrido o de un
+grupo:
+
+```json
+"baseConfig": {"initialFunding": {"USDT": 1000, "BTC": 0.02}}
+```
+
+Cada ejecución toma el importe de la moneda de cotización de su instrumento: 1000 USDT en `BTC/USDT`, 0.02 BTC en `ETH/BTC`.
+No se convierte nada. Las monedas se comparan sin distinguir mayúsculas de minúsculas. Una petición que lee un instrumento
+para cuya moneda el objeto no da importe es un `400` que nombra la moneda; un objeto vacío, una moneda dada dos veces o un
+importe que no sea mayor que cero también son `400`. Un importe que ningún instrumento de la petición usa no cambia nada: es
+la misma petición sin él.
 
 #### Emulador de ejecución
 
@@ -612,7 +628,7 @@ todas las vistas del resultado de un barrido (la lista clasificada, `?offset=`, 
 | `apiVersion` | la versión de la API que aceptó la petición |
 | `contractVersion` | la versión de este contrato que implementaba la API cuando aceptó la petición |
 | `emulator` | el [emulador de ejecución](#execution-emulator) con el que operó la ejecución. Siempre presente: `{"kind": "classic"}` cuando la petición no nombró ninguno, que es la ejecución por defecto. En un barrido puede ser el emulador tal como lo nombró la petición hasta que ha terminado la primera ejecución, y desde entonces es el que resolvió el motor, con todos los valores por defecto rellenados |
-| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`), `buyFee`, `sellFee`, `feeLeg` y `entryPct` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE`. En un barrido, un campo que fija para cada ejecución un parámetro del plan del barrido (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) se omite: las ejecuciones difieren en él |
+| `economy` | el capital y las comisiones que usó la ejecución, con todos los valores por defecto rellenados: `funding` (en la moneda de cotización del instrumento, igual que `initialFunding`; un grupo cuyos conjuntos de datos empezaron con importes distintos no lo lleva aquí), `buyFee`, `sellFee`, `feeLeg` y `entryPct` (`100` cuando la petición no fijó ninguno, lo que bloquea todo lo que está libre). Las comisiones son las que se cobraron. Con el emulador `classic` (que es lo que representa `auto` con `venue: cex`) y su `feeModel` por defecto, `fixed`, son sus propios `buyFeeRate` y `sellFeeRate` cuando sus `params` los dan, y si no, la tasa que la ejecución tiene para ese lado. Con un `feeModel` que no tiene tasa por lado (`makerTaker`) no hay `buyFee` ni `sellFee`: los `params` del `emulator` llevan las comisiones. Un emulador que valora una pool trae sus propias comisiones, así que no tiene `buyFee` ni `sellFee` y su `feeLeg` es `QUOTE`. En un barrido, un campo que fija para cada ejecución un parámetro del plan del barrido (`lockPcnt`, `amnt`, `backtestFunding`, `backtestFeeRate`, `backtestBuyFeeRate`, `backtestSellFeeRate`, `backtestFeeLeg`) se omite: las ejecuciones difieren en él |
 | `firstDataAt` | el instante del primer punto de datos que recibió la estrategia, en milisegundos epoch como `attachedAt`. Solo en el resultado de un [backtest](backtest_execute#run-info); un barrido y un grupo no lo llevan |
 | `configHash` | una huella de la configuración: `sha256:` y 64 dígitos hexadecimales en minúsculas |
 
@@ -961,6 +977,10 @@ Se devuelve para que sepas qué cubren las cifras. Una colección sigue cambiand
 sacan, se vuelven a subir. El grupo no. Ejecuta las versiones que congeló, un conjunto de datos añadido después a la colección no está en
 él, y la misma colección enviada de nuevo es un grupo nuevo si sus conjuntos de datos no son los mismos.
 
+Cada conjunto de datos dice además la `currency` en la que se cuenta, la moneda de cotización de su instrumento, y el
+`funding` con el que empezó cada una de sus ejecuciones, cuando la moneda de cotización puede saberse por el instrumento.
+`funding` se omite cuando el plan varía `backtestFunding`, ya que las ejecuciones no compartieron uno.
+
 Cada conjunto de datos de la lista lleva `requestId` y `sweepId`: la preparación sobre la que corre el barrido propio del conjunto de datos
 y el barrido mismo, uno corriente sobre toda la cuadrícula. Consulta [Ir al detalle de un conjunto de
 datos](#drilling-down-into-one-dataset).
@@ -1089,8 +1109,8 @@ Cada entrada de la clasificación es un vector de parámetros, puntuado sobre lo
   cuando `entries` es `0` o ninguna entrada perdió.
 - **`totalPnlPct`** suma `pnlPct` solo sobre las entradas, en puntos porcentuales: no se compone.
 - **Por qué `pnlPct` y no `pnl`.** Una colección mezcla instrumentos, y `pnl` está en la moneda de cotización de cada uno, así que no se
-  puede sumar entre conjuntos de datos. `pnlPct` es un porcentaje de los fondos con los que empezó la ejecución, y todos los conjuntos de
-  datos empiezan con la misma `baseConfig`, así que sí se puede. Toda suma de un grupo es de `pnlPct`. `pnl` está en `byDataset`, para
+  puede sumar entre conjuntos de datos. `pnlPct` es un porcentaje de los fondos con los que empezó la ejecución,
+  cada conjunto de datos respecto a los suyos, así que sí se puede. Toda suma de un grupo es de `pnlPct`. `pnl` está en `byDataset`, para
   leerlo conjunto por conjunto.
 
 #### Orden de la clasificación
